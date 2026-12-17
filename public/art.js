@@ -94,6 +94,7 @@ function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=true){
     c.rotate(swing>0?(1-swing/.26)*1.6-.32:.15)
     drawItem(c,gear.weapon,0,0)
     c.restore()
+    if(gear.ring)box(4,-11,3,3,gear.ring.color)
     box(6,-12,5,4,ink);box(7,-12,3,3,p.s)
   }
   c.restore()
@@ -158,6 +159,26 @@ function drawItem(c,item,x,y){
     line(-3,4,4,-18,4,ink);line(-2,4,5,-18,2,'#bf7854')
     disk(6,-18,6,ink);disk(6,-18,5,'#ffb545');disk(6,-19,4,'#482480')
     disk(6,-20,3,t);box(5,-22,2,2,'white');box(5,-15,2,2,t)
+  }else if(item.kind===4){
+    for(const d of [-1,1]){
+      line(5,-6,-2,-6+d*12,4,ink);line(6,-6,-1,-6+d*12,2,t)
+    }
+    line(-2,-18,-2,7,1,'#eee');line(-4,-6,14,-6,2,'#ffd664')
+    line(10,-10,14,-6,2,t);line(10,-2,14,-6,2,t)
+  }else if(item.kind===5){
+    line(-3,4,6,-14,5,ink);line(-2,4,7,-14,3,'#da9a55')
+    for(let n=0;n<8;n++)line(6,-14,6+Math.cos(n*.785)*9,-14+Math.sin(n*.785)*9,3,t)
+    disk(7,-13,7,ink);disk(7,-13,5,t);box(4,-17,4,2,'white')
+  }else if(item.kind===6){
+    line(-6,7,11,-19,4,ink);line(-5,7,12,-19,2,'#faca85')
+    line(8,-13,13,-21,5,t);line(9,-15,15,-23,2,'white')
+    box(4,-14,6,3,'#ee5350')
+  }else if(item.kind===7){
+    line(-2,2,7,-10,5,ink);line(1,-2,8,-11,4,t)
+    box(0,-6,7,2,'#ffa14a');box(6,-11,3,3,'white')
+  }else if(item.kind===8){
+    disk(0,-10,9,ink);disk(0,-10,8,'#ffb84e');disk(0,-10,5,ink)
+    disk(0,-18,5,t);box(-2,-21,3,2,'white')
   }else if(item.kind===2){
     stamp(c,helmet,-9,-18,{...steel,s:t})
     for(let d=-1;d<=1;d++)line(d*6-1,-17,d*9-1,-23,3,t)
@@ -174,7 +195,7 @@ function drawItem(c,item,x,y){
 }
 export function equipmentIcon(canvas,item){
   canvas.width=36;canvas.height=34
-  drawItem(canvas.getContext('2d'),item,item.kind<2?13:18,26)
+  drawItem(canvas.getContext('2d'),item,item.slot==='weapon'?13:18,26)
 }
 export function dressed(canvas,skin,gear){
   canvas.width=60;canvas.height=45
@@ -259,6 +280,36 @@ function field(w,z){
   return bg
 }
 
+function keep(w,z){
+  const bg=document.createElement('canvas')
+  bg.width=w;bg.height=128
+  const {box,line,disk}=tools(bg.getContext('2d'))
+  const fire=['#ffaf50','#4ff1fa','#ff5382'][z]
+  box(0,0,w,128,'#140f27')
+  const rand=random(991+z)
+  for(let y=0;y<130;y+=8)for(let x=-(y%16);x<w;x+=16){
+    box(x,y,15,7,y<43?'#31284c':rand()>.5?'#52436a':'#49395e')
+    box(x,y,14,1,'#ffffff14')
+  }
+  for(let x=14;x<w;x+=42){
+    box(x-8,7,17,28,'#17132b');box(x-5,4,11,6,'#17132b')
+    box(x-5,10,11,21,'#261e43');box(x-1,9,2,20,fire)
+    disk(x,26,12,fire+'28');disk(x,26,5,fire);disk(x,28,3,'#fff6b8')
+    box(x-6,32,13,4,'#867196')
+  }
+  box(0,40,w,3,'#9480a1')
+  box(0,69,w,40,'#251935');box(0,71,w,36,'#733154')
+  for(const y of [74,103]){
+    box(0,y,w,1,'#e1ac68')
+    for(let x=2;x<w;x+=9)box(x,y-1,3,3,'#ffe7a4')
+  }
+  for(let k=0;k<8;k++){
+    const x=w/2+17*Math.cos(k*Math.PI/4),y=89+11*Math.sin(k*Math.PI/4)
+    line(x,y,w/2+17*Math.cos((k+3)*Math.PI/4),89+11*Math.sin((k+3)*Math.PI/4),1,fire+'70')
+  }
+  for(let x=0;x<w;x+=24){box(x,123,17,6,'#231834');box(x,121,17,2,'#76618a')}
+  return bg
+}
 function creature(c,m,z,t){
   const {box,disk,line}=tools(c),kind=m.kind
   const tints=[['#87ed73','#c69bff','#c28055'],['#ff8270','#91f2ff','#669ee8'],['#b580fb','#ff6086','#e64b85']][z]
@@ -268,6 +319,12 @@ function creature(c,m,z,t){
   c.save();c.scale(-m.face,1)
   if(kind===2){
     c.scale(1.35,1.35)
+    if(m.name==='Владыка демонов'){
+      for(const d of [-1,1]){
+        line(7*d,-20,17*d,-31,4,ink);line(7*d,-20,17*d,-31,2,eye)
+        for(let i=0;i<8;i++)line(d*10,-10-i,d*(20-i),-22+2*i,2,'#9b2861')
+      }
+    }
     for(const d of [-1,1]){
       line(9*d-2,-14,14*d,-25,4,ink);line(9*d-1,-14,14*d+1,-25,2,color)
       box(d*12-3,-12,7,11,ink);box(d*12-2,-11,5,7,color)
@@ -332,14 +389,17 @@ export function animate(canvas,state,onTick){
     if(t-prev<40)return
     const dt=Math.min(100,t-prev);prev=t
     if(!canvas.offsetWidth||document.hidden||document.querySelector('#workout[open]'))return
-    if(!state.paused&&(state.arena||!document.querySelector('#modal[open]'))){
+    if(!state.arena&&document.querySelector('#modal[open]')&&bg)return
+    if(!state.paused){
       clock+=dt;onTick(dt/1000)
     }
     const f=state.fight
     if(!f)return
     const w=Math.round(128*canvas.clientWidth/canvas.clientHeight),z=f.zone
-    if(!bg||w!==canvas.width||oldZone!==z){
-      canvas.width=w;canvas.height=128;oldZone=z;bg=field(w,z)
+    const interior=f.tower||(!f.mode&&f.wave>=10&&f.wave<=18)
+    const scene=z+(interior?3:0)
+    if(!bg||w!==canvas.width||oldZone!==scene){
+      canvas.width=w;canvas.height=128;oldZone=scene;bg=interior?keep(w,z):field(w,z)
     }
     c.drawImage(bg,0,0)
     const {box,disk,line}=tools(c)

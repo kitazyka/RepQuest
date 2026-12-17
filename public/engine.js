@@ -191,9 +191,14 @@ function motion(i,m,ref,soft){
   const target=squat ? (soft ? .29 : .43) : (soft ? .145 : .23)
   const minBend=soft?21:34
   const bent=bend>=minBend&&m.flex<=(soft?138:121)
+  // Oblique views can compress the elbow angle change. Require the hip to
+  // follow the shoulder, and actual flexion relative to this person's plank.
+  const coupled=!squat&&soft&&drop>.215&&bend>=18&&m.flex<153&&
+    m.joint-ref.joint>.065*ref.L&&Math.abs(supportShift)<.2
   const frontal=squat&&thigh>=(soft ? .34 : .49)&&drop>=(soft ? .41 : .55)
-  const down=drop>=target&&(bent||frontal)
-  const up=!m.hidden&&!m.elbowLost&&m.flex>=Math.max(132,ref.flex-26)&&Math.abs(drop)<target*.78
+  const down=drop>=target&&(bent||frontal||coupled)
+  const tolerance=!squat&&soft ? .145:target*.78
+  const up=!m.hidden&&!m.elbowLost&&m.flex>=Math.max(132,ref.flex-26)&&Math.abs(drop)<tolerance
   const depth=down?1:Math.min(.94,clamp(Math.min(drop/target,Math.max(bend/minBend,squat?thigh/.34:0))))
   return {down,up,depth}
 }
@@ -212,7 +217,7 @@ export class Counter{
   constructor(i,soft=true,easy=false){this.i=i;this.soft=soft;this.easy=easy;this.reset()}
   reset(){
     this.refs=[];this.smooth=[];this.baselines=[];this.phase=0;this.last=null
-    this.pending=null;this.start=0;this.depth=0;this.peakAt=0
+    this.badLeg=null;this.pending=null;this.start=0;this.depth=0;this.peakAt=0
   }
   // Confirm transitions on multiple observations, irrespective of frame rate.
   confirm(t,ms){
@@ -228,11 +233,15 @@ export class Counter{
     if(i===0&&raw?.length){
       const problem=legCheck(raw,w,h,this.easy)
       if(problem){
-        if(problem!=='missing'||!this.phase)this.reset()
+        if(problem!=='missing'){
+          if(this.phase&&this.badLeg===null)this.badLeg=t
+          else if(!this.phase||t-this.badLeg>=45)this.reset()
+        }
         this.pending=null
         return result({missing:'Покажите колени и стопы сбоку',straight:'Согните ноги в коленях',bent:'Выпрямите ноги для обычных отжиманий'}[problem],false,false)
       }
     }
+    if(i===0&&raw?.length)this.badLeg=null
     const frames=[0,1].map(s=>readPose(raw,w,h,i,s,this.refs[s]))
     if(!this.phase){
       for(const [s,m] of frames.entries()){
@@ -270,6 +279,9 @@ export class Counter{
         else if(m.base)ref.bendAt=null
       }
       if(!m.hidden)ref.supportSeen=t
+      if(i===0&&this.phase===1&&!m.hidden&&m.base&&m.flex>=ref.flex-9&&Math.abs(m.body-ref.body)<.15*ref.L){
+        this.refs[s]={...blend(ref,m,.1),supportSeen:t}
+      }
       const old=this.smooth[s]
       const avg=old&&t-old.t<250?blend(old,m,1-Math.exp(-(t-old.t)/52)):m
       this.smooth[s]={...avg,t}
@@ -289,6 +301,9 @@ export class Counter{
     const reliable=signals.filter(v=>v.q>=best.q-.2)
     const down=reliable.some(v=>v.down)
     const up=reliable.some(v=>v.up)
+    if(i===0&&this.phase===1&&up&&!down&&t-this.start>700){
+      for(const [s,m] of frames.entries())if(m?.base&&!this.refs[s]&&m.quality>.45)this.refs[s]={...m,supportSeen:t}
+    }
     const match=this.phase===1?down&&!up:up&&!down
     this.depth=Math.max(...reliable.map(v=>v.depth))
     if(!match)this.pending=null
@@ -296,12 +311,18 @@ export class Counter{
       this.phase=2;this.peakAt=t;this.depth=1
     }else if(this.phase===2&&t-this.peakAt>=100&&this.confirm(t,48)){
       if(t-this.start>=420){
+        if(i===0)for(const [s,m] of frames.entries()){
+          const ref=this.refs[s]
+          if(m?.base&&ref&&motion(i,m,ref,this.soft).up)this.refs[s]={...blend(ref,m,.5),supportSeen:t}
+        }
         this.phase=1;this.start=t;this.depth=0
         return result(ex.move,true)
       }
       this.reset()
       return result(ex.start)
     }
+    if(i===0&&this.phase===2&&t-this.peakAt>800)return result('Поднимитесь и выпрямите руки')
+    if(i===0&&this.phase===1&&this.depth>.45&&this.depth<1)return result('Ещё немного вниз')
     return result(this.phase===1?ex.move:ex.back)
   }
 }

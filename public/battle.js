@@ -6,8 +6,8 @@ export const enemies=[
   ['Ледяной краб','Морозный дух','Страж утёса'],
   ['Нетопырь','Теневой глаз','Князь ночи']
 ]
-export const grades=['D','C','B','A','S']
-export const tints=['#bbc0ce','#61e28a','#62aaff','#ff6867','#ffcf43']
+export const grades=['D','C','B','A','S','S+','SS','SSS','X','Z']
+export const tints=['#bbc0ce','#61e28a','#62aaff','#ff6867','#ffcf43','#ff9843','#ec73ff','#b89cff','#67f6f9','#fffbdc']
 const titles=[
  ['Меч дозорного','Посох ученика','Шлем ополченца','Дорожный плащ'],
  ['Клинок терновника','Жезл леса','Шлем охотника','Плащ крапивы'],
@@ -15,26 +15,43 @@ const titles=[
  ['Меч вулкана','Посох углей','Шлем дракона','Багровая мантия'],
  ['Клинок зари','Солнечный посох','Корона титана','Плащ затмения']
 ]
-export const items=titles.flatMap((row,rank)=>row.map((name,kind)=>{
-  const power=[2,4,7,11,17][rank]
+const suffix=['следопыта','терновника','прилива','вулкана','зари','звездопада','судьбы','вечности','пустоты','мироздания']
+const forms=['Меч','Посох','Шлем','Плащ','Лук','Булава','Копьё','Кинжал','Кольцо']
+const resistance=[6,10,15,21,30,33,36,39,42,45]
+export const slots=['weapon','helm','cloak','ring']
+export const items=[]
+// Preserve the IDs of all legacy items. Further IDs are independent of slot.
+function add(rank,kind){
+  const name=titles[rank]?.[kind]||forms[kind]+' '+suffix[rank]
+  const power=[2,4,7,11,17,22,28,35,43,54][rank]
   const effect=['+'+power+' к удару · каждый 3-й удар двойной',
     '+'+power+' к заклинанию · всплеск по всем каждые 3 атаки',
     '+'+power*4+' HP · броня '+(rank+1),
-    'Ослабление · враги наносят на '+[6,10,15,21,30][rank]+'% меньше урона'][kind]
-  return {id:rank*4+kind,kind,rank,grade:grades[rank],color:tints[rank],name,power,effect,slot:['weapon','weapon','helm','cloak'][kind]}
-}))
+    'Враги наносят на '+resistance[rank]+'% меньше урона',
+    '+'+power+' к урону · дальний бой, урон от ловкости',
+    '+'+power+' к урону · каждый 3-й удар ×3, атака медленнее',
+    '+'+power+' к урону · каждый 3-й удар пронзает весь отряд',
+    '+'+power+' к урону · быстрые атаки, каждый 5-й удар двойной',
+    'Все атаки оружием получают +'+(rank+1)+' к урону'][kind]
+  const slot=kind===2?'helm':kind===3?'cloak':kind===8?'ring':'weapon'
+  items.push({id:items.length,kind,rank,grade:grades[rank],color:tints[rank],name,power,effect,slot})
+}
+for(let r=0;r<5;r++)for(let k=0;k<4;k++)add(r,k)
+for(let r=0;r<grades.length;r++)for(let k=r<5?4:0;k<forms.length;k++)add(r,k)
 export function ensureGear(p){
   p.coins??=0
   p.potions??=0
   p.perks??=[]
   p.wave??=1
+  p.cleared??=p.wave-1
   p.gear??=[0,1]
   p.worn??={weapon:0,helm:null,cloak:null}
+  p.worn.ring??=null
   p.prize??=false
 }
 export function equipment(p){
   const w=p.worn||{weapon:0}
-  return {weapon:items[w.weapon],helm:items[w.helm],cloak:items[w.cloak]}
+  return Object.fromEntries(slots.map(key=>[key,items[w[key]]]))
 }
 export function equip(p,id){
   const it=items[id]
@@ -42,7 +59,13 @@ export function equip(p,id){
   p.worn[it.slot]=it.slot!=='weapon'&&p.worn[it.slot]===id?null:id
   return true
 }
-export const odds=[32,12,4,1.5,.5]
+export const odds=[31.8,12,4,1.5,.5,.1,.05,.03,.015,.005]
+export const armory=[20,21,22,23,24]
+export function forge(p,id){
+  if(!armory.includes(id)||p.gear.includes(id)||p.coins<20)return false
+  p.gear.push(id);p.coins-=20
+  return true
+}
 export const stock=[
   ['Лучница Руна',100,'Раз в 2 секунды стреляет в цель. Урон растёт вместе с силой.'],
   ['Лис Искра',60,'Приносит ещё 5 монет из каждого сундука, даже с вещью.'],
@@ -57,8 +80,11 @@ export function buy(p,id){
   return true
 }
 export function loot(p,random=Math.random){
-  let roll=random()*100,rank=0
-  while(rank<odds.length&&roll>=odds[rank])roll-=odds[rank++]
+  let roll=Math.floor(random()*100000),rank=0
+  while(rank<odds.length&&roll>=Math.round(odds[rank]*1000))roll-=Math.round(odds[rank++]*1000)
+  return rankLoot(p,rank,random)
+}
+export function rankLoot(p,rank,random=Math.random){
   const pool=items.filter(it=>it.rank===rank&&!p.gear.includes(it.id))
   const item=pool[Math.floor(random()*pool.length)]
   if(item)p.gear.push(item.id)
@@ -73,13 +99,15 @@ export function claimWave(p,random=Math.random){
 }
 export function build(p,stats=progress(p).stats){
   const [str,end,agi,mana]=stats
-  const {weapon,helm,cloak}=equipment(p)
+  const {weapon,helm,cloak,ring}=equipment(p)
+  const kind=weapon.kind
   const magic=weapon.kind===1
   const hp=90+end*2+(helm?.power||0)*4
-  const damage=magic?8+weapon.power+mana*1.35+str*.18:9+weapon.power+str*.58
-  const speed=.77/(1+Math.min(1.7,agi*.014))
-  const weaken=cloak?[6,10,15,21,30][cloak.rank]:0
-  return {hp,damage:Math.round(damage),speed,magic,armor:helm?helm.rank+1:0,weaken,
+  const damage=weapon.power+(ring?ring.rank+1:0)+(magic?8+mana*1.35+str*.18:
+    kind===4?8+agi*.47+str*.19:kind===7?5+agi*.28+str*.23:kind===6?8+str*.47+end*.15:9+str*.58)
+  const speed=(kind===5?1.04:kind===7 ? .49:.77)/(1+Math.min(1.7,agi*.014))
+  const weaken=cloak?resistance[cloak.rank]:0
+  return {kind,hp,damage:Math.round(damage),speed,magic,armor:helm?helm.rank+1:0,weaken,
     arrow:p.perks?.includes(0)?Math.round(6+str*.18):0,
     fox:p.perks?.includes(1),bolt:p.perks?.includes(3)?Math.round(9+mana*.6):0,
     pulse:Math.round(5+mana*.7+weapon.power)}
@@ -92,7 +120,7 @@ export function encounter(p){
   const mobs=[[151,73],[190,96],[136,107]].map(([x,y],j)=>{
     const kind=boss&&j===0?2:(wave%3===1&&j===2?0:(j+zone)%2)
     const hp=Math.round((15+wave*3.6+1.25*wave**1.4)*[1,.9,2.35][kind])
-    return {...unit(x,y,hp),face:-1,kind,name:enemies[zone][kind],cool:.65+j*.17,
+    return {...unit(x,y,hp),face:-1,kind,name:kind===2&&wave===18?'Владыка демонов':enemies[zone][kind],cool:.65+j*.17,
       power:Math.ceil((3.5+wave*1.75)*[1,1.08,1.6][kind]),range:kind===1?52:24}
   })
   return {wave,zone,boss,stats,hero,mobs,potion:p.potions>0,fx:[],elapsed:0,hits:0,outcome:'ready'}
@@ -119,13 +147,15 @@ function defend(s,raw){
 function attack(f,h,s,foes,dt){
   const target=foes[0]
   const aim=f.mode==='raid'?{x:target.x,y:h.y}:target
-  if(!chase(h,aim,s.magic?67:f.mode?39:26,36,dt)&&h.cool<=0){
+  if(!chase(h,aim,s.magic?67:s.kind===4?84:s.kind===6?47:f.mode?39:26,36,dt)&&h.cool<=0){
     h.cool=s.speed
     h.hits=(h.hits||0)+1
     if(h===f.hero)f.hits=h.hits
-    const special=h.hits%3===0
+    const special=h.hits%(s.kind===7?5:3)===0
     const strike=(v,d,type,source=h)=>hit(f,source,v,v.stats?defend(v.stats,d):d,type)
-    strike(target,s.damage*(!s.magic&&special?2:1),s.magic?'spell':special?'crit':'slash')
+    const crit=special&&[0,5,7].includes(s.kind)
+    strike(target,s.damage*(crit?s.kind===5?3:2:1),s.magic?'spell':s.kind===4?'arrow':crit?'crit':'slash')
+    if(s.kind===6&&special)for(const m of foes.slice(1))strike(m,s.damage,'slash')
     if(s.magic&&special)for(const m of foes)if(m.hp>0)strike(m,s.pulse,'pulse')
     if(s.bolt&&h.hits%4===0)for(const m of foes)if(m.hp>0)strike(m,s.bolt,'bolt')
   }
@@ -168,7 +198,9 @@ export function tick(f,dt){
 }
 export function settle(p,f){
   if(f.outcome!=='won'||f.wave!==p.wave||p.prize)return false
-  p.wave++;p.prize=true
+  p.wave++
+  if(f.wave<=(p.cleared||0))return true
+  p.cleared=f.wave;p.prize=true
   return true
 }
 

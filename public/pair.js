@@ -1,3 +1,4 @@
+import {items,slots} from './battle.js'
 let room,timeout
 export async function call(action,body={}){
   const r=await fetch('/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,action}),signal:AbortSignal.timeout(6000)})
@@ -34,9 +35,9 @@ export async function connect(id,snapshot,onView,onLost){
 export function validSnapshot(d){
   return d&&Number.isInteger(d.skin)&&d.skin>=0&&d.skin<7&&Array.isArray(d.totals)&&d.totals.length===4&&
     (d.wave===undefined||Number.isSafeInteger(d.wave)&&d.wave>0&&d.wave<1e6)&&
-    (d.worn===undefined||d.worn&&['weapon','helm','cloak'].every((slot,i)=>{
-      const id=d.worn[slot]
-      return i>0&&id===null||Number.isInteger(id)&&id>=0&&id<20&&(i===0?id%4<2:id%4===i+1)
+    (d.worn===undefined||d.worn&&slots.every((slot,i)=>{
+      const id=d.worn[slot]??null
+      return i>0&&id===null||Number.isInteger(id)&&items[id]?.slot===slot
     }))&&
     d.totals.every(n=>Number.isSafeInteger(n)&&n>=0&&n<1e8)&&typeof d.name==='string'&&d.name.length<=30&&
     (d.kneeling===undefined||Number.isSafeInteger(d.kneeling)&&d.kneeling>=0&&d.kneeling<=d.totals[0])&&

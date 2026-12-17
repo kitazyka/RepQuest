@@ -81,20 +81,22 @@ export async function startCamera(index,facing,report,soft=true,easy=false){
   }catch(e){
     detector=null;console.error(e);fail('Не загрузилась модель позы. Проверьте соединение с сервером игры и повторите попытку.');return
   }
-  let lastFrame=-1,lastTime=0
+  let lastFrame=-1,lastTime=0,interval=52
   function loop(){
     if(generation!==run)return
     const t=performance.now()
-    if(video.readyState>=2&&lastFrame!==video.currentTime&&t-lastTime>=52){
+    if(video.readyState>=2&&lastFrame!==video.currentTime&&t-lastTime>=interval){
       lastFrame=video.currentTime;lastTime=t
       try{
         const points=model.detectForVideo(video,t).landmarks[0]
         const status=counter.step(points,video.videoWidth,video.videoHeight,t)
+        interval=Math.max(50,Math.min(110,(performance.now()-t)*1.25))
         draw(points,status.phase!==0&&status.tracking,t)
         report(status.hint,status.rep,null,status)
       }catch(e){console.error(e);fail('Ошибка обработки видео. Попробуйте перезапустить игру в другом браузере.');return}
     }
-    requestAnimationFrame(loop)
+    if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(loop)
+    else requestAnimationFrame(loop)
   }
   loop()
 }

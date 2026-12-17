@@ -1,8 +1,10 @@
+import {prepare,curse,unlocked} from './campaign.js'
+import {journey} from './journey.js'
 import {social} from './social.js'
 import {heroCard} from './friends.js'
 import {initial,progress,rollover,earn,quests,openChest,exercises,names,colors,skins,palette,sum,instruction} from './engine.js'
 import {adventure} from './adventure.js'
-import {ensureGear,loot} from './battle.js'
+import {ensureGear,loot,slots} from './battle.js'
 import {animate,pixel} from './art.js'
 import icons from './icons.js'
 import {startCamera,stopCamera} from './camera.js'
@@ -53,7 +55,7 @@ let soft=true,easy=false,guestId='',explained=false,persistent=false,readError=f
 function loadGuest(saved){
   if(!saved?.profile||!Array.isArray(saved.profile.totals)||!Array.isArray(saved.profile.history))throw Error('profile')
   p=saved.profile
-  ensureGear(p)
+  ensureGear(p);prepare(p)
   easy=saved.easy===true
   sound=saved.sound!==false
   soft=saved.soft!==false
@@ -74,9 +76,10 @@ try{
   if(saved)loadGuest(saved)
 }catch{readError=true;notify('Не удалось прочитать сохранение. Запись отключена.')}
 if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
-ensureGear(p)
+ensureGear(p);prepare(p);curse(p)
+const path=journey(state,()=>p,show,save,drawProfile,close)
 const party=social(()=>p,()=>heroCard(p,guestId),show,()=>{save();drawProfile()})
-const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close)
+const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close,path)
 save()
 function save(){
   if(readError)return
@@ -100,12 +103,16 @@ function show(title,html){
   modal.scrollTop=0
 }
 function close(){
+  if(path.interrupt())return
   party.leave()
   if(mode==='waiting')disconnect()
   modal.close()
 }
 function drawProfile(){
-  rollover(p)
+  rollover(p);prepare(p)
+  $('#paths').hidden=!!remote
+  $('#journalLabel').textContent=p.story.length<unlocked(p)?'Новая глава':p.story.length&&p.paidDay!==new Date().toLocaleDateString('sv-SE')?'Письмо +8':'Сюжет'
+  $('#towerLabel').textContent='Башня '+p.tower.cleared+'/12'
   const data=remote||p
   const {stats,xp,level}=progress(data)
   state.skin=data.skin
@@ -187,7 +194,7 @@ function modes(){
 }
 function settings(){
   show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.3 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.4 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
   show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><h3>Один повтор</h3>'+
@@ -208,7 +215,7 @@ function camera(){
     }
     if(message)$('#guide').textContent=message
     if(rep){
-      earn(p,index,session,easy);save();drawProfile()
+      earn(p,index,session,easy);save()
       $('#count').textContent=++count
       $('#count').animate([{color:'#44f7ae',transform:'scale(1.2)'},{color:'#fff',transform:'scale(1)'}],{duration:380})
       if(sound&&'speechSynthesis' in window){
@@ -236,6 +243,7 @@ function stop(){
   if(!workout.open)return
   stopCamera();window.speechSynthesis?.cancel();workout.close()
   if(count){
+    drawProfile()
     state.burst=performance.now()+800
     const now=progress(p)
     show('Подход завершён','<div class="reward">'+art(index)+'<div>'+$('#exercise').textContent+' × '+count+'<small>+'+num(now.xp-before.xp)+' XP · +'+num(now.distance-before.distance)+' м</small></div></div>'+
@@ -331,7 +339,7 @@ const actions={
     await request.userChoice
     if(modal.open)installGuide()
   },
-  ...game.actions,...party.actions,
+  ...game.actions,...party.actions,...path.actions,
   home:()=>{close();scrollTo({top:0,behavior:'smooth'})},close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{
@@ -362,7 +370,7 @@ const actions={
     save();drawProfile()
     show('Сундук открыт','<div class="loot">'+art('chest')+'</div>'+(gear?'<h3 style="color:'+gear.color+'">'+gear.grade+' · '+gear.name+'</h3>':'')+(coins?'<p class="gold">+'+coins+' монет</p><button class="secondary" data-act="shop">В магазин</button>':'')+
     '<p>'+(gear?gear.effect+'<br>':'')+(item<0?'Звезда за цвета ✦':'Цвет · '+skins[item])+'</p>'+
-    (item<0?'':'<button class="secondary" data-act="wear" data-id="'+item+'">Применить цвет</button>')+(gear?'<button class="primary" data-act="gearTab" data-id="'+Math.max(0,gear.kind-1)+'">В инвентарь</button>':''))
+    (item<0?'':'<button class="secondary" data-act="wear" data-id="'+item+'">Применить цвет</button>')+(gear?'<button class="primary" data-act="gearTab" data-id="'+slots.indexOf(gear.slot)+'">В инвентарь</button>':''))
   },
   wear:i=>{if(p.inventory.includes(i)){p.skin=i;save();drawProfile();close();state.burst=performance.now()+700}}
 }
@@ -370,13 +378,14 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]')
   if(!b||b.disabled)return
   const action=b.dataset.act
-  if(remote&&['friends','shop','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
+  if(remote&&['friends','shop','journal','book','tower','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
   actions[action](Number(b.dataset.id))
 })
 modal.oncancel=e=>{e.preventDefault();close()}
 workout.oncancel=e=>{e.preventDefault();stop()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
-window.addEventListener('pagehide',()=>{party.leave();stop();disconnect()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(p.exam||$('#seconds'))path.interrupt();stop()}else path.warning()})
+window.addEventListener('pageshow',path.warning)
+window.addEventListener('pagehide',()=>{if(p.exam||$('#seconds'))path.interrupt();party.leave();stop();disconnect()})
 $('#choices').innerHTML=exercises.map((ex,i)=>'<button data-act="choose" class="choice" data-id="'+i+'" style="--c:'+(i===3?'#bd9cff':colors[i])+'" title="'+gain(i)+'">'+icon('Check')+art(i)+ex.name+'<small>'+(i===3?'Сила +3 · Выносл. +2':gain(i))+'</small></button>').join('')
 decorate(document)
 if(pages){
@@ -394,14 +403,14 @@ if('serviceWorker' in navigator&&window.isSecureContext){
   }).then(()=>setCacheState('Готово. Игра и камера доступны без интернета.'))
     .catch(()=>setCacheState('Автономный режим недоступен в этом браузере.'))
 }else setCacheState('Автономный режим недоступен в этом браузере.')
-drawProfile();drawPause();animate($('#scene'),state,game.advance)
-setInterval(()=>{if(!remote){const week=p.week;drawProfile();if(p.week!==week)save()}},60000)
+drawProfile();drawPause();party.sync();animate($('#scene'),state,game.advance)
+setInterval(()=>{if(!remote&&!workout.open){const week=p.week;drawProfile();if(p.week!==week)save()}},60000)
 window.addEventListener('storage',e=>{
-  if(e.key===profileKey&&e.newValue&&!workout.open){
+  if(e.key===profileKey&&e.newValue&&!workout.open&&!p.exam){
     loadGuest(JSON.parse(e.newValue));drawProfile();drawPause()
   }
 })
-if(join){
+if(join&&!p.cursed){
   history.replaceState(null,'',location.pathname)
   show('Показать игру на ПК?','<p>Компьютер увидит имя, облик героя, результаты и текущий счёт. Видео останется на телефоне.</p><button class="primary" data-act="join">Подключить</button><button class="secondary" data-act="close">Отмена</button>')
 }

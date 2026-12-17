@@ -18,14 +18,16 @@ function resolve(cards,mode){
   return f
 }
 test('Постоянные шансы, заполненный ранг заменяется монетами',()=>{
-  const counts=[0,0,0,0,0,0]
-  for(let n=0;n<1000;n++){
-    const result=loot(player(),()=>(n+.5)/1000)
-    counts[result.item?.rank??5]++
+  const counts=Array(11).fill(0)
+  const sample=player()
+  for(let n=0;n<20000;n++){
+    sample.gear=[0,1]
+    const result=loot(sample,()=>(n+.5)/20000)
+    counts[result.item?.rank??10]++
   }
-  assert.deepEqual(counts,[320,120,40,15,5,500])
+  assert.deepEqual(counts,[6360,2400,800,300,100,20,10,6,3,1,10000])
   const p=player()
-  p.gear=[...Array(16).keys()]
+  p.gear=[...Array(16).keys(),...Array.from({length:20},(_,i)=>20+i)]
   assert.equal(loot(p,()=>.48).coins,22)
   assert.equal(loot(p,()=>.495).item.rank,4)
   assert.equal(p.coins,22)
