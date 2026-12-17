@@ -46,10 +46,10 @@ export function stopCamera(){
   lock?.release().catch(()=>{})
   lock=null
 }
-export async function startCamera(index,facing,report,soft=true){
+export async function startCamera(index,facing,report,soft=true,easy=false){
   stopCamera()
   const run=generation
-  const counter=new Counter(index,soft)
+  const counter=new Counter(index,soft,easy)
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
     report('Камера недоступна',false,'Откройте игру по доверенному HTTPS или на этом компьютере через localhost. Проверьте поддержку камеры браузером.')
     return

@@ -2,12 +2,13 @@ import {Counter} from './engine.js'
 
 // A side view for floor exercises and squats, a front view for the bar.
 // These landmarks run through the same gate, without access to profile storage.
-export function illustration(index,u){
+export function illustration(index,u,easy=false){
   const points=Array.from({length:33},()=>({visibility:0,x:0,y:0}))
   const put=(j,x,y)=>points[j]={x:x/400,y:y/250,visibility:1}
   if(index===0){
     put(11,298+12*u,96+79*u);put(13,298-51*u,155+33*u);put(15,298,214)
     put(23,197+7*u,140+51*u);put(25,126,176+27*u);put(27,48,212)
+    if(easy){put(25,121,215);put(27,85,155)}
     put(0,333+12*u,92+80*u)
   }else if(index===1){
     const theta=.53*u
@@ -34,16 +35,16 @@ export function illustration(index,u){
   }
   return points
 }
-export function runExample(canvas,label,index,soft=true){
+export function runExample(canvas,label,index,soft=true,easy=false){
   const ctx=canvas.getContext('2d')
-  const counter=new Counter(index,soft)
+  const counter=new Counter(index,soft,easy)
   const start=performance.now()
   let count=0
   function frame(t){
     if(!canvas.isConnected||!canvas.closest('dialog').open)return
     const time=(t-start)%3400
     const u=(1-Math.cos(Math.PI*Math.min(1,Math.max(0,1-Math.abs(1700-time)/1030))))/2
-    const points=illustration(index,u)
+    const points=illustration(index,u,easy)
     const result=counter.step(points,400,250,t)
     if(result.rep)count++
     label.textContent=result.hint+' · '+count

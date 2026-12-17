@@ -1,9 +1,12 @@
 export const exercises=[
-  {name:'Отжимания',gain:[2,0,0],hint:'Телефон сбоку у пола. Покажите плечо, локоть, кисть и таз. Можно отжиматься с колен, стопы в кадре не нужны.',start:'Примите упор на руках',move:'Согните руки и опустите корпус',back:'Вернитесь в упор'},
+  {name:'Отжимания',gain:[2,0,0],hint:'Телефон сбоку у пола. В кадре должны быть руки, таз, колени и стопы. Держите ноги прямыми весь повтор.',start:'Примите упор на руках',move:'Согните руки и опустите корпус',back:'Вернитесь в упор'},
   {name:'Приседания',gain:[0,2,0],hint:'Поставьте телефон на уровне таза, лучше сбоку или под углом. Оставьте в кадре плечи, колени и стопы.',start:'Встаньте прямо',move:'Присядьте',back:'Вернитесь в стойку'},
   {name:'Пресс',gain:[0,0,2],hint:'Подъёмы корпуса. Поставьте телефон сбоку у пола. Лягте на спину и согните колени. Оставьте плечи, таз и стопы в кадре.',start:'Лягте на спину, согните ноги',move:'Поднимите корпус',back:'Опустите корпус'},
-  {name:'Подтягивания',gain:[3,2,0],hint:'Поставьте телефон перед турником. В кадре нужны обе кисти, локти, плечи и таз. Начните с виса на прямых руках.',start:'Повисните на прямых руках',move:'Подтянитесь',back:'Вернитесь в вис'}
+  {name:'Подтягивания',gain:[3,2,0],hint:'Камера спереди или со спины. Оставьте в кадре перекладину, руки, плечи и таз. Начните с виса.',start:'Повисните на прямых руках',move:'Подтянитесь',back:'Вернитесь в вис'}
 ]
+export function instruction(i,easy){
+  return i===0&&easy?'Телефон сбоку у пола. Встаньте на колени, согните ноги. Оставьте в кадре руки, таз, колени и стопы.':exercises[i].hint
+}
 export const names=['Сила','Выносливость','Ловкость','Мана']
 export const colors=['#ff7775','#55e3ae','#ffca58','#77baff']
 export const skins=['Алый рассвет','Ледяная искра','Золото леса','Дикая мята','Лунная пыль','Роза ветров','Тень дракона']
@@ -20,6 +23,7 @@ export function quests(p){
 }
 export function progress(p){
   const stats=names.slice(0,3).map((_,j)=>sum(p.totals.map((v,i)=>exercises[i].gain[j]*v)))
+  stats[0]-=1.75*(p.kneeling||0)
   const xp=sum(stats)*5+20*Math.floor(stats[1]/20)
   stats.push(Math.floor(sum(p.totals)/5)+2*Math.floor(stats[2]/20))
   const distance=sum(stats)*2+10*Math.floor(stats[0]/20)
@@ -30,12 +34,13 @@ export function rollover(p){
   quests(p).forEach(([,n,t],i)=>{if(n>=t&&!p.claimed.includes(i))p.chests++})
   p.week=week();p.claimed=[];p.weekly=[0,0,0,0]
 }
-export function earn(p,i,session){
+export function earn(p,i,session,easy=false){
   rollover(p)
   const old=progress(p)
   p.totals[i]++;p.weekly[i]++
+  if(i===0&&easy)p.kneeling=(p.kneeling||0)+1
   p.chests+=progress(p).zone-old.zone
-  if(p.history[0]?.session!==session)p.history.unshift({session,i,count:0})
+  if(p.history[0]?.session!==session)p.history.unshift({session,i,count:0,easy:i===0&&easy})
   p.history[0].count++
 }
 export function openChest(p,idx,random=Math.random){
@@ -65,12 +70,12 @@ function angle(a,b,c){
 }
 // All distances are in image pixels. Compare displacements against the
 // *initial* torso length, so bending forward doesn't look like a shorter rep.
-const ids=[[11,13,15,23],[11,23,25,27],[11,23,25,27],[11,13,15,23]]
+const ids=[[11,13,15,23],[11,23,25,27],[11,23,25,27]]
 const lostHints=[
-  'Покажите сбоку плечо, локоть, кисть и таз',
+  'Покажите сбоку руки, таз, колени и стопы',
   'Отойдите, чтобы были видны таз, колени и стопы',
   'Покажите сбоку плечи, таз и ноги',
-  'В кадре нужны обе руки, плечи и таз'
+  'Покажите плечи, руки и таз спереди или со спины'
 ]
 const clamp=x=>Math.max(0,Math.min(1,x))
 function visible(raw,j){
@@ -78,9 +83,56 @@ function visible(raw,j){
   return v&&v.x>=0&&v.x<=1&&v.y>=0&&v.y<=1?v.visibility??1:0
 }
 
+// One clearly visible leg is sufficient in a side view. Don't let a
+// confidently bent second leg pass for a full push-up.
+function legCheck(raw,w,h,easy){
+  const legs=[]
+  for(const s of [0,1]){
+    const ids=[23+s,25+s,27+s]
+    const q=Math.min(...ids.map(j=>visible(raw,j)))
+    if(q<.34)continue
+    const [hip,knee,ankle]=ids.map(j=>({x:raw[j].x*w,y:raw[j].y*h}))
+    const a=angle(hip,knee,ankle)
+    if(Number.isFinite(a)&&Math.min(dist(hip,knee),dist(knee,ankle))>Math.min(w,h)*.055)
+      legs.push({q,a})
+  }
+  if(!legs.length)return 'missing'
+  legs.sort((a,b)=>b.q-a.q)
+  const reliable=legs.filter(l=>l.q>=legs[0].q-.22)
+  if(easy)return legs[0].a<=145?'':'straight'
+  return reliable.some(l=>l.a<154)?'bent':''
+}
+
+// Use the bar as a fixed reference. Never use face points or assume
+// that the left wrist projects onto a particular side of the image.
+function pullup(raw,p,w,h,ref){
+  const ok=j=>visible(raw,j)>=(ref ? .18 : .26)
+  const mean=pts=>({x:sum(pts.map(v=>v.x))/pts.length,y:sum(pts.map(v=>v.y))/pts.length})
+  if(!ok(11)||!ok(12)||(!ok(23)&&!ok(24)))return null
+  const shoulders=mean([p[11],p[12]])
+  const hips=mean([23,24].filter(ok).map(j=>p[j]))
+  const L=dist(shoulders,hips)
+  if(L<Math.min(w,h)*.085||hips.y-shoulders.y<.56*L)return null
+  const hands=[15,16].filter(ok).map(j=>p[j]).sort((a,b)=>a.x-b.x)
+  if(!hands.length||!ref&&hands.length<2)return null
+  if(ref&&hands.some(v=>!ref.hands.some(r=>dist(r,v)<ref.L*.34)))return null
+  if(hands.some(v=>v.y>shoulders.y+.24*L))return null
+  const anchor=hands.length===2?mean(hands):ref.anchor
+  const elbows=[0,1].filter(s=>ok(13+s)&&ok(15+s)).map(s=>angle(p[11+s],p[13+s],p[15+s])).filter(Number.isFinite)
+  const gap=(shoulders.y-anchor.y)/L
+  const base=hands.length===2&&gap>.68&&
+    (elbows.length?Math.min(...elbows)>133:gap>1)
+  const rise=ref?(ref.body-shoulders.y)/ref.L:0
+  const high=gap<.69&&(elbows.length?Math.max(...elbows)<124:rise>.48)
+  const peak=high&&(!ref||rise>.27&&(ref.joint-hips.y)/ref.L>.13)
+  return {s:0,base,peak,L,anchor,hands,flex:0,body:shoulders.y,joint:hips.y,
+    travel:(anchor.y-shoulders.y)/(ref?.L||L),quality:1}
+}
+
 export function readPose(raw,w,h,i,side,ref){
   if(!raw?.length)return null
   const p=raw.map(v=>({...v,x:v.x*w,y:v.y*h}))
+  if(i===3)return side===1?null:pullup(raw,p,w,h,ref)
   function quality(s){
     return Math.min(...ids[i].map(j=>visible(raw,j+s)))
   }
@@ -93,12 +145,11 @@ export function readPose(raw,w,h,i,side,ref){
   const elbowLost=i===0&&visible(raw,13+s)<min
   if(elbowLost&&(!ref||hidden))return null
   if(ids[i].some(j=>!(hidden&&j===support)&&!(elbowLost&&j===13)&&visible(raw,j+s)<min))return null
-  if(i===3&&quality(1-s)<min)return null
   if(hidden)p[support+s]=ref.anchor
   const [a,e,r,b,k,f]=[11,13,15,23,25,27].map(j=>p[j+s])
   const L=dist(a,b)
   if(!Number.isFinite(L)||L<Math.min(w,h)*.085)return null
-  const elbow=elbowLost?ref.flex:i===0||i===3?angle(a,e,r):0
+  const elbow=elbowLost?ref.flex:i===0?angle(a,e,r):0
   const knee=i===1||i===2?angle(b,k,f):0
   const vertical=(b.y-a.y)/L
   let base=false,peak=false,travel=0,anchor,flex=0,body=0,joint=0
@@ -114,15 +165,10 @@ export function readPose(raw,w,h,i,side,ref){
     base=knee>=142&&vertical>.66&&f.y-b.y>.8*L
     peak=knee<=137
     anchor=f;flex=knee;body=b.y;joint=k.y
-  }else if(i===2){
+  }else{
     if(f.y>b.y+.55*L||k.y>b.y-.06*L||knee>155)return null
     base=Math.abs(vertical)<.34;peak=vertical>.59&&angle(a,b,k)<85
     travel=vertical;anchor=b
-  }else{
-    const other=angle(p[12-s],p[14-s],p[16-s])
-    if(vertical<.62||r.y>a.y+.2*L||p[16-s].y>p[12-s].y+.2*L)return null
-    base=Math.min(elbow,other)>139;peak=Math.max(elbow,other)<111&&(a.y-r.y)<.64*L
-    travel=(r.y-a.y)/L;anchor=r
   }
   if(!Number.isFinite(flex+travel))return null
   return {base,peak,travel,anchor,L,s,flex,body,joint,hidden,elbowLost,quality:quality(s)}
@@ -163,7 +209,7 @@ function blend(prev,current,weight){
 }
 
 export class Counter{
-  constructor(i,soft=true){this.i=i;this.soft=soft;this.reset()}
+  constructor(i,soft=true,easy=false){this.i=i;this.soft=soft;this.easy=easy;this.reset()}
   reset(){
     this.refs=[];this.smooth=[];this.baselines=[];this.phase=0;this.last=null
     this.pending=null;this.start=0;this.depth=0;this.peakAt=0
@@ -179,6 +225,14 @@ export class Counter{
     const i=this.i,ex=exercises[i]
     if((this.last!==null&&t-this.last>650)||(this.phase===2&&t-this.peakAt>12000))this.reset()
     const result=(hint,rep=false,tracking=true)=>({hint,rep,phase:this.phase,tracking,depth:this.depth})
+    if(i===0&&raw?.length){
+      const problem=legCheck(raw,w,h,this.easy)
+      if(problem){
+        if(problem!=='missing'||!this.phase)this.reset()
+        this.pending=null
+        return result({missing:'Покажите колени и стопы сбоку',straight:'Согните ноги в коленях',bent:'Выпрямите ноги для обычных отжиманий'}[problem],false,false)
+      }
+    }
     const frames=[0,1].map(s=>readPose(raw,w,h,i,s,this.refs[s]))
     if(!this.phase){
       for(const [s,m] of frames.entries()){

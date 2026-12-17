@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {Counter,initial,earn} from '../public/engine.js'
 import {illustration} from '../public/example.js'
 
-function set(i,soft=true){
-  const c=new Counter(i,soft)
+function set(i,soft=true,easy=false){
+  const c=new Counter(i,soft,easy)
   let t=0,reps=0,last
   return {
     feed(u,frames=8,modify=()=>{}){
@@ -21,7 +21,7 @@ function set(i,soft=true){
   }
 }
 
-test('Отжимание с колен или за пределами кадра ниже таза',()=>{
+test('Обычные отжимания не засчитываются при согнутых или невидимых ногах',()=>{
   for(const cropped of [false,true]){
     const s=set(0)
     const adjust=p=>{
@@ -29,8 +29,45 @@ test('Отжимание с колен или за пределами кадра
       p[27]={x:.33,y:.57,visibility:cropped?0:1}
     }
     for(const u of [0,.45,0])s.feed(u,8,adjust)
+    assert.equal(s.count(),0)
+  }
+})
+test('Сгибание коленей в середине обычного повтора сбрасывает попытку',()=>{
+  for(const soft of [true,false]){
+    const s=set(0,soft)
+    s.feed(0);s.feed(.8)
+    const status=s.feed(.8,2,p=>{p[27].y=.44})
+    assert.equal(status.phase,0)
+    s.feed(0)
+    assert.equal(s.count(),0)
+    s.feed(.8);s.feed(0)
     assert.equal(s.count(),1)
   }
+})
+test('Лёгкие отжимания требуют согнутых коленей',()=>{
+  const s=set(0,true,true)
+  for(const u of [0,.8,0])s.feed(u)
+  assert.equal(s.count(),0)
+  for(const u of [0,.8,0])s.feed(u,8,p=>Object.assign(p,illustration(0,u,true)))
+  assert.equal(s.count(),1)
+})
+test('Подтягивания спиной, перестановка сторон и закрытый локоть',()=>{
+  const s=set(3)
+  for(const u of [0,.9,0,.9,0])s.feed(u,8,(p,j)=>{
+    p[0].visibility=0
+    p[13].visibility=.04
+    p[24].visibility=.1
+    if(u&&j<5)p[15].visibility=.05
+    if(j%2)for(const id of [11,13,15,23])[p[id],p[id+1]]=[p[id+1],p[id]]
+  })
+  assert.equal(s.count(),2)
+})
+test('Движение кистей вместо подъёма тела не считается подтягиванием',()=>{
+  const s=set(3)
+  s.feed(0)
+  s.feed(1,8,p=>{for(const id of [11,12,23,24])p[id]=illustration(3,0)[id]})
+  s.feed(0)
+  assert.equal(s.count(),0)
 })
 test('Снижение видимости и потеря кисти или стопы в нижней точке',()=>{
   for(const i of [0,1]){

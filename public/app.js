@@ -1,4 +1,6 @@
-import {initial,progress,rollover,earn,quests,openChest,exercises,names,colors,skins,palette,sum} from './engine.js'
+import {initial,progress,rollover,earn,quests,openChest,exercises,names,colors,skins,palette,sum,instruction} from './engine.js'
+import {adventure} from './adventure.js'
+import {ensureGear,loot} from './battle.js'
 import {animate,pixel} from './art.js'
 import icons from './icons.js'
 import {startCamera,stopCamera} from './camera.js'
@@ -14,6 +16,7 @@ function decorate(root){
 }
 const modal=$('#modal'),content=$('#content'),workout=$('#workout')
 const pages=location.hostname.endsWith('.github.io')
+const num=v=>v.toLocaleString('ru-RU')
 let installEvent,cacheState='Загружаем файлы для игры без интернета…'
 window.addEventListener('beforeinstallprompt',event=>{
   if(!pages)return
@@ -44,10 +47,12 @@ function setCacheState(message){
 const state={skin:0,zone:0,paused:matchMedia('(prefers-reduced-motion: reduce)').matches,burst:0}
 let p=initial(),sound=true,index=0,count=0,session,hint='',facing='user',mode='',remote=null,noticeTimer,before
 const profileKey='repquest-v1'
-let soft=true,guestId='',explained=false,persistent=false,readError=false
+let soft=true,easy=false,guestId='',explained=false,persistent=false,readError=false
 function loadGuest(saved){
   if(!saved?.profile||!Array.isArray(saved.profile.totals)||!Array.isArray(saved.profile.history))throw Error('profile')
   p=saved.profile
+  ensureGear(p)
+  easy=saved.easy===true
   sound=saved.sound!==false
   soft=saved.soft!==false
   guestId=saved.guestId||''
@@ -67,19 +72,22 @@ try{
   if(saved)loadGuest(saved)
 }catch{readError=true;notify('Не удалось прочитать сохранение. Запись отключена.')}
 if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
+ensureGear(p)
+const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close)
 save()
 function save(){
   if(readError)return
   try{
-    localStorage.setItem(profileKey,JSON.stringify({profile:p,guestId,sound,soft,explained,paused:state.paused,index,facing}))
+    localStorage.setItem(profileKey,JSON.stringify({profile:p,guestId,sound,soft,easy,explained,paused:state.paused,index,facing}))
     persistent=true
   }catch{persistent=false;notify('Браузер не сохраняет прогресс. Проверьте доступ к хранилищу.')}
 }
 function gain(i){
+  if(i===0&&easy)return '+0,25 к силе'
   return exercises[i].gain.map((v,j)=>v?'+'+v+' к '+['силе','выносливости','ловкости'][j]:'').filter(Boolean).join(' · ')
 }
 function ratio(n,total,unit=''){
-  return '<b>'+n+'</b> / '+total+unit
+  return '<b>'+num(n)+'</b> / '+total+unit
 }
 function show(title,html){
   $('#modalTitle').textContent=title
@@ -95,25 +103,27 @@ function close(){
 function drawProfile(){
   rollover(p)
   const data=remote||p
-  const {stats,xp,level,distance,zone}=progress(data)
-  state.skin=data.skin;state.zone=zone
-  $('#zone').textContent='Локация '+String(zone+1).padStart(2,'0')
-  $('#area').textContent=['Сумеречный лес','Лазурные скалы','Лунный перевал'][zone%3]
-  $('#meters').innerHTML=ratio(distance%200,200,' м')
-  $('#distance').style.width=distance%200/2+'%'
+  const {stats,xp,level}=progress(data)
+  state.skin=data.skin
+  game.redraw(data,remote)
   $('#name').textContent=data.name
   $('#guest').hidden=!!remote
   $('#level').textContent='Уровень '+level
   $('#xp').innerHTML=ratio(xp%100,100,' XP')
   $('#experience').style.width=xp%100+'%'
-  pixel($('#avatar'),'avatar',data.skin)
-  $('#stats').innerHTML=stats.map((v,i)=>'<div class="stat" style="--c:'+colors[i]+'">'+art(['sword','heart','bolt','gem'][i])+names[i]+'<b>'+v+'</b></div>').join('')
+  pixel($('#avatar'),'avatar',data.skin,state.gear)
+  $('#stats').innerHTML=stats.map((v,i)=>'<div class="stat" style="--c:'+colors[i]+'">'+art(['sword','heart','bolt','gem'][i])+names[i]+'<b>'+num(v)+'</b></div>').join('')
   decorate($('#stats'))
   const n=remote?remote.weekCount:sum(p.weekly)
   $('#weekly').style.width=Math.min(n*2,100)+'%'
   $('#goal').innerHTML=ratio(Math.min(n,50),50)
   $('#deadline').innerHTML=n>=50?(remote?'Задание выполнено':p.claimed.includes(0)?'Награда получена':'<button data-act="claim" data-id="0">Открыть сундук</button>'):icon('Clock3')+'До понедельника, 00:00'
-  $('#dot').hidden=remote||!(p.chests||quests(p).some(([,v,t],i)=>v>=t&&!p.claimed.includes(i)))
+  $('#dot').hidden=remote||!(p.prize||p.chests||quests(p).some(([,v,t],i)=>v>=t&&!p.claimed.includes(i)))
+  $('#variants').hidden=!!remote||index!==0
+  document.querySelectorAll('#variants button').forEach((el,i)=>el.setAttribute('aria-pressed',String(Boolean(i)===easy)))
+  const push=$('.choice[data-id="0"]')
+  push.querySelector('small').textContent=(remote?.easy??easy)?'+0,25 к силе':'+2 к силе'
+  push.title=push.querySelector('small').textContent
   $('#start').disabled=Boolean(remote)
   $('#start').innerHTML=remote?icon('Smartphone')+'Управление на телефоне':icon('Camera')+'Начать тренировку'
   document.querySelectorAll('.choice').forEach((el,i)=>{
@@ -122,20 +132,21 @@ function drawProfile(){
 }
 function drawPause(){
   $('#pause').innerHTML=icon(state.paused?'Play':'Pause')
-  $('#pause').setAttribute('aria-label',state.paused?'Включить анимацию':'Остановить анимацию')
+  $('#pause').setAttribute('aria-label',state.paused?'Продолжить игру':'Поставить игру на паузу')
 }
 function tasks(){
   rollover(p)
-  show('Задания недели','<p>До понедельника, 00:00. За каждое задание — случайный плащ. Заработанные сундуки сохраняются.</p>'+
+  show('Задания недели','<p>До понедельника, 00:00. За каждое задание — снаряжение и цвет плаща. Заработанные сундуки сохраняются.</p>'+
+    (p.prize?'<button class="secondary" data-act="wavePrize">Открыть сундук волны</button>':'')+
     (p.chests?'<button class="secondary" data-act="claim" data-id="-1">Открыть сундук · в запасе '+p.chests+'</button>':'')+
     quests(p).map(([title,n,t,desc],i)=>{
       const done=p.claimed.includes(i)
       return '<div class="reward">'+art('chest')+'<div class="grow"><b>'+title+'</b><small>'+desc+' · '+Math.min(n,t)+' / '+t+'</small>'+
       (done?'<small>Получено ✓</small>':n>=t?'<button class="secondary" data-act="claim" data-id="'+i+'">Открыть</button>':'<div class="track"><div style="width:'+100*n/t+'%"></div></div>')+'</div></div>'
-    }).join('')+'<p>Все доступные плащи выпадают с равным шансом, без повторов. После полной коллекции каждый сундук приносит звезду.</p>')
+    }).join('')+'<p>Вещи и цвета не повторяются. За полностью собранную коллекцию выдаются звёзды.</p>')
 }
-function inventory(){
-  show('Коллекция','<p>Плащи · '+p.inventory.length+' / '+skins.length+' &nbsp; ✦ '+(p.stars||0)+'</p>'+skins.map((s,i)=>{
+function outfits(){
+  show('Цвет плаща','<button class="link" data-act="inventory">← Инвентарь</button><p>Цвета · '+p.inventory.length+' / '+skins.length+' &nbsp; ✦ '+(p.stars||0)+'</p>'+skins.map((s,i)=>{
     const has=p.inventory.includes(i)
     return '<button class="reward" data-act="wear" data-id="'+i+'" '+(has?'':'disabled')+'><span class="swatch" style="background:'+palette[i]+'"></span><span class="grow">'+s+'</span>'+(!has?icon('Lock'):p.skin===i?icon('Check'):'Надеть')+'</button>'
   }).join('')+'<button class="secondary" data-act="quests">К заданиям</button>')
@@ -149,7 +160,7 @@ function historyView(){
   renderSessions()
 }
 function renderSessions(){
-  $('#sessions').innerHTML=p.history.slice(0,shown).map(r=>'<div class="reward">'+art(r.i)+'<div class="grow">'+exercises[r.i].name+'<small>'+new Date(r.session).toLocaleString('ru-RU')+'</small></div>× '+r.count+'</div>').join('')||'<p>Здесь появятся подходы с засчитанными повторами.</p>'
+  $('#sessions').innerHTML=p.history.slice(0,shown).map(r=>'<div class="reward">'+art(r.i)+'<div class="grow">'+exercises[r.i].name+(r.easy?' с колен':'')+'<small>'+new Date(r.session).toLocaleString('ru-RU')+'</small></div>× '+r.count+'</div>').join('')||'<p>Здесь появятся подходы с засчитанными повторами.</p>'
   decorate($('#sessions'))
   $('[data-act="more"]').hidden=p.history.length<=shown
 }
@@ -159,28 +170,28 @@ function guest(){
     (persistent?'<p>Прогресс, история и настройки сохраняются автоматически в этом браузере на устройстве. Вход не требуется.</p>':'<p class="warning">Сохранение недоступно. Проверьте свободное место и доступ к хранилищу браузера.</p>')+
     '<p class="note">Облачной копии нет. Очистка данных сайта удалит профиль. Номер гостя не восстанавливает его на другом устройстве.</p>'+
     '<button class="secondary" data-act="name">Изменить имя</button><button class="secondary" data-act="history">История тренировок</button>')
-  pixel($('#portrait'),'avatar',p.skin)
+  pixel($('#portrait'),'avatar',p.skin,state.gear)
   $('#guestName').textContent=p.name
   $('#guestId').textContent='Гость · '+guestId
 }
 function modes(){
   return '<h3>Подсчёт повторов</h3><div class="modes" role="group" aria-label="Режим подсчёта">'+
     ['Мягкий','Строгий'].map((name,i)=>'<button data-act="sensitivity" data-id="'+i+'" aria-pressed="'+(soft===(i===0))+'">'+name+'</button>').join('')+
-    '</div><p class="note">В мягком режиме достаточно меньшей амплитуды отжиманий и приседаний. Если появляются лишние повторы, выберите строгий.</p>'
+    '</div><p class="note">Мягкий режим допускает меньшую амплитуду. Положение ног проверяется всегда. Вариант отжиманий выбирайте на главном экране.</p>'
 }
 function settings(){
   show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Включить':'Остановить')+' анимацию</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.1 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.2 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
   show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><h3>Один повтор</h3>'+
-    exercises.map((ex,i)=>'<p>'+ex.name+' — '+gain(i)+'</p>').join('')+
+    exercises.map((ex,i)=>'<p>'+ex.name+' — '+(i===0?'+2 к силе, с колен +0,25':gain(i))+'</p>').join('')+
     '<p>Каждые 5 повторов дают 1 ману. Каждая единица силы, выносливости или ловкости приносит 5 XP. За 100 XP герой получает уровень.</p><h3>Умения героя</h3>'+
     '<p>Рывок — за каждые 20 силы герой пробегает ещё 10 м.</p><p>Второе дыхание — за каждые 20 выносливости герой получает ещё 20 XP.</p><p>Искра — каждые 20 ловкости дают ещё 2 маны.</p>'+
-    '<p>Каждое очко, включая ману, продвигает героя на 2 м. Через каждые 200 м открывается следующая локация, а в заданиях появляется сундук. Анимация бега сама по себе очков не даёт.</p><p>Камера оценивает позу приблизительно. Частичные движения могут не засчитаться. Сундуки меняют только внешний вид.</p>')
+    '<p>Каждое очко даёт 2 м пути. Через каждые 200 м в заданиях появляется сундук. Нажмите «В бой», чтобы запустить автобой. В каждой локации три волны, в третьей вас ждёт босс. За победу — снаряжение, за поражение штрафов нет.</p><p>Камера оценивает позу приблизительно. Для обоих вариантов отжиманий покажите ноги целиком.</p>')
 }
 function camera(){
-  $('#guide').textContent=exercises[index].hint
+  $('#guide').textContent=instruction(index,easy)
   startCamera(index,facing,(text,rep,message,status)=>{
     hint=text
     if($('#coach').textContent!==text)$('#coach').textContent=text
@@ -191,7 +202,7 @@ function camera(){
     }
     if(message)$('#guide').textContent=message
     if(rep){
-      earn(p,index,session);save();drawProfile()
+      earn(p,index,session,easy);save();drawProfile()
       $('#count').textContent=++count
       $('#count').animate([{color:'#44f7ae',transform:'scale(1.2)'},{color:'#fff',transform:'scale(1)'}],{duration:380})
       if(sound&&'speechSynthesis' in window){
@@ -200,19 +211,19 @@ function camera(){
         speechSynthesis.cancel();speechSynthesis.speak(voice)
       }
     }
-  },soft)
+  },soft,easy)
 }
 function train(){
   if(remote||workout.open)return
   if(!explained){
-    show('Камера RepQuest','<p>'+exercises[index].hint+'</p><p>Браузер запросит доступ к камере для <b id="origin"></b>. Это адрес игры. Видео остаётся на устройстве. Микрофон не нужен.</p>'+
+    show('Камера RepQuest','<p>'+instruction(index,easy)+'</p><p>Браузер запросит доступ к камере для <b id="origin"></b>. Это адрес игры. Видео остаётся на устройстве. Микрофон не нужен.</p>'+
       (index<2?modes():'')+'<button class="primary" data-act="allow">'+icon('Camera')+'Включить камеру</button>')
     $('#origin').textContent=location.hostname
     return
   }
   count=0;session=Date.now();before=progress(p)
   $('#count').textContent=0
-  $('#exercise').textContent=exercises[index].name
+  $('#exercise').textContent=exercises[index].name+(index===0&&easy?' с колен':'')
   workout.showModal();camera()
 }
 function stop(){
@@ -221,15 +232,15 @@ function stop(){
   if(count){
     state.burst=performance.now()+800
     const now=progress(p)
-    show('Подход завершён','<div class="reward">'+art(index)+'<div>'+exercises[index].name+' × '+count+'<small>+'+(now.xp-before.xp)+' XP · +'+(now.distance-before.distance)+' м</small></div></div>'+
-      now.stats.map((v,j)=>v>before.stats[j]?'<p>'+names[j]+' +'+(v-before.stats[j])+'</p>':'').join('')+
+    show('Подход завершён','<div class="reward">'+art(index)+'<div>'+$('#exercise').textContent+' × '+count+'<small>+'+num(now.xp-before.xp)+' XP · +'+num(now.distance-before.distance)+' м</small></div></div>'+
+      now.stats.map((v,j)=>v>before.stats[j]?'<p>'+names[j]+' +'+num(v-before.stats[j])+'</p>':'').join('')+
       (now.level>before.level?'<h3>Новый уровень · '+now.level+'</h3>':'')+
       (now.zone>before.zone?'<button class="secondary" data-act="quests">Замок достигнут! Забрать награду</button>':'')+
       '<button class="primary" data-act="close">Вернуться к герою</button>')
   }
 }
 function snapshot(){
-  return {name:p.name,skin:p.skin,totals:p.totals,weekCount:sum(p.weekly),index,count,running:workout.open,hint}
+  return {name:p.name,skin:p.skin,totals:p.totals,kneeling:p.kneeling||0,easy,wave:p.wave,worn:p.worn,weekCount:sum(p.weekly),index,count,running:workout.open,hint}
 }
 function connectionUI(){
   $('#pair').innerHTML=icon(mode?'Link2':'Smartphone')+'<span>'+(pages?'Установить игру':mode?'Соединение':'Подключить телефон')+'</span>'
@@ -304,7 +315,7 @@ const actions={
   allow:()=>{explained=true;save();close();train()},
   sensitivity:i=>{
     soft=i===0;save()
-    document.querySelectorAll('.modes button').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.id)===i)))
+    document.querySelectorAll('[data-act="sensitivity"]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.id)===i)))
   },
   install:async()=>{
     const request=installEvent
@@ -314,16 +325,19 @@ const actions={
     await request.userChoice
     if(modal.open)installGuide()
   },
-  home:()=>{close();scrollTo({top:0,behavior:'smooth'})},close,quests:tasks,inventory,history:historyView,settings,about,train,stop,pair,join:joinPhone,
+  ...game.actions,
+  home:()=>{close();scrollTo({top:0,behavior:'smooth'})},close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
+  variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{
     const i=remote?remote.index:index
-    show(exercises[i].name,'<p>'+exercises[i].hint+'</p><canvas id="example" width="400" height="250"></canvas><h3 id="phase"></h3><p>Демонстрация счётчика без камеры и наград.</p>'+(remote?'':'<button data-act="begin" class="primary">'+icon('Camera')+'Начать тренировку</button>'))
-    runExample($('#example'),$('#phase'),i,soft)
+    const knees=remote?.easy??easy
+    show(exercises[i].name+(i===0&&knees?' с колен':''),'<p>'+instruction(i,knees)+'</p><canvas id="example" width="400" height="250"></canvas><h3 id="phase"></h3><p>Демонстрация счётчика без камеры и наград.</p>'+(remote?'':'<button data-act="begin" class="primary">'+icon('Camera')+'Начать тренировку</button>'))
+    runExample($('#example'),$('#phase'),i,soft,knees)
   },
   begin:()=>{close();train()},
   disconnect:()=>{disconnect();modal.close()},
   choose:i=>{index=i;save();drawProfile()},
-  pause:()=>{state.paused=!state.paused;save();drawPause();if(modal.open)settings()},
+  pause:()=>{state.paused=!state.paused;save();drawPause();game.hud();if(modal.open)settings()},
   sound:()=>{sound=!sound;save();settings()},
   flip:()=>{facing=facing==='user'?'environment':'user';save();camera()},
   name:()=>{
@@ -338,9 +352,11 @@ const actions={
   claim:i=>{
     const item=openChest(p,i)
     if(item===undefined){tasks();return}
+    const gear=loot(p)
     save();drawProfile()
-    show('Сундук открыт','<div class="loot">'+art('chest')+'</div><h3>'+(item<0?'Звезда коллекции ✦':skins[item])+'</h3>'+
-    (item<0?'':'<button class="primary" data-act="wear" data-id="'+item+'">Надеть плащ</button>')+'<button class="secondary" data-act="inventory">В коллекцию</button>')
+    show('Сундук открыт','<div class="loot">'+art('chest')+'</div><h3>'+(gear?'<span style="color:'+gear.color+'">'+gear.grade+' · '+gear.name+'</span>':'Звезда за снаряжение ✦')+'</h3>'+
+    '<p>'+(gear?gear.effect+'<br>':'')+(item<0?'Звезда за цвета ✦':'Цвет · '+skins[item])+'</p>'+
+    (item<0?'':'<button class="secondary" data-act="wear" data-id="'+item+'">Применить цвет</button>')+'<button class="primary" data-act="gearTab" data-id="'+(gear?Math.max(0,gear.kind-1):0)+'">В инвентарь</button>')
   },
   wear:i=>{if(p.inventory.includes(i)){p.skin=i;save();drawProfile();close();state.burst=performance.now()+700}}
 }
@@ -372,7 +388,7 @@ if('serviceWorker' in navigator&&window.isSecureContext){
   }).then(()=>setCacheState('Готово. Игра и камера доступны без интернета.'))
     .catch(()=>setCacheState('Автономный режим недоступен в этом браузере.'))
 }else setCacheState('Автономный режим недоступен в этом браузере.')
-drawProfile();drawPause();animate($('#scene'),state)
+drawProfile();drawPause();animate($('#scene'),state,game.advance)
 setInterval(()=>{if(!remote){const week=p.week;drawProfile();if(p.week!==week)save()}},60000)
 window.addEventListener('storage',e=>{
   if(e.key===profileKey&&e.newValue&&!workout.open){

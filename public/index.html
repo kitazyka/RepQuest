@@ -18,7 +18,7 @@
 <nav>
 <button class="active" data-act="home"><i data-icon="Gamepad2"></i>Приключение</button>
 <button data-act="quests"><i data-icon="ScrollText"></i>Задания<b id="dot" hidden></b></button>
-<button data-act="inventory"><i data-icon="Backpack"></i>Коллекция</button>
+<button data-act="inventory"><i data-icon="Backpack"></i>Инвентарь</button>
 </nav>
 <div class="tools"><button id="pair" class="secondary" data-act="pair" aria-label="Подключить устройство"><i data-icon="Smartphone"></i><span>Подключить телефон</span></button>
 <button class="square" data-act="settings" aria-label="Настройки"><i data-icon="Settings"></i></button></div>
@@ -27,13 +27,14 @@
 <section id="live" class="panel" hidden></section>
 <div class="dashboard">
 <section class="panel stage">
-<div class="world"><canvas id="scene" aria-label="Рыцарь бежит по лесной дороге к замку"></canvas>
+<div class="world"><canvas id="scene" aria-label="Поле боя с видом сверху"></canvas>
 <div class="location"><small id="zone"></small><h1 id="area"></h1></div>
 <button class="square" data-act="pause" id="pause" aria-label="Остановить анимацию"><i data-icon="Pause"></i></button>
 </div>
-<div class="path"><i data-icon="Flag"></i><div class="grow">
-<div class="row"><strong>Путь до замка</strong><span id="meters"></span></div>
-<div class="track"><div id="distance"></div></div></div><i data-icon="Castle"></i></div>
+<div class="path"><div class="grow">
+<strong id="waveLabel"></strong>
+<div id="waveHint"></div></div>
+<button class="battleButton" data-act="fight" id="fight">В бой</button></div>
 </section>
 <section class="panel hero">
 <div class="row"><h2>Герой</h2><div class="buttons"><button data-act="guest" id="guest"><i data-icon="Smartphone"></i>Гость</button><button data-act="about" aria-label="О характеристиках"><i data-icon="CircleHelp"></i></button></div></div>
@@ -41,10 +42,14 @@
 <div class="name"><h3 id="name"></h3><button data-act="name" aria-label="Изменить имя"><i data-icon="Pencil"></i></button></div>
 <div class="row level"><strong id="level"></strong><span id="xp"></span></div>
 <div class="track"><div id="experience"></div></div></div></div>
-<div id="stats"></div></section>
+<div id="stats"></div><button id="equipment" data-act="inventory" aria-label="Открыть инвентарь"></button></section>
 <section class="panel training">
 <div class="row"><h2>Тренировка</h2><div class="buttons"><button data-act="example"><i data-icon="Play"></i>Пример</button><button data-act="history"><i data-icon="History"></i>История</button></div></div>
 <div id="choices"></div>
+<div class="modes" id="variants" role="group" aria-label="Вид отжиманий">
+<button data-act="variant" data-id="0">Обычные <small>+2 силы</small></button>
+<button data-act="variant" data-id="1">Лёгкие с колен <small>+0,25 силы</small></button>
+</div>
 <button class="primary" data-act="train" id="start"><i data-icon="Camera"></i>Начать тренировку</button>
 </section>
 <section class="panel weekly">
