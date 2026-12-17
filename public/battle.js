@@ -90,7 +90,8 @@ export function rankLoot(p,rank,random=Math.random){
   const pool=items.filter(it=>it.rank===rank&&!p.gear.includes(it.id))
   const item=pool[Math.floor(random()*pool.length)]
   if(item)p.gear.push(item.id)
-  const coins=bonus(p,6)+(p.perks.includes(1)?5:0)+(item?0:15+Math.floor(random()*16))
+  const premium=item?(p.gadgets?.includes(9)?6:0):(p.gadgets?.includes(5)?3:0)
+  const coins=premium+(p.pet===0?2:0)+bonus(p,6)+(p.perks.includes(1)?5:0)+(item?0:15+Math.floor(random()*16))
   p.coins+=coins
   return {item,coins}
 }
@@ -104,12 +105,12 @@ export function build(p,stats=progress(p).stats){
   const {weapon,helm,cloak,ring}=equipment(p)
   const kind=weapon.kind
   const magic=weapon.kind===1
-  const hp=90+8*bonus(p,2)+end*2+(helm?.power||0)*4
-  const damage=weapon.power+bonus(p,0)+(ring?ring.rank+1:0)+(magic?8+mana*1.35+str*.18:
+  const hp=90+(p.charm===0?30:0)+8*bonus(p,2)+end*2+(helm?.power||0)*4
+  const damage=weapon.power+(p.charm===1?6:0)+bonus(p,0)+(ring?ring.rank+1:0)+(magic?8+mana*1.35+str*.18:
     kind===4?8+agi*.47+str*.19:kind===7?5+agi*.28+str*.23:kind===6?8+str*.47+end*.15:9+str*.58)
-  const speed=(kind===5?1.04:kind===7 ? .49:.77)/((1+Math.min(1.7,agi*.014))*(1+.02*bonus(p,3)))
+  const speed=(kind===5?1.04:kind===7 ? .49:.77)/((1+Math.min(1.7,agi*.014))*(1+.02*bonus(p,3))*(p.charm===2?1.18:1)*(p.pet===1?1.08:1))
   const weaken=cloak?resistance[cloak.rank]:0
-  return {kind,hp,rune:p.rune??null,strongPotion:p.gadgets?.includes(2),damage:Math.round(damage),speed,magic,armor:bonus(p,4)+(helm?helm.rank+1:0),weaken,
+  return {kind,hp,thorns:p.charm===3,phoenix:p.charm===5,dragon:p.pet===5,rune:p.rune??null,strongPotion:p.gadgets?.includes(2),damage:Math.round(damage),speed,magic,armor:(p.pet===4?3:0)+bonus(p,4)+(helm?helm.rank+1:0),weaken,
     arrow:p.perks?.includes(0)?Math.round(6+str*.18):0,
     fox:p.perks?.includes(1),bolt:p.perks?.includes(3)?Math.round(9+mana*.6):0,
     pulse:Math.round(5+mana*.7+weapon.power)}
@@ -123,7 +124,7 @@ export function encounter(p){
   const mobs=[[151,73],[190,96],[136,107]].map(([x,y],j)=>{
     const kind=boss&&j===0?2:(wave%3===1&&j===2?0:(j+zone)%2)
     const hp=Math.round((15+wave*3.6+1.25*wave**1.4)*[1,.9,2.35][kind])
-    return {...unit(x,y,hp),face:-1,kind,name:kind===2&&wave===18?'Владыка демонов':enemies[zone][kind],cool:.65+j*.17,
+    return {...unit(x,y,hp),face:-1,kind,name:kind===2&&wave===18?'Владыка демонов':enemies[zone][kind],cool:.65+j*.17+(p.charm===4?1.5:0),
       power:Math.ceil((3.5+wave*1.75)*[1,1.08,1.6][kind]),range:kind===1?52:24}
   })
   return {wave,zone,boss,stats,hero,mobs,potion:p.potions>0,fx:[],elapsed:0,hits:0,outcome:'ready'}
@@ -166,6 +167,7 @@ function attack(f,h,s,foes,dt){
     const crit=special&&[0,5,7].includes(s.kind)
     const factor=opening?2:s.rune===4&&target.hp<target.max*.4?1.5:1
     strike(target,Math.round(s.damage*factor)*(crit?s.kind===5?3:2:1),s.magic?'spell':s.kind===4?'arrow':crit?'crit':'slash')
+    if(s.dragon&&h.hits%3===0)for(const m of foes)if(m.hp>0)strike(m,12,'fire')
     if(s.rune===0&&h.hits%3===0)for(const m of foes)if(m.hp>0)strike(m,Math.ceil(s.damage*.4),'fire')
     if(s.rune===1&&h.hits%4===0&&target.hp){
       target.frost=.6
@@ -205,6 +207,11 @@ export function tick(f,dt){
     if(!chase(m,h,m.range,17+f.zone*3,dt)&&m.cool<=0){
       const amount=defend(s,m.power)
       hit(f,m,h,amount,'enemy')
+      if(s.thorns)hit(f,h,m,5,'slash')
+      if(!h.hp&&s.phoenix&&!f.reborn){
+        f.reborn=true;h.hp=Math.ceil(h.max/4)
+        f.fx.push({x:h.x,y:h.y,damage:h.hp,type:'heal',life:.55})
+      }
       m.cool=m.kind===2?1.55:1.28
       if(h.hp>0&&f.potion&&h.hp<h.max*.4){
         const heal=Math.ceil(h.max*(s.strongPotion ? .5 : .35))

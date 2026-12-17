@@ -395,3 +395,61 @@ video,#bones{position:absolute;inset:0;width:100%;height:100%;object-fit:contain
 #issue progress{accent-color:#b693ff;width:100%;height:13px}
 #restoreKey,#inviteCode input{font-size:15px;letter-spacing:.02em;color:#ffdb88;font-family:monospace}
 #restoreForm input,#grant input{font-size:16px;min-width:0}
+#choices.lightSet{grid-template-columns:repeat(3,minmax(0,1fr))}
+#exerciseTypes{margin-bottom:0}
+#exerciseTypes button{min-height:38px}
+.lightSet .choice{font-size:clamp(12px,2.4vw,15px);line-height:1.2}
+.lightSet .choice small{font-size:12px}
+.academy{grid-column:1/-1;background:radial-gradient(ellipse at 90% 0,#44326475,transparent 58%),var(--panel)}
+.studyBar,#drills button{display:flex;align-items:center}
+.studyBar{justify-content:space-between;gap:8px;font-size:14px;color:#c5bddb;margin:14px 0}
+#studyToday{color:#ffda8c;white-space:nowrap}
+#drills{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#drills button{flex-direction:column;border:1px solid #49425f;border-radius:13px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 12%,#1d1b32),#232138);padding:16px 3px 12px;gap:6px}
+#drills small{color:var(--c);font-weight:bold;font-size:13px}
+.flashcard{font:20px var(--head);letter-spacing:-.7px;line-height:32px;background:var(--c);color:#211930;min-width:42px;border-radius:6px;transform:rotate(5deg);box-shadow:-4px 3px #201c36,-7px 4px var(--c);margin:1px 0 7px 6px}
+.studyTask,#placed,.feedbackCard{background:#28233e;border:1px solid #4d4365;padding:16px 11px;text-align:center;border-radius:12px}
+.studyTask{font:21px var(--head)}
+.studyTask small{display:block;color:#ffda8c;margin-top:8px}
+#placed{margin-top:10px;background:#141322;border-style:dashed;font-size:17px}
+.tiles,.translations{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.tiles button,.translations button{min-height:46px;background:#34314e;border:1px solid #534a76;padding:8px 13px;font-size:17px;border-radius:12px;font-weight:600}
+.translations button{width:100%}
+.tiles button:disabled{opacity:.3}
+.translations .right,.translations .wrong{opacity:1}
+.translations .right{border-color:#68edb0;background:#215449}
+.translations .wrong{border-color:#fa8b86;background:#64343e}
+.feedbackCard{margin-top:10px}
+.feedbackCard p{margin:6px 0}
+.feedbackCard small{display:block;color:#dad2f1;line-height:1.5;font-size:14px}
+#sayWord{padding-top:12px}
+.wonWord{color:#6af0bd}.missWord{color:#ffad98}
+@media(max-width:830px){.academy{order:2}.hero{order:3}.weekly{order:4}}
+@media(max-width:600px){#drills{grid-template-columns:1fr 1fr;gap:8px}.studyBar{font-size:13px}.lightSet .choice{font-size:13px}.lightSet .choice small{font-size:11px}}
+.departments{grid-template-columns:repeat(4,minmax(0,1fr))}
+.departments button{line-height:1.1;min-width:0;font-size:clamp(11px,3.2vw,14px)}
+.shopBanner{display:flex;width:100%;margin-top:13px;border:1px solid #6d588d;border-radius:12px;background:linear-gradient(110deg,#3b3264,#382049);padding:10px;text-align:left;gap:12px}
+.shopBanner canvas{width:32%;max-width:118px}
+.shopBanner b,.shopBanner small{display:block}
+.shopBanner b{font:16px var(--head);color:#ffdc9d}
+.shopBanner small{font-size:13px;color:#ded2ff;margin-top:4px}
+.showcase{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.merch{display:flex;flex-direction:column;align-items:center;text-align:center;padding:11px 9px;border-radius:14px;border:1px solid #49425f;background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--t) 16%,#211f36),#242139 65%)}
+.merch.worn{border-color:var(--t)}
+.merch canvas{width:70px;margin:2px 0 10px}
+.merch strong{color:var(--t);line-height:1.3}
+.merch p{font-size:14px;margin:6px 0 12px;line-height:1.4;color:#ded9f3}
+.merch button{background:#46324a;border:1px solid #895757;color:#ffdd85;font-size:15px;min-height:42px;width:100%;border-radius:10px;margin-top:auto;font-weight:bold}
+.merch.worn button{border-color:#529d8e;background:#214344;color:#86ffce}
+@media(max-width:365px){.merch p{font-size:13px}.merch strong{font-size:14px}.merch button{font-size:13px}.showcase{gap:7px}.departments{gap:3px}}
+#modal:has(.walk){width:min(580px,96%);padding:16px;max-height:96dvh}
+#modal:has(.walk) h3{margin:8px 0}
+#interior.walk{cursor:crosshair;touch-action:manipulation;width:min(100%,60dvh);margin:8px auto 0}
+#homeHint{margin-top:8px;font-size:14px;line-height:1.35;color:#e3daf8;text-align:center;min-height:20px}
+.houseActions{display:grid;grid-template-columns:1.35fr 1fr;gap:8px;margin-top:8px}
+.houseActions button{padding:7px;min-height:46px}
+#modal .houseActions button{margin:0;font-size:15px}
+#modal:has(.walk) .duo button{min-height:44px;padding:5px;background:#312d49;font-size:14px;border:1px solid #55466d}
+#modal:has(.walk) .duo button:last-child{color:#ffdc91}
+#modal:has(.walk) .note{margin:9px 0 0}
+@media(max-width:365px){#modal:has(.walk){padding:11px}#modal .houseActions button{font-size:14px}.lightSet .choice small{font-size:11px}}

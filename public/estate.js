@@ -15,9 +15,9 @@ const furniture=[
 ]
 export const decor=furniture.flatMap((row,zone)=>row.map((name,style)=>({
   id:zone*4+style,name,zone,style,price:[10,24,44,75][style]+zone*2,
-  effect:['+'+(style+1)+' к урону','+'+(style+1)+' мон. за добычу','+'+8*(style+1)+' HP',
+  effect:['+'+(style+1)+' к урону','+'+(style+1)+' мон. за добычу','+'+8*(style+1)+' HP · зелье за отдых раз в день',
     '+'+2*(style+1)+'% к скорости атак','+'+(style+1)+' к броне','+'+2*(style+1)+' с на вопрос',
-    '+'+(style+1)+' мон. за сундук','+'+(style+1)+' мон. за этаж'][zone]
+    '+'+(style+1)+' мон. за сундук · урожай раз в день','+'+(style+1)+' мон. за этаж'][zone]
 })))
 export const runes=[
   ['Огненный след',65,'Каждая третья атака наносит ещё 40% урона всем врагам.','#ff8a5d'],
@@ -31,7 +31,13 @@ export const tools=[
   ['Стальная кирка',60,'+4 монеты за каждое задание шахты.','#ffd677'],
   ['Песочные часы',55,'+5 секунд на каждый вопрос.','#5cdce9'],
   ['Сумка лекаря',80,'Зелье восстанавливает 50% здоровья вместо 35%.','#ff8499'],
-  ['Компас башни',95,'Ещё 1 осколок с каждого босса башни.','#97a8ff']
+  ['Компас башни',95,'Ещё 1 осколок с каждого босса башни.','#97a8ff'],
+  ['Перо переводчика',32,'Каждый пятый верный ответ за день в разделе «Английский» даёт 3 монеты.','#70f6cf'],
+  ['Кошель охотника',50,'+3 монеты из сундука без снаряжения.','#ffca74'],
+  ['Сапоги альпиниста',68,'+4 монеты за каждый этаж башни.','#91bdff'],
+  ['Золотое сито',82,'Каждая третья смена в шахте даёт ещё один осколок.','#ffe290'],
+  ['Печать посланника',58,'В письме Миры на 5 монет больше каждый день.','#ff96e2'],
+  ['Сумка трофеев',100,'При получении вещи из сундука добавляет 6 монет.','#fa9658']
 ]
 export function initEstate(p){
   p.furniture??=[]
@@ -82,7 +88,7 @@ export function upgrade(p,id){
   p.gadgets.push(id)
   return true
 }
-export const clockBonus=p=>bonus(p,5)*2+(p.gadgets?.includes(1)?5:0)
+export const clockBonus=p=>bonus(p,5)*2+(p.gadgets?.includes(1)?5:0)+(p.pet===3?8:0)
 export function mineState(p,date=new Date()){
   const today=date.toLocaleDateString('sv-SE')
   if(!p.mine)p.mine={total:0}
@@ -100,7 +106,7 @@ export function newJob(p,swap=false,date=new Date(),random=Math.random){
   return m.job={index,goal:[5,7,9][tier],tier,count:0,active:false,paid:false}
 }
 export function wage(p,job){
-  return job.paid?job.wage:[18,22,26][job.tier]+bonus(p,1)+(p.gadgets?.includes(0)?4:0)
+  return job.paid?job.wage:[18,22,26][job.tier]+bonus(p,1)+(p.gadgets?.includes(0)?4:0)+(p.pet===2?5:0)
 }
 export function contracts(m){
   return [['Три жилы',m.done,3,2,'за день'],['Разведчик',m.types.length,3,3,'вида за неделю'],['Глубокая шахта',m.jobs,10,5,'за неделю']]
@@ -116,7 +122,7 @@ export function mineRep(p,index,date=new Date()){
   p.coins+=j.wage
   m.total++;m.jobs++;m.done++
   if(!m.types.includes(index))m.types.push(index)
-  j.shards=0
+  j.shards=p.gadgets?.includes(7)&&m.total%3===0?1:0
   contracts(m).forEach(([,n,t,s],i)=>{
     const key=i?String(i):m.day
     if(n>=t&&!m.paid.includes(key)){j.shards+=s;m.paid.push(key)}

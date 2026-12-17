@@ -46,7 +46,7 @@ export function journey(state,get,show,save,refresh,close){
     const p=get()
     prepare(p)
     show('Летопись','<div class="lore"><b>Похищенный рассвет</b><p>Владыка демонов спрятал солнце в башне. Странник идёт по следам пропавшей почты. Побеждайте боссов, чтобы найти свидетелей и вернуть миру утро.</p></div>'+
-      (p.story.length?btn('mail',p.paidDay===daily()?'Мира вернётся завтра':'Забрать письмо Миры · +8 монет'):'')+
+      (p.story.length?btn('mail',p.paidDay===daily()?'Мира вернётся завтра':'Забрать письмо Миры · +'+(p.gadgets.includes(8)?13:8)+' монет'):'')+
       chapters.map(([title],i)=>'<button class="chapter" data-act="scene" data-id="'+i+'" '+(i>p.story.length||i>=unlocked(p)?'disabled':'')+'><span>0'+(i+1)+'</span>'+title+'<small>'+(i<p.story.length?'✓':i===p.story.length&&i<unlocked(p)?'Читать':'Босс '+(i*3+3))+'</small></button>').join('')+
       (p.story.length===chapters.length?'<p>Солнце вернулось. Дальше — свободные странствия с новыми печатями и усиленными врагами.</p>':'')+btn('book','Учебник · '+Object.keys(p.words).length+' / '+lessons.length))
   }
@@ -64,8 +64,8 @@ export function journey(state,get,show,save,refresh,close){
     const p=get(),known=lessons.filter(l=>p.words[l.id])
     show('Учебник','<p>Слова возвращаются через 1, 3, 7 и 14 дней. Два верных ответа в разные дни открывают следующий уровень — от слова до предложения.</p>'+
       '<p class="note">Знакомых карточек · '+known.length+' / '+lessons.length+' · К повторению '+known.filter(l=>p.words[l.id].due<=Date.now()).length+'</p>'+
-      btn('study','Повторить английский',0,true)+btn('study','Решить пример',1)+
-      '<p class="note">Здесь можно тренироваться без порчи и наград.</p>'+
+      btn('drill','Быстрый перевод · +1 к силе',0,true)+btn('study','Повторить английский',0)+btn('study','Решить пример',1)+
+      '<p class="note">Повторение и примеры без наград. В разделе «Английский» на главной есть четыре режима с наградами.</p>'+
       known.map(l=>'<div class="vocab"><b>'+l.en+'</b><br>'+l.ru+'</div>').join(''))
   }
   function openSeal(){

@@ -1,3 +1,6 @@
+import {collections,purchase as trade} from './market.js'
+import {souvenir} from './sprites.js'
+import {explore} from './lodge.js'
 import {decor,zones,roomPrice,unlockHouse,furnish,runes,tools,learn,upgrade,mineState,newJob,wage,contracts} from './estate.js'
 import {landscape,glyph} from './interiors.js'
 import {exercises} from './engine.js'
@@ -7,19 +10,21 @@ const btn=(a,t,i='',primary=false,disabled=false)=>'<button data-act="'+a+'" dat
 const scene='<canvas id="interior" width="188" height="112"></canvas>'
 const wallet=p=>'<div class="wallet"><strong>◉ '+p.coins+' монет</strong><span>✦ '+p.shards+' оск.</span></div>'
 export function departments(tab){
-  return '<div class="departments">'+['shop','runes','supplies','house'].map((a,i)=>'<button data-act="'+a+'" aria-pressed="'+(i===tab)+'">'+['Лавка','Руны','Улучшения','Дом'][i]+'</button>').join('')+'</div>'
+  return '<div class="departments">'+['shop','runes','supplies','house','charms','pets','stations','themes'].map((a,i)=>'<button data-act="'+a+'" aria-pressed="'+(i===tab)+'">'+['Лавка','Руны','Бонусы','Дом','Обереги','Питомцы','Станки','Стиль'][i]+'</button>').join('')+'</div>'
 }
 export function visit(card,show){
   if(!card.house)return
-  show('В гостях',scene+'<h3 id="hostName"></h3><div class="roomList">'+card.house.filter(x=>x!=null).map(x=>'<span>'+decor[x].name+'</span>').join('')+'</div>'+btn('backToFriend','К карточке друга'))
-  $('#hostName').textContent=card.name
-  landscape($('#interior'),card,{house:card.house})
+  explore({...card,...card.interior},show,null,true)
 }
-export function village(state,get,show,save,refresh,launch,knees){
+export function village(state,get,show,save,refresh,launch,knees,navigate){
   const commit=()=>{save();refresh()}
   const busy=()=>state.fight?.outcome==='running'
   let zone=0,preview=null
   function house(){
+    if(!get().house)return decorateHouse()
+    explore(get(),show,commit,false,busy,navigate)
+  }
+  function decorateHouse(){
     zone=0;preview=null;drawHouse()
   }
   function drawHouse(){
@@ -33,9 +38,9 @@ export function village(state,get,show,save,refresh,launch,knees){
     show('Комната героя',departments(3)+scene+
       '<div class="houseBar"><b>'+(owned?(it&&!installed?'Примерка':'Мой дом'):'Будущий дом')+'</b><strong>◉ '+p.coins+'</strong></div>'+
       (busy()?'<p class="warning">Менять обстановку можно между боями.</p>':'')+
-      (!owned?'<p>Ключ от комнаты навсегда, дубовый стул и папоротник. Стул добавляет 1 к урону, папоротник — 1 монету к каждому сундуку.</p>'+
+      (!owned?'<p>Две комнаты, дубовый стул и папоротник. Бегай по дому, собирай урожай и открывай станки. Стул добавляет 1 к урону, папоротник — 1 монету к каждому сундуку.</p>'+
         btn('unlock','Купить ключ · ◉ '+roomPrice,'',true,busy()||p.coins<roomPrice)+btn('mine','За монетами в шахту'):
-        '<div class="zones">'+zones.map((z,i)=>'<button data-act="zone" data-id="'+i+'" aria-pressed="'+(zone===i)+'">'+z+'</button>').join('')+'</div>'+
+        btn('house','Вернуться в дом')+'<div class="zones">'+zones.map((z,i)=>'<button data-act="zone" data-id="'+i+'" aria-pressed="'+(zone===i)+'">'+z+'</button>').join('')+'</div>'+
         '<div class="samples">'+decor.filter(v=>v.zone===zone).map(v=>'<button data-act="preview" data-id="'+v.id+'" aria-pressed="'+(layout[zone]===v.id)+'"><span>'+v.name+'</span><b>'+(p.house[zone]===v.id?'Стоит ✓':p.furniture.includes(v.id)?'Куплено':'◉ '+v.price)+'</b></button>').join('')+'</div>'+
         (selected?'<div class="itemBenefit">'+selected.effect+'</div>'+
           btn('place',installed?'Убрать в кладовую':canUse?'Поставить':'Купить и поставить · ◉ '+selected.price,selected.id,true,busy()||!canUse&&p.coins<selected.price):
@@ -64,6 +69,32 @@ export function village(state,get,show,save,refresh,launch,knees){
     commit()
     $('#modal').scrollTop=catalog(magic)
   }
+  let section=0
+  function showcase(tab,selected){
+    const p=get(),{key,label,goods,tip}=collections[tab]
+    section=tab
+    const owned=p[key+'s']||[],locked=tab>=2&&!p.house
+    show(label,departments(4+tab)+wallet(p)+
+      '<p class="note">'+tip+'</p>'+
+      (busy()?'<p class="warning">Покупки доступны между боями.</p>':'')+
+      (locked?btn('house','Сначала нужен дом · ◉ 35'):'')+
+      '<div class="showcase">'+goods.map(([name,price,description,color],i)=>{
+        const bought=owned.includes(i),active=bought&&(key==='station'||p[key]===i)
+        const disabled=busy()||locked||(!bought&&p.coins<price)||key==='station'&&bought
+        return '<article style="--t:'+color+'" class="merch '+(active?'worn':'')+'">'+
+          '<canvas data-sprite="'+i+'"></canvas><strong>'+name+'</strong><p>'+description+'</p>'+
+          '<button data-act="trade" data-id="'+i+'" '+(disabled?'disabled':'')+'>'+
+          (active?key==='station'?'Установлено':'✓ Снять':bought?'Выбрать':'◉ '+price)+'</button></article>'
+      }).join('')+'</div>'+
+      (p.house?btn('house','Войти в дом'):'')+btn('mine','За монетами в шахту'))
+    document.querySelectorAll('[data-sprite]').forEach(el=>souvenir(el,tab,+el.dataset.sprite))
+    if(selected!=null)$('#modal').scrollTop=selected
+  }
+  function buySpecial(id){
+    if(busy()||!trade(get(),section,id))return
+    const scroll=$('#modal').scrollTop
+    commit();showcase(section,scroll)
+  }
   function mine(){
     const p=get(),m=mineState(p)
     const j=m.job||newJob(p)
@@ -85,7 +116,7 @@ export function village(state,get,show,save,refresh,launch,knees){
     landscape($('#interior'),p,{job:j,paused:state.paused})
   }
   return {
-    house,mine,runes:()=>catalog(true),supplies:()=>catalog(false),
+    house,decorateHouse,mine,trade:buySpecial,charms:()=>showcase(0),pets:()=>showcase(1),stations:()=>showcase(2),themes:()=>showcase(3),runes:()=>catalog(true),supplies:()=>catalog(false),
     learn:i=>purchase(i,true),upgrade:i=>purchase(i,false),
     unlock:()=>{if(!busy()&&unlockHouse(get()))commit();house()},
     zone:i=>{zone=i;preview=null;drawHouse()},

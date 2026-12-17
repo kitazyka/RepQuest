@@ -2,7 +2,10 @@ export const exercises=[
   {name:'Отжимания',gain:[2,0,0],hint:'Телефон сбоку у пола. В кадре должны быть руки, таз, колени и стопы. Держите ноги прямыми весь повтор.',start:'Примите упор на руках',move:'Согните руки и опустите корпус',back:'Вернитесь в упор'},
   {name:'Приседания',gain:[0,2,0],hint:'Поставьте телефон на уровне таза, лучше сбоку или под углом. Оставьте в кадре плечи, колени и стопы.',start:'Встаньте прямо',move:'Присядьте',back:'Вернитесь в стойку'},
   {name:'Пресс',gain:[0,0,2],hint:'Подъёмы корпуса. Поставьте телефон сбоку у пола. Лягте на спину и согните колени. Оставьте плечи, таз и стопы в кадре.',start:'Лягте на спину, согните ноги',move:'Поднимите корпус',back:'Опустите корпус'},
-  {name:'Подтягивания',gain:[3,2,0],hint:'Камера спереди или со спины. Оставьте в кадре перекладину, руки, плечи и таз. Начните с виса.',start:'Повисните на прямых руках',move:'Подтянитесь',back:'Вернитесь в вис'}
+  {name:'Подтягивания',gain:[3,2,0],hint:'Камера спереди или со спины. Оставьте в кадре перекладину, руки, плечи и таз. Начните с виса.',start:'Повисните на прямых руках',move:'Подтянитесь',back:'Вернитесь в вис'},
+  {name:'Сгибания рук',gain:[.5,0,0],hint:'Лицом к камере. Опустите руки, согните оба локтя, подведите кисти к плечам и опустите.',start:'Руки вниз, локти у корпуса',move:'Кисти к плечам',back:'Разогните локти'},
+  {name:'Шаг на месте',gain:[0,.5,0],hint:'Покажитесь в полный рост спереди. Поднимите одно колено и верните стопу на пол. Чередуйте ноги.',start:'Обе стопы на полу',move:'Поднимите одно колено',back:'Опустите ногу'},
+  {name:'Руки в стороны',gain:[0,0,.5],hint:'Лицом к камере. Поднимите обе руки в стороны до плеч и опустите. Кисти должны оставаться в кадре.',start:'Опустите руки вдоль тела',move:'Руки в стороны до плеч',back:'Опустите обе руки'}
 ]
 export function instruction(i,easy){
   return i===0&&easy?'Телефон сбоку у пола. Встаньте на колени, согните ноги. Оставьте в кадре руки, таз, колени и стопы.':exercises[i].hint
@@ -19,13 +22,15 @@ export function week(date=new Date()){
 export const initial=()=>({name:'Странник',totals:[0,0,0,0],weekly:[0,0,0,0],week:week(),claimed:[],chests:0,inventory:[0],skin:0,history:[]})
 export const sum=a=>a.reduce((n,x)=>n+x,0)
 export function quests(p){
-  return [['Сундук недели',sum(p.weekly),50,'Любые повторы'],['Разминка',sum(p.weekly),10,'Любые повторы'],['Мастер на все руки',p.weekly.filter(x=>x>=3).length,3,'По 3 повтора в разных упражнениях']]
+  return [['Сундук недели',sum(p.weekly),50,'Любые повторы'],['Разминка',sum(p.weekly),10,'Любые повторы'],['Мастер на все руки',Math.min(3,p.weekly.filter(x=>x>=3).length),3,'По 3 повтора в разных упражнениях']]
 }
 export function progress(p){
   const stats=names.slice(0,3).map((_,j)=>sum(p.totals.map((v,i)=>exercises[i].gain[j]*v)))
   stats[0]-=1.75*(p.kneeling||0)
-  const xp=sum(stats)*5+20*Math.floor(stats[1]/20)
-  stats.push(Math.floor(sum(p.totals)/5)+2*Math.floor(stats[2]/20))
+  const study=p.study?.points||[0,0,0,0]
+  for(let i=0;i<3;i++)stats[i]+=study[i]
+  const xp=(sum(stats)+study[3])*5+20*Math.floor(stats[1]/20)
+  stats.push(study[3]+Math.floor(sum(p.totals)/5)+2*Math.floor(stats[2]/20))
   const distance=sum(stats)*2+10*Math.floor(stats[0]/20)
   return {stats,xp,level:1+Math.floor(xp/100),zone:Math.floor(distance/200),distance}
 }
@@ -37,7 +42,10 @@ export function rollover(p){
 export function earn(p,i,session,easy=false){
   rollover(p)
   const old=progress(p)
-  p.totals[i]++;p.weekly[i]++
+  for(const a of [p.totals,p.weekly]){
+    while(a.length<=i)a.push(0)
+    a[i]++
+  }
   if(i===0&&easy)p.kneeling=(p.kneeling||0)+1
   p.chests+=progress(p).zone-old.zone
   if(p.history[0]?.session!==session)p.history.unshift({session,i,count:0,easy:i===0&&easy})
@@ -75,7 +83,8 @@ const lostHints=[
   'Покажите сбоку руки, таз, колени и стопы',
   'Отойдите, чтобы были видны таз, колени и стопы',
   'Покажите сбоку плечи, таз и ноги',
-  'Покажите плечи, руки и таз спереди или со спины'
+  'Покажите плечи, руки и таз спереди или со спины',
+  'Покажите обе руки и таз спереди','Отойдите до видимости обеих стоп','В кадре нужны обе руки целиком'
 ]
 const clamp=x=>Math.max(0,Math.min(1,x))
 function visible(raw,j){
@@ -129,9 +138,39 @@ function pullup(raw,p,w,h,ref){
     travel:(anchor.y-shoulders.y)/(ref?.L||L),quality:1}
 }
 
+// Frontal warm-ups use the torso as a stable reference. One excursion and
+// a verified return are required, even if the person switches leading legs.
+function warmup(raw,p,w,h,i){
+  const joints=i===5?[11,12,23,24,25,26,27,28]:[11,12,13,14,15,16,23,24]
+  const quality=Math.min(...joints.map(j=>visible(raw,j)))
+  if(quality<.38)return null
+  const mid=j=>({x:(p[j].x+p[j+1].x)/2,y:(p[j].y+p[j+1].y)/2})
+  const anchor=mid(23),top=mid(11),L=dist(anchor,top)
+  if(L<Math.min(w,h)*.11||anchor.y-top.y<.8*L||dist(p[11],p[12])<.28*L)return null
+  const sides=[0,1].map(s=>{
+    const [a,e,r,b,k,f]=[11,13,15,23,25,27].map(j=>p[j+s])
+    if(i===5)return {y:(k.y-b.y)/L,foot:(f.y-b.y)/L}
+    return {hand:(r.y-a.y)/L,elbow:(e.y-a.y)/L,span:Math.abs(r.x-a.x)/L,bend:angle(a,e,r)}
+  })
+  let base,peak,travel
+  if(i===5){
+    const [high,low]=sides.sort((a,b)=>a.y-b.y)
+    base=high.y>.49&&high.foot>1&&low.foot>1&&low.y-high.y<.28
+    peak=high.y<.39&&low.y>.51&&low.foot-high.foot>.25&&low.foot>1
+    travel=low.y-high.y
+  }else{
+    base=sides.every(v=>v.hand>.65&&v.bend>135&&v.span<.54)
+    peak=i===4?sides.every(v=>v.hand<.33&&v.elbow>.25&&v.bend<98&&v.span<.48):
+      sides.every(v=>Math.abs(v.hand)<.32&&v.span>.67&&v.bend>126&&Math.abs(v.elbow)<.35)
+    travel=-Math.max(...sides.map(v=>v.hand))
+  }
+  return {base,peak,travel,anchor,L,flex:0,body:top.y,joint:anchor.y,quality}
+}
+
 export function readPose(raw,w,h,i,side,ref){
   if(!raw?.length)return null
   const p=raw.map(v=>({...v,x:v.x*w,y:v.y*h}))
+  if(i>=4)return side===1?null:warmup(raw,p,w,h,i)
   if(i===3)return side===1?null:pullup(raw,p,w,h,ref)
   function quality(s){
     return Math.min(...ids[i].map(j=>visible(raw,j+s)))
@@ -177,7 +216,7 @@ export function readPose(raw,w,h,i,side,ref){
 function motion(i,m,ref,soft){
   if(i>=2){
     const delta=m.travel-ref.travel
-    const target=i===2 ? .37 : .29
+    const target=i===2 ? .37 : i===5 ? .3 : i>=4 ? .45 : .29
     return {down:m.peak&&delta>=target,up:m.base&&Math.abs(delta)<.34,depth:clamp(delta/target)}
   }
   const squat=i===1

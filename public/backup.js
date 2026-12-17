@@ -16,14 +16,18 @@ const natural=n=>Number.isSafeInteger(n)&&n>=0
 const ids=(a,max)=>Array.isArray(a)&&a.every(n=>natural(n)&&n<max)
 function checked(data){
   const p=data?.profile
-  if(!p||typeof data.guestId!=='string'||!ids(p.totals,1e8)||p.totals.length!==4||
-     !ids(p.weekly,1e8)||p.weekly.length!==4||!ids(p.inventory,7)||!ids(p.claimed,3)||
-     !Array.isArray(p.history)||!p.history.every(r=>natural(r?.i)&&r.i<4&&natural(r.session)&&natural(r.count)))throw Error('profile')
+  if(!p||typeof data.guestId!=='string'||!ids(p.totals,1e8)||p.totals.length<4||p.totals.length>7||
+     !ids(p.weekly,1e8)||p.weekly.length<4||p.weekly.length>7||!ids(p.inventory,7)||!ids(p.claimed,3)||
+     !Array.isArray(p.history)||!p.history.every(r=>natural(r?.i)&&r.i<7&&natural(r.session)&&natural(r.count)))throw Error('profile')
   ensureGear(p);prepare(p)
-  if(!ids(p.gear,items.length)||!ids(p.furniture,32)||!ids(p.runes,6)||!ids(p.gadgets,4)||
+  if(!ids(p.gear,items.length)||!ids(p.furniture,32)||!ids(p.runes,6)||!ids(p.gadgets,10)||
     !ids(p.story,2)||p.story.length>6||!p.words||typeof p.words!=='object'||
     ![p.potions,p.chests,p.coins,p.shards,p.cleared,p.kneeling??0,p.stars??0].every(natural)||
     !heroCard(p,data.guestId)||p.exam)throw Error('profile')
+  if(p.study&&(!ids(p.study.points,1e8)||p.study.points.length!==4||!ids(p.study.recent,40)||!natural(p.study.today)))throw Error('study')
+  for(const key of ['charm','theme','station','pet']){
+    if(!ids(p[key+'s']||[],6)||p[key]!=null&&!p[key+'s']?.includes(p[key]))throw Error('collection')
+  }
   if(p.mine){
     const m=p.mine,j=m.job
     if(![m.done,m.jobs,m.total].every(natural)||!ids(m.types,3)||!Array.isArray(m.paid)||

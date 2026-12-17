@@ -48,6 +48,7 @@
 <div id="stats"></div><button id="equipment" data-act="inventory" aria-label="Открыть инвентарь"></button></section>
 <section class="panel training">
 <div class="row"><h2>Тренировка</h2><div class="buttons"><button data-act="example"><i data-icon="Play"></i>Пример</button><button data-act="history"><i data-icon="History"></i>История</button></div></div>
+<div class="modes" id="exerciseTypes" role="group" aria-label="Группа упражнений"><button data-act="choose" data-id="0">Основные</button><button data-act="choose" data-id="4">Разминка · +0,5</button></div>
 <div id="choices"></div>
 <div class="modes" id="variants" role="group" aria-label="Вид отжиманий">
 <button data-act="variant" data-id="0">Обычные <small>+2 силы</small></button>
@@ -61,6 +62,11 @@
 <div class="row"><strong>Любые повторы</strong><span id="goal"></span></div>
 <div class="track"><div id="weekly"></div></div>
 <div id="deadline"></div>
+</section>
+<section class="panel academy" id="academy">
+<div class="row"><h2>Английский</h2><button data-act="book"><i data-icon="ScrollText"></i>Учебник</button></div>
+<div class="studyBar"><span>Награда за верный ответ</span><strong id="studyToday"></strong></div>
+<div id="drills"></div>
 </section></div>
 </main>
 <dialog id="modal"><div class="row"><h2 id="modalTitle"></h2><button class="square" data-act="close" aria-label="Закрыть"><i data-icon="X"></i></button></div><div id="content"></div></dialog>

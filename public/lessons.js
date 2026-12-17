@@ -21,10 +21,33 @@ const rows=[
  ['sun','солнце','the morning sun','утреннее солнце','The sun is rising.','Солнце восходит.','The sun came out after the storm.','После бури выглянуло солнце.'],
  ['world','мир','the whole world','весь мир','We saved the world.','Мы спасли мир.','I want to travel around the world.','Я хочу путешествовать по всему миру.']
 ]
-export const lessons=Array.from({length:4},(_,stage)=>rows.map((r,family)=>({
-  id:stage*rows.length+family,family,stage,en:r[stage*2],ru:r[stage*2+1]
-}))).flat()
-function mix(arr,random){
+const everyday=[
+ ['water','вода','cold water','холодная вода','I need water.','Мне нужна вода.','Can I have some water?','Можно мне немного воды?'],
+ ['bus','автобус','the last bus','последний автобус','The bus is late.','Автобус опаздывает.','We missed the last bus.','Мы опоздали на последний автобус.'],
+ ['phone','телефон','a new phone','новый телефон','Where is my phone?','Где мой телефон?','I left my phone at home.','Я оставил телефон дома.'],
+ ['coffee','кофе','hot coffee','горячий кофе','I like coffee.','Я люблю кофе.','Would you like some coffee?','Хочешь кофе?'],
+ ['ticket','билет','a train ticket','билет на поезд','Here is my ticket.','Вот мой билет.','How much is a ticket?','Сколько стоит билет?'],
+ ['bag','сумка','a heavy bag','тяжёлая сумка','Take my bag.','Возьми мою сумку.','My bag is on the chair.','Моя сумка на стуле.'],
+ ['shop','магазин','a local shop','местный магазин','The shop is open.','Магазин открыт.','When does the shop close?','Когда закрывается магазин?'],
+ ['rain','дождь','heavy rain','сильный дождь','It might rain.','Возможно, пойдёт дождь.','We waited for the rain to stop.','Мы ждали, пока закончится дождь.'],
+ ['chair','стул','a comfortable chair','удобный стул','This chair is free.','Этот стул свободен.','May I take this chair?','Можно взять этот стул?'],
+ ['window','окно','an open window','открытое окно','Close the window.','Закрой окно.','Please sit by the window.','Пожалуйста, сядь у окна.'],
+ ['dog','собака','a friendly dog','дружелюбная собака','My dog is sleeping.','Моя собака спит.','I walk my dog before work.','Я выгуливаю собаку перед работой.'],
+ ['train','поезд','a fast train','быстрый поезд','The train is here.','Поезд уже здесь.','Our train leaves at six.','Наш поезд отправляется в шесть.'],
+ ['money','деньги','enough money','достаточно денег','Save your money.','Копи деньги.','I need to save some money.','Мне нужно отложить немного денег.'],
+ ['time','время','free time','свободное время','What time is it?','Который час?','Do you have time today?','У тебя сегодня есть время?'],
+ ['meal','приём пищи','a hot meal','горячее блюдо','Enjoy your meal!','Приятного аппетита!','We cooked a meal together.','Мы вместе приготовили еду.'],
+ ['room','комната','a quiet room','тихая комната','This is my room.','Это моя комната.','The room has two beds.','В комнате две кровати.'],
+ ['school','школа','a new school','новая школа','I like school.','Мне нравится школа.','We walk to school every day.','Мы каждый день ходим в школу пешком.'],
+ ['bike','велосипед','a red bike','красный велосипед','This bike is mine.','Этот велосипед мой.','I ride my bike to work.','Я езжу на работу на велосипеде.'],
+ ['street','улица','a busy street','оживлённая улица','Cross the street.','Перейди улицу.','We live on the same street.','Мы живём на одной улице.'],
+ ['question','вопрос','a good question','хороший вопрос','Ask a question.','Задай вопрос.','Can you repeat the question?','Можешь повторить вопрос?']
+]
+// Append whole blocks. IDs 0–79 are already in saved review schedules.
+export const lessons=[rows,everyday].flatMap((block,b)=>Array.from({length:4},(_,stage)=>block.map((r,i)=>({
+  id:b*80+stage*20+i,family:b*20+i,stage,en:r[stage*2],ru:r[stage*2+1]
+}))).flat())
+export function mix(arr,random){
   const copy=[...arr]
   for(let i=copy.length-1;i>0;i--){
     const j=Math.floor(random()*(i+1))

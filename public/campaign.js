@@ -30,7 +30,7 @@ export function decide(p,index,choice){
 }
 export function mail(p,day=daily()){
   if(!p.story.length||p.paidDay===day)return false
-  p.paidDay=day;p.coins+=8
+  p.paidDay=day;p.coins+=p.gadgets?.includes(8)?13:8
   return true
 }
 export function sealType(p){
@@ -64,7 +64,7 @@ export function towerFight(p){
 export function clearFloor(p,f){
   if(!f.tower||f.week!==p.tower.week||f.floor!==p.tower.cleared+1||f.floor>12||f.outcome!=='won')return null
   p.tower.cleared++
-  const coins=5+f.floor+bonus(p,7)
+  const coins=5+f.floor+bonus(p,7)+(p.gadgets?.includes(6)?4:0)
   p.coins+=coins
   const shards=f.floor%3===0?(p.gadgets?.includes(3)?4:3):1
   p.shards+=shards

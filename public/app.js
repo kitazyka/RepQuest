@@ -1,3 +1,4 @@
+import {classroom,drills} from './study.js'
 import {backups} from './backup.js'
 import {village} from './village.js'
 import {mineRep} from './estate.js'
@@ -80,11 +81,12 @@ try{
 }catch{readError=true;notify('Не удалось прочитать сохранение. Запись отключена.')}
 if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
 ensureGear(p);prepare(p);curse(p)
+const academy=classroom(()=>p,show,save,drawProfile)
 const path=journey(state,()=>p,show,save,drawProfile,close)
 const party=social(()=>p,()=>heroCard(p,guestId),show,()=>{save();drawProfile()})
 const town=village(state,()=>p,show,save,drawProfile,i=>{
   index=i;save();drawProfile();close();train()
-},v=>{if(typeof v==='boolean')easy=v;return easy})
+},v=>{if(typeof v==='boolean')easy=v;return easy},action=>actions[action](0))
 const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close,path)
 save()
 function save(){
@@ -97,7 +99,7 @@ function save(){
 }
 function gain(i){
   if(i===0&&easy)return '+0,25 к силе'
-  return exercises[i].gain.map((v,j)=>v?'+'+v+' к '+['силе','выносливости','ловкости'][j]:'').filter(Boolean).join(' · ')
+  return exercises[i].gain.map((v,j)=>v?'+'+num(v)+' к '+['силе','выносливости','ловкости'][j]:'').filter(Boolean).join(' · ')
 }
 function ratio(n,total,unit=''){
   return '<b>'+num(n)+'</b> / '+total+unit
@@ -118,7 +120,7 @@ function close(){
 function drawProfile(){
   rollover(p);prepare(p)
   $('#paths').hidden=!!remote
-  $('#journalLabel').textContent=p.story.length<unlocked(p)?'Новая глава':p.story.length&&p.paidDay!==new Date().toLocaleDateString('sv-SE')?'Письмо +8':'Сюжет'
+  $('#journalLabel').textContent=p.story.length<unlocked(p)?'Новая глава':p.story.length&&p.paidDay!==new Date().toLocaleDateString('sv-SE')?'Письмо +'+(p.gadgets.includes(8)?13:8):'Сюжет'
   $('#towerLabel').textContent='Башня '+p.tower.cleared+'/12'
   const data=remote||p
   const {stats,xp,level}=progress(data)
@@ -142,12 +144,20 @@ function drawProfile(){
   $('#dot').hidden=remote||!(p.prize||p.chests||quests(p).some(([,v,t],i)=>v>=t&&!p.claimed.includes(i)))
   $('#variants').hidden=!!remote||index!==0
   document.querySelectorAll('#variants button').forEach((el,i)=>el.setAttribute('aria-pressed',String(Boolean(i)===easy)))
+  $('#academy').hidden=!!remote
+  academy.redraw()
+  const light=(remote?remote.index:index)>=4
+  $('#choices').classList.toggle('lightSet',light)
+  document.querySelectorAll('#exerciseTypes button').forEach((el,i)=>{
+    el.setAttribute('aria-pressed',String(!!i===light));el.disabled=!!remote
+  })
   const push=$('.choice[data-id="0"]')
   push.querySelector('small').textContent=(remote?.easy??easy)?'+0,25 к силе':'+2 к силе'
   push.title=push.querySelector('small').textContent
   $('#start').disabled=Boolean(remote)
   $('#start').innerHTML=remote?icon('Smartphone')+'Управление на телефоне':icon('Camera')+'Начать тренировку'
-  document.querySelectorAll('.choice').forEach((el,i)=>{
+  document.querySelectorAll('#choices .choice').forEach((el,i)=>{
+    el.hidden=(i>=4)!==light
     el.setAttribute('aria-pressed',String(i===(remote?remote.index:index)));el.disabled=!!remote
   })
 }
@@ -176,7 +186,7 @@ let shown=50
 function historyView(){
   shown=50
   show('История тренировок','<p>Всего повторов — '+sum(p.totals)+'. Пройдено '+progress(p).distance+' м.</p>'+
-    exercises.map((ex,i)=>'<p class="row">'+ex.name+'<b>'+p.totals[i]+'</b></p>').join('')+
+    exercises.map((ex,i)=>'<p class="row">'+ex.name+'<b>'+(p.totals[i]||0)+'</b></p>').join('')+
     '<h3>Последние подходы</h3><div id="sessions"></div><button class="secondary" data-act="more">Показать ещё</button>')
   renderSessions()
 }
@@ -202,10 +212,10 @@ function modes(){
 }
 function settings(){
   show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button><button class="secondary" data-act="backups">Резервная копия</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.6 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.7 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
-  show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><h3>Один повтор</h3>'+
+  show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><p>Английский даёт очки за верные ответы, включая 2 маны за собранную фразу. За каждое очко английского начисляется 5 XP. Разминка даёт 0,5 очка за повтор.</p><h3>Один повтор</h3>'+
     exercises.map((ex,i)=>'<p>'+ex.name+' — '+(i===0?'+2 к силе, с колен +0,25':gain(i))+'</p>').join('')+
     '<p>Каждые 5 повторов дают 1 ману. Каждая единица силы, выносливости или ловкости приносит 5 XP. За 100 XP герой получает уровень.</p><h3>Умения героя</h3>'+
     '<p>Рывок — за каждые 20 силы герой пробегает ещё 10 м.</p><p>Второе дыхание — за каждые 20 выносливости герой получает ещё 20 XP.</p><p>Искра — каждые 20 ловкости дают ещё 2 маны.</p>'+
@@ -273,7 +283,7 @@ function stop(){
   }
 }
 function snapshot(){
-  return {name:p.name,skin:p.skin,totals:p.totals,kneeling:p.kneeling||0,easy,wave:p.wave,worn:p.worn,rune:p.rune,house:p.house,perks:p.perks,weekCount:sum(p.weekly),index,count,running:workout.open,hint}
+  return {name:p.name,skin:p.skin,study:p.study?{points:p.study.points}:undefined,totals:p.totals,kneeling:p.kneeling||0,easy,wave:p.wave,worn:p.worn,rune:p.rune,house:p.house,perks:p.perks,weekCount:sum(p.weekly),index,count,running:workout.open,hint}
 }
 function connectionUI(){
   $('#pair').innerHTML=icon(mode?'Link2':'Smartphone')+'<span>'+(pages?'Установить игру':mode?'Соединение':'Подключить телефон')+'</span>'
@@ -369,6 +379,7 @@ const actions={
   },
   begin:()=>{close();train()},
   disconnect:()=>{disconnect();modal.close()},
+  drill:i=>{if(!remote)academy.begin(i)},
   choose:i=>{index=i;save();drawProfile()},
   pause:()=>{state.paused=!state.paused;save();drawPause();game.hud();if(modal.open)settings()},
   sound:()=>{sound=!sound;save();settings()},
@@ -405,7 +416,8 @@ workout.oncancel=e=>{e.preventDefault();stop()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(p.exam||$('#seconds'))path.interrupt();stop()}else path.warning()})
 window.addEventListener('pageshow',path.warning)
 window.addEventListener('pagehide',()=>{if(p.exam||$('#seconds'))path.interrupt();party.leave();stop();disconnect()})
-$('#choices').innerHTML=exercises.map((ex,i)=>'<button data-act="choose" class="choice" data-id="'+i+'" style="--c:'+(i===3?'#bd9cff':colors[i])+'" title="'+gain(i)+'">'+icon('Check')+art(i)+ex.name+'<small>'+(i===3?'Сила +3 · Выносл. +2':gain(i))+'</small></button>').join('')
+$('#choices').innerHTML=exercises.map((ex,i)=>'<button data-act="choose" class="choice" data-id="'+i+'" style="--c:'+(i===3?'#bd9cff':colors[i%4])+'" title="'+gain(i)+'">'+icon('Check')+art(i)+ex.name+'<small>'+(i===3?'Сила +3 · Выносл. +2':gain(i))+'</small></button>').join('')
+$('#drills').innerHTML=drills.map(([title,gain],i)=>'<button data-act="drill" data-id="'+i+'" style="--c:'+colors[i]+'"><span class="flashcard">'+['Aa','A_','Яа','A B'][i]+'</span><b>'+title+'</b><small>'+gain+'</small></button>').join('')
 decorate(document)
 if(pages){
   $('#pair').setAttribute('aria-label','Установить игру на телефон')

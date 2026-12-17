@@ -4,7 +4,7 @@ import {items} from './battle.js'
 
 export function heroCard(p,id){
   const {stats,level}=progress(p)
-  return readCard({id,house:p.house,rune:p.rune,name:p.name,stats,level,wave:p.wave,floor:p.tower?.week===week()?p.tower.cleared:0,perks:p.perks,skin:p.skin,worn:p.worn})
+  return readCard({id,house:p.house,pet:p.pet,theme:p.theme,stations:p.stations,rune:p.rune,name:p.name,stats,level,wave:p.wave,floor:p.tower?.week===week()?p.tower.cleared:0,perks:p.perks,skin:p.skin,worn:p.worn})
 }
 const int=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 export function readCard(c){
@@ -14,13 +14,16 @@ export function readCard(c){
     !Array.isArray(c.stats)||c.stats.length!==4||!c.stats.every(n=>typeof n==='number'&&int(n*4,4e8))||
     !Array.isArray(c.perks)||c.perks.length>3||!c.perks.every(n=>[0,1,3].includes(n))||
     new Set(c.perks).size!==c.perks.length)return null
+  const style=c.interior||c
+  if([style.pet,style.theme].some(id=>id!=null&&!int(id,5))||
+    style.stations!=null&&(!Array.isArray(style.stations)||style.stations.length>6||!style.stations.every(n=>int(n,5))))return null
   const worn={}
   for(const slot of ['weapon','helm','cloak','ring']){
     const id=c.worn?.[slot]??null
     if(!(id===null&&slot!=='weapon')&&(!int(id,items.length-1)||items[id].slot!==slot))return null
     worn[slot]=id
   }
-  return {id:c.id,house:c.house?[...c.house]:null,rune:c.rune??null,floor:c.floor??0,name:c.name,level:c.level,wave:c.wave,stats:[...c.stats],skin:c.skin,perks:[...c.perks],worn}
+  return {id:c.id,interior:{pet:style.pet??null,theme:style.theme??null,stations:[...(style.stations||[])]},house:c.house?[...c.house]:null,rune:c.rune??null,floor:c.floor??0,name:c.name,level:c.level,wave:c.wave,stats:[...c.stats],skin:c.skin,perks:[...c.perks],worn}
 }
 export function encodeCard(card){
   const bytes=new TextEncoder().encode(JSON.stringify(readCard(card)))

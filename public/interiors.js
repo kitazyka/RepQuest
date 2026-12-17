@@ -7,17 +7,17 @@ const paints=[
  ['#27306c','#536ae3','#83e7ff'],
  ['#600f43','#c22e5e','#ffbd4f']
 ]
-function wood(c,x,y,w,h){
+export function wood(c,x,y,w,h){
   const {box}=tools(c)
   box(x-1,y-1,w+2,h+2,ink);box(x,y,w,h,'#663343');box(x,y,w,1,'#da8562')
   box(x,y+1,w,1,'#a35244');box(x+1,y+h-1,w-2,1,'#3a1a34')
   if(w>12)for(const d of [2,w-4])box(x+d,y+2,2,2,'#411937')
 }
-function glow(c,x,y,r,t){
+export function glow(c,x,y,r,t){
   const {disk}=tools(c)
   disk(x,y,r,t+'19');disk(x,y,r*.6|0,t+'28');disk(x,y,r*.32|0,t+'44')
 }
-function windowView(c,v,t){
+export function windowView(c,v,t){
   const {box,disk,line}=tools(c)
   const [a,b,d]=[['#3a2a82','#f99482','#ffe49a'],['#117999','#7bdec3','#ffe583'],['#111441','#504cb8','#b9f4ff'],['#771760','#ff7352','#fff590']][v]
   c.save()
@@ -49,7 +49,7 @@ function windowView(c,v,t){
   wood(c,66,34,56,3)
   wood(c,64,7,60,4)
 }
-function furnishing(c,id,t){
+export function furnishing(c,id,t){
   const {box,disk,line}=tools(c),v=id%4
   const [dark,mid,light]=paints[v],z=Math.floor(id/4)
   if(z===0){

@@ -23,6 +23,17 @@ export function illustration(index,u,easy=false){
     put(11,x,y);put(0,x-23*Math.cos(theta),y-23*Math.sin(theta))
     put(23,173,210);put(25,244,125);put(27,329,210)
     put(13,x+38,y-26);put(15,x+9,y-38)
+  }else if(index>=4){
+    put(0,200,30)
+    for(const s of [0,1]){
+      const d=s?1:-1,k=index===5&&!s?u:0,t=index===6?u*Math.PI/2:0
+      put(11+s,200+d*26,56);put(23+s,200+d*17,129)
+      put(25+s,200+d*19,174-39*k);put(27+s,200+d*20,223-43*k)
+      const x=200+d*(26+37*Math.sin(t)),y=56+37*Math.cos(t)
+      put(13+s,x,y)
+      const bend=index===4?u*2.85:t
+      put(15+s,x+d*35*Math.sin(bend),y+35*Math.cos(bend))
+    }
   }else{
     for(let i=0;i<2;i++){
       const sign=i===0?-1:1
@@ -54,7 +65,7 @@ export function runExample(canvas,label,index,soft=true,easy=false){
     ctx.strokeStyle='#5c5974'
     ctx.beginPath();ctx.moveTo(46,index===3?24:225);ctx.lineTo(354,index===3?24:225);ctx.stroke()
     ctx.strokeStyle=color
-    for(const ids of [[11,23,25,27],[11,13,15],[11,12,24,23],[12,14,16]]){
+    for(const ids of [[11,23,25,27],[11,13,15],[11,12,24,23],[12,14,16],[24,26,28]]){
       ctx.beginPath()
       for(const id of ids){
         const p=points[id]

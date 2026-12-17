@@ -122,10 +122,13 @@ export function pixel(cvs,type,skin=0,gear={}){
       [[41,14],[34,17],[21,21],[14,24],[6,28],[29,23],[34,28]],
       [[32,7],[29,14],[20,23],[31,22],[27,29],[37,14],[45,14]],
       [[15,11],[18,18],[27,28],[36,19],[43,29],[24,17],[16,13]],
-      [[26,9],[26,15],[26,23],[23,28],[28,32],[15,14],[17,3]]
+      [[26,9],[26,15],[26,23],[23,28],[28,32],[15,14],[17,3]],
+      [[26,6],[26,13],[26,22],[29,27],[29,31],[34,19],[36,11]],
+      [[26,6],[26,13],[26,22],[35,21],[36,27],[33,17],[38,12]],
+      [[26,6],[26,13],[26,22],[29,27],[29,31],[36,13],[44,12]]
     ][+type]
-    const suit=['#ff614f','#36db9c','#ffbe38','#9b83ff'][type]
-    const dark=['#af3449','#138d78','#d07829','#6b4bd3'][type]
+    const suit=['#ff614f','#36db9c','#ffbe38','#9b83ff'][+type>=4?+type-4:type]
+    const dark=['#af3449','#138d78','#d07829','#6b4bd3'][+type>=4?+type-4:type]
     const flesh='#ffbe85'
     function limb(a,b,w,t){
       for(const [d,color] of [[2,ink],[0,t]])line(a[0]-(w+d)/2,a[1]-(w+d)/2,b[0]-(w+d)/2,b[1]-(w+d)/2,w+d,color)
@@ -133,7 +136,10 @@ export function pixel(cvs,type,skin=0,gear={}){
     const offset=(a,d)=>[a[0]+d,a[1]]
     const mirror=a=>[52-a[0],a[1]]
     box(5,32,44,2,'#0e1020')
-    if(+type===3){
+    if(+type>=4){
+      limb(hips,[22,27],5,'#505783');limb([22,27],[21,31],4,'#343857')
+      limb(sh,mirror(elbow),4,suit);limb(mirror(elbow),mirror(hand),3,flesh)
+    }else if(+type===3){
       box(6,1,40,3,ink);box(6,1,40,1,'#bbbde5')
       limb(sh,mirror(elbow),4,suit);limb(mirror(elbow),mirror(hand),3,flesh)
     }else{
