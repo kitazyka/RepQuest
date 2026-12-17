@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {initial} from '../public/engine.js'
-import {ensureGear,loot,buy,build,teamFight,teamStep,encounter,tick} from '../public/battle.js'
+import {items,ensureGear,loot,buy,build,teamFight,teamStep,encounter,tick} from '../public/battle.js'
 import {heroCard,encodeCard,decodeCard,readCard,raidCoins,roomKey} from '../public/friends.js'
 
 function player(){
@@ -20,16 +20,16 @@ function resolve(cards,mode){
 test('Постоянные шансы, заполненный ранг заменяется монетами',()=>{
   const counts=Array(11).fill(0)
   const sample=player()
-  for(let n=0;n<20000;n++){
+  for(let n=0;n<100000;n++){
     sample.gear=[0,1]
-    const result=loot(sample,()=>(n+.5)/20000)
+    const result=loot(sample,()=>(n+.5)/100000)
     counts[result.item?.rank??10]++
   }
-  assert.deepEqual(counts,[6360,2400,800,300,100,20,10,6,3,1,10000])
+  assert.deepEqual(counts,[33000,14000,5000,2000,750,120,65,37,20,8,45000])
   const p=player()
-  p.gear=[...Array(16).keys(),...Array.from({length:20},(_,i)=>20+i)]
+  p.gear=items.filter(it=>it.rank<4).map(it=>it.id)
   assert.equal(loot(p,()=>.48).coins,22)
-  assert.equal(loot(p,()=>.495).item.rank,4)
+  assert.equal(loot(p,()=>.545).item.rank,4)
   assert.equal(p.coins,22)
 })
 test('Покупки проверяют баланс, постоянные эффекты и бонус питомца',()=>{

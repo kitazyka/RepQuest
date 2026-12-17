@@ -1,7 +1,7 @@
 import {secret} from './relay.js'
 import {heroCard} from './friends.js'
 import {ensureGear,items} from './battle.js'
-import {prepare} from './campaign.js'
+import {prepare,chapters} from './campaign.js'
 
 const enc=new TextEncoder()
 const tag=enc.encode('RepQuest/guest/v1')
@@ -21,8 +21,8 @@ function checked(data){
      !Array.isArray(p.history)||!p.history.every(r=>natural(r?.i)&&r.i<7&&natural(r.session)&&natural(r.count)))throw Error('profile')
   ensureGear(p);prepare(p)
   if(!ids(p.gear,items.length)||!ids(p.furniture,32)||!ids(p.runes,6)||!ids(p.gadgets,10)||
-    !ids(p.story,2)||p.story.length>6||!p.words||typeof p.words!=='object'||
-    ![p.potions,p.chests,p.coins,p.shards,p.cleared,p.kneeling??0,p.stars??0].every(natural)||
+    !ids(p.story,2)||p.story.length>chapters.length||!p.words||typeof p.words!=='object'||
+    ![p.plans,p.potions,p.chests,p.coins,p.shards,p.cleared,p.kneeling??0,p.stars??0].every(natural)||
     !heroCard(p,data.guestId)||p.exam)throw Error('profile')
   if(p.study&&(!ids(p.study.points,1e8)||p.study.points.length!==4||!ids(p.study.recent,40)||!natural(p.study.today)))throw Error('study')
   for(const key of ['charm','theme','station','pet']){

@@ -40,9 +40,9 @@ test('Отжимание под углом, локоть не доходит д�
  }
  assert.equal(count,2)
 })
-test('Миграция 1.3, все 90 вещей, проверка слотов в карточке',()=>{
+test('Миграция 1.3, все 150 вещей, проверка слотов в карточке',()=>{
  const p=player()
- assert.equal(new Set(items.map(x=>x.name)).size,90)
+ assert.equal(new Set(items.map(x=>x.name)).size,150)
  for(const it of items){
   p.gear.push(it.id)
   if(p.worn[it.slot]!==it.id)equip(p,it.id)

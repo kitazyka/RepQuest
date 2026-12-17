@@ -3,11 +3,24 @@ import {familiar} from './sprites.js'
 import {departments} from './village.js'
 import {runes} from './estate.js'
 import {sealType,unlocked} from './campaign.js'
-import {slots,armory,forge,odds,stock,buy,areas,items,grades,tints,ensureGear,equipment,equip,build,encounter,tick,settle,claimWave} from './battle.js'
+import {slots,prices,craft,route,armory,forge,odds,stock,buy,areas,items,grades,tints,ensureGear,equipment,equip,build,encounter,tick,settle,claimWave} from './battle.js'
 import {equipmentIcon,dressed,shopIcon} from './art.js'
 import {progress} from './engine.js'
 
 const $=s=>document.querySelector(s)
+const slotLabels=['Оружие','Шлем','Плащ','Кольцо']
+const setHint='Странник · любые ранги. Две вещи дают +3 брони, три ещё и щит на 15% HP в начале боя.'
+export function planButton(p,earned=false){
+  return '<button class="secondary" data-act="catalog">'+(earned?'Чертёж +1 · ':'')+'Заказать вещь → '+p.plans+' ✧</button>'
+}
+function compare(p,item){
+  const before=build(p)
+  const after=build({...p,worn:{...p.worn,[item.slot]:item.id}})
+  return [['damage','урон'],['hp','HP'],['armor','броня'],['weaken','защита','%'],['shield','щит','%'],['speed','уд/с']].map(([key,title,unit=''])=>{
+    const d=key==='speed'?Number((1/after.speed-1/before.speed).toFixed(2)):after[key]-before[key]
+    return d?'<span class="'+(d>0?'gain':'cost')+'">'+title+' '+(d>0?'+':'')+d.toLocaleString('ru')+unit+'</span>':''
+  }).filter(Boolean).join(' · ')
+}
 function slot(item){
   return item?'<span class="slot" style="--t:'+item.color+'"><canvas data-gear="'+item.id+'"></canvas><b>'+item.grade+'</b></span>':'<span class="slot"><em>+</em></span>'
 }
@@ -18,7 +31,8 @@ function itemRow(item,p,showAction=true){
   const active=p.worn[item.slot]===item.id
   const label=active?(item.slot==='weapon'?'В руке':'Снять'):item.slot==='weapon'?'Взять':'Надеть'
   return '<div class="gearRow" style="--t:'+item.color+'">'+slot(item)+
-    '<div class="grow"><strong>'+item.name+'</strong><small>'+item.effect+'</small></div>'+
+    '<div class="grow"><strong>'+item.name+'</strong><small>'+item.effect+'</small>'+
+      (showAction&&!active?'<small>'+compare(p,item)+'</small>':'')+'</div>'+
     (showAction?'<button data-act="equip" data-id="'+item.id+'" '+(active&&item.slot==='weapon'?'disabled':'')+'>'+label+'</button>':'')+'</div>'
 }
 export function adventure(state,getProfile,save,show,refresh,outfits,close,path){
@@ -40,7 +54,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
     }
     const f=state.fight
     $('#zone').textContent='Локация '+String(Math.ceil(f.wave/3)).padStart(2,'0')+' · '+((f.wave-1)%3+1)+'/3'
-    $('#area').textContent=({4:'Замок Тео',5:'Зал рукописей',6:'Тронный зал'})[Math.ceil(f.wave/3)]||areas[f.zone]
+    $('#area').textContent=route[Math.floor((f.wave-19)/3)]?.[0]||({4:'Замок Тео',5:'Зал рукописей',6:'Тронный зал'})[Math.ceil(f.wave/3)]||areas[f.zone]
     const gear=state.gear
     $('#equipment').innerHTML='Снаряжение <span class="slots">'+slot(gear.weapon)+slot(gear.helm)+slot(gear.cloak)+slot(gear.ring)+'</span>'
     $('#equipment').disabled=viewer
@@ -92,7 +106,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
       const {item:it,coins}=claimWave(p)
       save();refresh()
       show('Награда за волну '+(p.wave-1),'<div class="loot"><canvas data-pixel="chest"></canvas></div>'+
-        (it?itemRow(it,p):'')+(coins?'<p class="gold">+'+coins+' монет</p><button class="secondary" data-act="shop">В магазин</button>':'')+
+        (it?itemRow(it,p):planButton(p,true))+(coins?'<p class="gold">+'+coins+' монет</p><button class="secondary" data-act="shop">В магазин</button>':'')+
         '<button class="primary" data-act="inventory">Инвентарь</button><button class="secondary" data-act="close">К следующей волне</button>')
       paint()
       if((p.wave-1)%3===0&&p.story.length<unlocked(p)){
@@ -119,8 +133,9 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
     const owned=p.gear.map(id=>items[id]).filter(it=>it.slot===type).sort((a,b)=>b.rank-a.rank)
     const info=progress(p)
     show('Инвентарь',
-      '<button class="balance" data-act="shop">Магазин · '+p.coins+' монет →</button><div class="loadout"><canvas id="paper"></canvas><div><strong>'+ (['Рыцарь','Маг','','','Стрелок','Налётчик','Копейщик','Разведчик'][s.kind])+'</strong><br>HP '+s.hp+' · Броня '+s.armor+
-      '<br>Урон '+s.damage+' · '+(1/s.speed).toFixed(2).replace('.',',')+' уд/с<br>Ослабление '+s.weaken+'%</div></div>'+
+      '<button class="balance" data-act="shop">Магазин · '+p.coins+' монет →</button><div class="loadout"><canvas id="paper"></canvas><div><strong>'+ (['Рыцарь','Маг','','','Стрелок','Налётчик','Копейщик','Разведчик','','Берсерк','Арбалетчик','Чародей'][s.kind])+'</strong><br>HP '+s.hp+' · Броня '+s.armor+
+      '<br>Урон '+s.damage+' · '+(1/s.speed).toFixed(2).replace('.',',')+' уд/с<br>Ослабление '+s.weaken+'% · Щит '+s.shield+'%</div></div>'+
+      planButton(p)+(s.set?'<p class="note">'+s.set+'/3 · '+setHint+'</p>':'')+
       '<button class="secondary" data-act="runes">Руна · '+(runes[p.rune]?.[0]||'выбрать')+'</button>'+
       '<div class="duo">'+
       '<button class="secondary" data-act="charms">'+(charms[p.charm]?.[0]||'Талисман')+'</button>'+
@@ -129,9 +144,9 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
       '<div class="gearTabs">'+['Оружие','Шлем','Плащ','Кольцо','Цвет'].map((name,i)=>'<button data-act="gearTab" data-id="'+i+'" aria-pressed="'+(i===tab)+'">'+name+'</button>').join('')+'</div>'+
       (owned.map(it=>itemRow(it,p,state.fight.outcome!=='running')).join('')||'<p>Пока пусто. Зачистите волну или выполните задание, чтобы получить снаряжение.</p>')+
       (state.fight.outcome==='running'?'<p class="warning">Снаряжение можно менять между боями.</p>':'')+
-      '<p class="note">Сила усиливает меч и булаву, ловкость — лук и кинжал, мана — посох. Выносливость даёт здоровье, ловкость ускоряет атаки. Эффекты вещей действуют только в бою.</p>'+
+      '<p class="note">Сила усиливает меч, булаву и секиру, ловкость — лук, кинжал и арбалет, мана — посох и сферу. Выносливость даёт здоровье, ловкость ускоряет атаки. Эффекты вещей действуют только в бою.</p>'+
       '<div class="rankline">'+grades.map((g,i)=>'<b style="color:'+tints[i]+'">'+g+' · '+odds[i].toLocaleString('ru')+'%</b>').join('')+'</div>'+
-      '<p class="note">Шансы на сундук. S — легендарный. Ещё 50% — от 15 до 30 монет. Если ранг собран, вместо вещи выпадут монеты.</p>'+
+      '<p class="note">55% на снаряжение и 45% на 15–30 монет и чертёж. Полностью собранный ранг тоже даёт монеты и чертёж.</p>'+
       '<p>Собрано '+p.gear.length+' / '+items.length+' · До замка '+(200-info.distance%200).toLocaleString('ru-RU')+' м</p>')
     dressed($('#paper'),p.skin,state.gear)
     paint()
@@ -163,15 +178,52 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
     if(bought)$('#modal').scrollTop=scroll
     document.querySelectorAll('[data-shop]').forEach(c=>shopIcon(c,Number(c.dataset.shop)))
   }
+  let rank=0,section=0
+  function catalog(){
+    if(viewer)return
+    const p=getProfile()
+    const list=items.filter(it=>it.rank===rank&&it.slot===slots[section])
+    show('Заказ снаряжения','<div class="wallet"><strong>✧ '+p.plans+' черт.</strong><span>Собрано '+p.gear.length+' / '+items.length+'</span></div>'+
+      '<p class="note">Сундук без вещи даёт 1 чертёж. Выберите ранг и предмет, чтобы примерить его перед заказом.</p>'+
+      '<div class="ranks">'+grades.map((g,i)=>'<button data-act="catalogRank" data-id="'+i+'" style="--tier:'+tints[i]+'" aria-pressed="'+(rank===i)+'">'+g+'<small>'+prices[i]+' ✧</small></button>').join('')+'</div>'+
+      '<div class="gearTabs">'+slotLabels.map((t,i)=>'<button data-act="catalogSlot" data-id="'+i+'" aria-pressed="'+(i===section)+'">'+t+'</button>').join('')+'</div>'+
+      (section?'<p class="note">'+setHint+'</p>':'')+
+      list.map(it=>'<button class="gearRow offer" style="--t:'+it.color+'" data-act="previewGear" data-id="'+it.id+'">'+slot(it)+
+        '<span class="grow"><strong>'+it.name+'</strong><small>'+it.effect+'</small></span><b>'+(p.gear.includes(it.id)?'✓':prices[rank]+' ✧')+'</b></button>').join('')+
+      '<button class="secondary" data-act="gearTab" data-id="'+section+'">К инвентарю</button>')
+    paint()
+  }
+  function previewGear(id,made=false){
+    if(viewer)return
+    const p=getProfile(),it=items[id]
+    const owned=p.gear.includes(id),price=prices[it.rank],balance=p.plans-price
+    const next={...p,worn:{...p.worn,[it.slot]:id}},s=build(next)
+    const current=items[p.worn[it.slot]]
+    const active=state.fight.outcome==='running'
+    show(made?'Заказ готов':'Примерка',itemRow(it,p,false)+
+      '<div class="loadout"><canvas id="paper"></canvas><div>Урон '+s.damage+' · '+(1/s.speed).toLocaleString('ru',{maximumFractionDigits:2})+' уд/с<br>HP '+s.hp+' · Броня '+s.armor+'<br>Ослабление '+s.weaken+'% · Щит '+s.shield+'%</div></div>'+
+      '<p>Сейчас · '+(current?.name||'пусто')+'</p><p>'+(compare(p,it)||'Базовые показатели без изменений')+'</p>'+
+      (section?'<p class="note">'+setHint+'</p>':'')+
+      (active?'<p>Заказы и смена вещей доступны между боями.</p>':owned?
+        (current===it?'<p>Уже надето</p>':'<button class="primary" data-act="equip" data-id="'+id+'">Экипировать</button>'):
+        '<button class="primary" data-act="makeGear" data-id="'+id+'" '+(balance<0?'disabled':'')+'>'+(balance<0?'Не хватает '+(-balance)+' ✧':'Создать за '+price+' ✧')+'</button>')+
+      '<button class="secondary" data-act="catalog">К заказам · '+p.plans+' ✧</button>')
+    dressed($('#paper'),p.skin,equipment(next))
+    paint()
+  }
+  function makeGear(id){
+    if(viewer||state.fight.outcome==='running'||!craft(getProfile(),id))return
+    save();refresh();previewGear(id,true)
+  }
   function weapons(id){
     const p=getProfile(),active=state.fight.outcome==='running'
     if(!active&&forge(p,id)){save();refresh()}
-    show('Оружейная','<div class="wallet">◉ '+p.coins+' монет</div>'+
+    show('Оружейная',planButton(p)+'<div class="wallet">◉ '+p.coins+' монет</div>'+
       armory.map(n=>itemRow(items[n],p,false)+
         (p.gear.includes(n)?'<button class="secondary" data-act="gearTab" data-id="'+slots.indexOf(items[n].slot)+'">В инвентаре →</button>':
         '<button class="secondary" data-act="armory" data-id="'+n+'" '+(active||p.coins<20?'disabled':'')+'>Купить за 20 монет</button>')).join('')+
         '<button class="secondary" data-act="shop">К магазину</button>')
     paint()
   }
-  return {redraw,advance,hud,actions:{fight,shop,armory:weapons,inventory:()=>inventory(),gearTab:inventory,equip:dress,wavePrize:()=>{close();fight()}}}
+  return {redraw,advance,hud,actions:{fight,shop,catalog,catalogRank:i=>{rank=i;catalog()},catalogSlot:i=>{section=i;catalog()},previewGear,makeGear,armory:weapons,inventory:()=>inventory(),gearTab:inventory,equip:dress,wavePrize:()=>{close();fight()}}}
 }

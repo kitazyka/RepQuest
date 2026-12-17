@@ -7,7 +7,7 @@ import {journey} from './journey.js'
 import {social} from './social.js'
 import {heroCard} from './friends.js'
 import {initial,progress,rollover,earn,quests,openChest,exercises,names,colors,skins,palette,sum,instruction} from './engine.js'
-import {adventure} from './adventure.js'
+import {adventure,planButton} from './adventure.js'
 import {ensureGear,loot,slots} from './battle.js'
 import {animate,pixel} from './art.js'
 import icons from './icons.js'
@@ -212,7 +212,7 @@ function modes(){
 }
 function settings(){
   show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button><button class="secondary" data-act="backups">Резервная копия</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.7 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.8 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
   show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><p>Английский даёт очки за верные ответы, включая 2 маны за собранную фразу. За каждое очко английского начисляется 5 XP. Разминка даёт 0,5 очка за повтор.</p><h3>Один повтор</h3>'+
@@ -400,7 +400,7 @@ const actions={
     save();drawProfile()
     show('Сундук открыт','<div class="loot">'+art('chest')+'</div>'+(gear?'<h3 style="color:'+gear.color+'">'+gear.grade+' · '+gear.name+'</h3>':'')+(coins?'<p class="gold">+'+coins+' монет</p><button class="secondary" data-act="shop">В магазин</button>':'')+
     '<p>'+(gear?gear.effect+'<br>':'')+(item<0?'Звезда за цвета ✦':'Цвет · '+skins[item])+'</p>'+
-    (item<0?'':'<button class="secondary" data-act="wear" data-id="'+item+'">Применить цвет</button>')+(gear?'<button class="primary" data-act="gearTab" data-id="'+slots.indexOf(gear.slot)+'">В инвентарь</button>':''))
+    (gear?'':planButton(p,true))+(item<0?'':'<button class="secondary" data-act="wear" data-id="'+item+'">Применить цвет</button>')+(gear?'<button class="primary" data-act="gearTab" data-id="'+slots.indexOf(gear.slot)+'">В инвентарь</button>':''))
   },
   wear:i=>{if(p.inventory.includes(i)){p.skin=i;save();drawProfile();close();state.burst=performance.now()+700}}
 }

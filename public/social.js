@@ -138,7 +138,7 @@ export function social(getProfile,myCard,show,save){
     if(phase==='battle'||phase==='result'){
       if($('#sessionNote'))$('#sessionNote').textContent='Соединение закрыто. Для нового боя создайте комнату.'
       if($('#again'))$('#again').hidden=true
-    }else friends(reason==='peer-unavailable'?'Комната не найдена. Проверьте код и версию 1.7 на обоих устройствах.':reason==='relay'?'Канал HTTPS недоступен или время ожидания вышло. Создайте запасную комнату PeerJS.':'Связь прервалась или комната недоступна. Проверьте код и интернет. Создайте обычную комнату или обменяйтесь карточками.')
+    }else friends(reason==='peer-unavailable'?'Комната не найдена. Проверьте код и версию 1.8 на обоих устройствах.':reason==='relay'?'Канал HTTPS недоступен или время ожидания вышло. Создайте запасную комнату PeerJS.':'Связь прервалась или комната недоступна. Проверьте код и интернет. Создайте обычную комнату или обменяйтесь карточками.')
   }
   function connect(key,isHost){
     leave();verified=false;expected='';syncKey=null;notes=[];offline=false;me=myCard();host=isHost;other=null;phase='connect';nextMode=null
@@ -154,7 +154,7 @@ export function social(getProfile,myCard,show,save){
       }else{
         phase='waiting'
         show('Игра вдвоём','<p>Ждём подтверждения от создателя комнаты…</p>'+back)
-        link.send({type:'join',card:me,version:15})
+        link.send({type:'join',card:me,version:16})
       }
     },receive,end)
   }
@@ -166,7 +166,7 @@ export function social(getProfile,myCard,show,save){
     const [tag,reply]=await Promise.all([proof(other.id,syncKey,'host'),proof(other.id,syncKey,'guest')])
     if(link!==current)return
     expected=reply
-    link.send({type:'welcome',version:15,card:me,key:syncKey,tag})
+    link.send({type:'welcome',version:16,card:me,key:syncKey,tag})
     show('Игра вдвоём','<p>Подтверждаем подключение…</p>'+back)
   }
   async function receive(m){
@@ -175,7 +175,7 @@ export function social(getProfile,myCard,show,save){
       return lobby()
     }
     if((host&&phase==='invite'&&m.type==='join')||(!host&&phase==='waiting'&&m.type==='welcome')){
-      if(m.version!==15)return friends('Обновите игру до версии 1.7 на обоих устройствах и создайте новую комнату.')
+      if(m.version!==16)return friends('Обновите игру до версии 1.8 на обоих устройствах и создайте новую комнату.')
       other=readCard(m.card)
       if(other&&blocked(other.id))return friends('Этот номер гостя заблокирован.')
       if(!other||other.id===me.id)return friends('Для боя нужны два разных героя.')

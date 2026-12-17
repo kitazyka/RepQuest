@@ -1,5 +1,5 @@
 import {clockBonus} from './estate.js'
-import {chapters,prepare,unlocked,decide,mail,daily,curse,sealType,towerFight,clearFloor,costs,exchange} from './campaign.js'
+import {chapters,delivery,memory,prepare,unlocked,decide,mail,daily,curse,sealType,towerFight,clearFloor,costs,exchange} from './campaign.js'
 import {items,grades,tints,equipment,tick} from './battle.js'
 import {lessons,math,english,review} from './lessons.js'
 import {animate,equipmentIcon} from './art.js'
@@ -7,10 +7,11 @@ import {animate,equipmentIcon} from './art.js'
 const $=s=>document.querySelector(s)
 const btn=(a,t,id='',main=false)=>'<button data-act="'+a+'" data-id="'+id+'" class="'+(main?'primary':'secondary')+'">'+t+'</button>'
 function portrait(i){
+  i=[0,1,2,3,4,5,0,6,4,7,8,8][i]
   const c=$('#speaker').getContext('2d')
   const box=(x,y,w,h,t)=>{c.fillStyle=t;c.fillRect(x,y,w,h)}
-  const dark='#171331',gold='#ffd46d',hair=['#e65e40','#eef3ff','#5362a9','#de8b38','#9b6ee2','#582761'][i]
-  const suit=['#2fbb9f','#905fb2','#96c7ed','#df4c55','#535892','#bc384f'][i]
+  const dark='#171331',gold='#ffd46d',hair=['#e65e40','#eef3ff','#5362a9','#de8b38','#9b6ee2','#582761','#4a3041','#f5e1b5','#7f483f'][i]
+  const suit=['#2fbb9f','#905fb2','#96c7ed','#df4c55','#535892','#bc384f','#ee8641','#479667','#476cbb'][i]
   const skin=i===5?'#b98bdf':'#ffc489'
   for(let n=0;n<40;n++)box(n*47%150,n*13%48,n%3?1:2,1,n%3?'#ad94cd':'#fff3be')
   for(let n=0;n<4;n++){
@@ -36,6 +37,19 @@ function portrait(i){
   if(i===3){box(-12,10,24,7,gold);for(const n of [-12,-2,8])box(n,5,4,6,gold);box(-2,11,4,4,suit)}
   if(i===4){box(-18,15,36,3,suit);for(let n=0;n<6;n++)box(-12+2*n,13-n*2,24-n*4,2,suit)}
   if(i===2){box(-14,12,28,8,suit);box(-8,9,16,3,suit);box(-3,3,6,9,'#ff485a');box(-15,19,30,2,gold)}
+  if(i===6){
+    box(-14,15,28,3,dark)
+    for(const d of [-1,1]){box(d*6-5,12,10,9,gold);box(d*6-4,13,8,7,'#39698c');box(d*6-3,14,4,2,'#acffff')}
+  }
+  if(i===7){
+    box(-20,15,40,4,gold);box(-12,10,24,6,gold);box(-10,7,20,4,gold);box(-12,13,24,2,suit)
+    box(9,12,6,5,'#ff7789');box(11,13,2,2,gold)
+  }
+  if(i===8){
+    box(-15,10,30,8,dark);box(-16,9,32,6,suit);box(-14,8,28,4,suit)
+    box(-13,15,26,2,gold);box(-11,18,22,3,dark);box(-2,10,5,4,gold)
+    box(-8,32,17,2,hair);box(-1,32,2,2,skin)
+  }
   c.restore()
 }
 export function journey(state,get,show,save,refresh,close){
@@ -45,19 +59,20 @@ export function journey(state,get,show,save,refresh,close){
   function journal(){
     const p=get()
     prepare(p)
-    show('Летопись','<div class="lore"><b>Похищенный рассвет</b><p>Владыка демонов спрятал солнце в башне. Странник идёт по следам пропавшей почты. Побеждайте боссов, чтобы найти свидетелей и вернуть миру утро.</p></div>'+
-      (p.story.length?btn('mail',p.paidDay===daily()?'Мира вернётся завтра':'Забрать письмо Миры · +'+(p.gadgets.includes(8)?13:8)+' монет'):'')+
-      chapters.map(([title],i)=>'<button class="chapter" data-act="scene" data-id="'+i+'" '+(i>p.story.length||i>=unlocked(p)?'disabled':'')+'><span>0'+(i+1)+'</span>'+title+'<small>'+(i<p.story.length?'✓':i===p.story.length&&i<unlocked(p)?'Читать':'Босс '+(i*3+3))+'</small></button>').join('')+
-      (p.story.length===chapters.length?'<p>Солнце вернулось. Дальше — свободные странствия с новыми печатями и усиленными врагами.</p>':'')+btn('book','Учебник · '+Object.keys(p.words).length+' / '+lessons.length))
+    show('Летопись','<div class="lore"><b>I · Похищенный рассвет</b><p>Владыка демонов спрятал солнце в башне. Странник идёт по следам пропавшей почты. Побеждайте боссов, чтобы найти свидетелей и вернуть миру утро.</p></div>'+
+      (p.story.length?btn('mail',p.paidDay===daily()?'Мира вернётся завтра':'Забрать письмо Миры · '+delivery(p)):'')+
+      chapters.map(([title],i)=>(i===6?'<div class="lore"><b>II · Поезд без завтра</b><p>Мира семнадцать раз приносит одно и то же письмо. На вокзале без часов уже свистит паровоз.</p></div>':'')+'<button class="chapter" data-act="scene" data-id="'+i+'" '+(i>p.story.length||i>=unlocked(p)?'disabled':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+title+'<small>'+(i<p.story.length?'✓':i===p.story.length&&i<unlocked(p)?'Читать':'Босс '+(i*3+3))+'</small></button>').join('')+
+      (p.story.length===chapters.length?'<p>Поезд снова в пути. Каждый день Мира приносит '+delivery(p)+'. Впереди свободные странствия с новыми печатями.</p>':'')+btn('book','Учебник · '+Object.keys(p.words).length+' / '+lessons.length))
   }
   function scene(i){
     const p=get()
     if(i>p.story.length||i>=unlocked(p))return journal()
     chapter=i
     const [title,who,intro,line,a,b]=chapters[i]
-    show(title,banner+'<p class="note">'+intro+'</p><div class="lore"><b>'+who+'</b><p>'+line+'</p></div>'+
-      (p.story[i]===undefined?btn('respond',a[0],0)+btn('respond',b[0],1):
-      '<p>Вы · '+[a,b][p.story[i]][0]+'</p><p>'+[a,b][p.story[i]][1]+'</p>'+btn('journal','В летопись')))
+    const ending=i===11?'<p class="note">Выбор сохранится. Почтовая линия добавит к ежедневному письму 1 чертёж, горная аптека — 1 зелье жизни.</p>':''
+    show(title,banner+'<p class="note">'+memory(p,i)+' '+intro+'</p><div class="lore"><b>'+who+'</b><p>'+line+'</p></div>'+
+      (p.story[i]===undefined?ending+btn('respond',a[0],0)+btn('respond',b[0],1):
+      '<p>Вы · '+[a,b][p.story[i]][0]+'</p><p>'+[a,b][p.story[i]][1]+'</p>'+(i+1<unlocked(p)?btn('scene','Дальше · '+chapters[i+1][0],i+1,true):'')+btn('journal','В летопись')))
     portrait(i)
   }
   function book(){

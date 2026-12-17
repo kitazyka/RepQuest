@@ -69,8 +69,8 @@ test('Три биома и разные боссы, рост сложности 
 test('Ранги, выпадение без дублей и защита экипировки',()=>{
   const p=player()
   assert.equal(equip(p,18),false)
-  assert.equal(loot(p,()=>.494).item.grade,'S')
-  for(const n of [.01,.33,.45,.49,.494,.498,.499,.4996,.49985,.49999]){
+  assert.equal(loot(p,()=>.544).item.grade,'S')
+  for(const n of [.01,.35,.48,.53,.544,.548,.549,.5495,.54985,.54999]){
     while(loot(p,()=>n).item){}
   }
   assert.equal(new Set(p.gear).size,items.length)

@@ -57,6 +57,7 @@ export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=t
     box(-3-i,top+1,1,Math.max(1,len/3),p.r)
     if(gear.cloak){
       box(-3-i,top+len-2,1,2,gear.cloak.color)
+      if(gear.cloak.kind===13)box(-3-i,top+len-4,1,1,'#ffcb56')
       if(i%6===0)box(-3-i,top+2,1,2,gear.cloak.color)
     }
   }
@@ -83,11 +84,13 @@ export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=t
   if(!gear.helm)stamp(c,['    xxxxxxxxxx ','  xxrrwwrrrpppx',' xrrppppxxrrppx','xrrpxxxx  xgogx','xppx       xxx ','xpx            ','xx             '],-14,-35,p)
   else{
     const color=gear.helm.color
+    if(gear.helm.kind===12){box(-8,-30,18,3,steel.g);disk(1,-32,4,color);box(0,-34,2,2,steel.w)}else{
     for(let d=-1;d<=1;d++){
       line(d*6-1,-29,d*8-1,-34,3,ink)
       line(d*6,-29,d*8,-33,2,color)
     }
     box(-6,-29,15,2,color);box(2,-29,3,3,'#fffada')
+    }
   }
   if(gear.weapon&&!portrait){
     c.save();c.translate(8,-10)
@@ -182,6 +185,33 @@ function drawItem(c,item,x,y){
   }else if(item.kind===7){
     line(-2,2,7,-10,5,ink);line(1,-2,8,-11,4,t)
     box(0,-6,7,2,'#ffa14a');box(6,-11,3,3,'white')
+  }else if(item.kind===9){
+    line(-3,4,8,-20,4,ink);line(-2,4,9,-19,2,'#c77848')
+    for(let i=0;i<10;i++){
+      const n=Math.floor(i*.55)
+      box(1-n,-22+i,17+n,2,ink);box(2-n,-21+i,15+n,1,t)
+      box(14-n,-21+i,3,1,steel.w)
+    }
+    box(6,-20,4,8,steel.g);box(7,-18,2,3,ink)
+  }else if(item.kind===10){
+    for(const d of [-1,1]){
+      line(-3,-8,9,-8+d*10,1,steel.w)
+      line(9,-8+d*10,5,-8,4,ink);line(10,-8+d*10,6,-8,2,t)
+    }
+    line(-4,1,4,-8,5,ink);line(-3,2,5,-7,3,'#d69052')
+    box(-4,-10,19,5,ink);box(-4,-9,19,3,t);box(0,-9,18,1,steel.w);box(13,-11,3,5,steel.g)
+  }else if(item.kind===11){
+    disk(4,-11,11,ink);disk(4,-11,9,t);disk(5,-11,7,'#562794');disk(4,-12,5,t)
+    line(-7,-5,15,-18,2,steel.g);box(1,-17,4,3,steel.w);box(13,-23,2,5,t);box(11,-21,6,1,t)
+  }else if(item.kind===12){
+    for(let d=-1;d<=1;d++){
+      line(d*7,-7,d*11,-19,6,ink);line(d*7+1,-7,d*11+1,-19,4,steel.g)
+      disk(d*11+2,-19,3,t)
+    }
+    box(-10,-11,23,8,ink);box(-9,-10,21,5,steel.g);disk(1,-10,5,t);box(0,-13,2,3,steel.w)
+  }else if(item.kind===14){
+    disk(0,-10,9,ink);disk(0,-10,8,t);disk(0,-10,5,ink)
+    box(-6,-22,13,9,steel.g);disk(0,-18,4,ink);disk(0,-18,2,t)
   }else if(item.kind===8){
     disk(0,-10,9,ink);disk(0,-10,8,'#ffb84e');disk(0,-10,5,ink)
     disk(0,-18,5,t);box(-2,-21,3,2,'white')
@@ -195,6 +225,7 @@ function drawItem(c,item,x,y){
       box(-n-1,-21+j,2*n+2,2,ink);box(-n,-21+j,n*2,1,t)
       box(-n+2,-21+j,n-2,1,'#512954');box(1,-21+j,3,1,'#7c3462')
     }
+    if(item.kind===13)for(const d of [-1,1])line(0,-8,d*8,-18,2,steel.g)
     box(-8,-21,16,3,t);disk(0,-19,2,'#ffcf55');box(-10,-3,20,2,t)
   }
   c.restore()
@@ -286,6 +317,32 @@ function field(w,z){
   return bg
 }
 
+function railway(w,stop){
+  const bg=field(w,stop%3),{box,line,disk}=tools(bg.getContext('2d'))
+  const gold='#ffc56a',steel='#aa9cbb',dark='#292139'
+  const light=['#ffb563','#84e6ff','#ffa1e4','#bdff88','#ff8473','#fff9bd'][stop]
+  box(0,0,w,128,light+'16')
+  for(const y of [41,112]){
+    box(0,y-3,w,18,dark+'aa')
+    for(let x=0;x<w;x+=9){box(x,y-2,5,16,ink);box(x,y-2,4,15,'#855367')}
+    for(const a of [y,y+9]){box(0,a,w,3,dark);box(0,a,w,1,steel)}
+  }
+  const x=Math.floor(w/2)
+  for(const d of [-1,1]){
+    box(x+d*43-3,0,6,39,dark);box(x+d*43-2,3,2,36,steel)
+    line(x+d*43,26,x+d*22,5,3,dark)
+    for(let n=0;n<3;n++){
+      const a=x+d*(54+n*16)
+      box(a,0,1,13+n*3,dark);disk(a,14+n*3,7,light+'40');disk(a,14+n*3,3,light)
+    }
+  }
+  box(x-51,3,103,6,dark);box(x-50,4,101,1,gold)
+  disk(x,17,17,ink);disk(x,17,15,gold);disk(x,17,13,dark)
+  for(let n=0;n<12;n++)box(x+11*Math.sin(n*Math.PI/6),17-11*Math.cos(n*Math.PI/6),2,2,light)
+  line(x,17,x,8,2,steel);line(x,17,x+7*Math.sin((stop+1)*Math.PI/3),17-7*Math.cos((stop+1)*Math.PI/3),2,light)
+  disk(x,17,2,gold)
+  return bg
+}
 function keep(w,z){
   const bg=document.createElement('canvas')
   bg.width=w;bg.height=128
@@ -323,6 +380,13 @@ function creature(c,m,z,t){
   const eye=z===2?'#ffde5c':'#fff4bf'
   const wing=Math.round(Math.sin(t*.014)*4)
   c.save();c.scale(-m.face,1)
+  if(m.name==='Последний поезд'){
+    box(-19,-24,39,19,ink);box(-17,-22,34,13,color);box(0,-34,20,23,ink);box(3,-30,13,10,eye)
+    box(-15,-35,7,15,ink);box(-18,-35,13,5,color);box(-22,-12,43,5,ink);box(-20,-11,39,2,eye)
+    for(const x of [-12,0,12]){disk(x,-5,6,ink);disk(x,-5,4,color);disk(x,-5,2,eye)}
+    disk(-18,-18,7,ink);disk(-18,-18,5,eye);box(-21,-20,5,2,'white')
+    c.restore();return
+  }
   if(kind===2){
     c.scale(1.35,1.35)
     if(m.name==='Владыка демонов'){
@@ -403,9 +467,10 @@ export function animate(canvas,state,onTick){
     if(!f)return
     const w=Math.round(128*canvas.clientWidth/canvas.clientHeight),z=f.zone
     const interior=f.tower||(!f.mode&&f.wave>=10&&f.wave<=18)
-    const scene=z+(interior?3:0)
+    const stop=f.wave>=19&&f.wave<=36?Math.floor((f.wave-19)/3):-1
+    const scene=stop>=0?6+stop:z+(interior?3:0)
     if(!bg||w!==canvas.width||oldZone!==scene){
-      canvas.width=w;canvas.height=128;oldZone=scene;bg=interior?keep(w,z):field(w,z)
+      canvas.width=w;canvas.height=128;oldZone=scene;bg=stop>=0?railway(w,stop):interior?keep(w,z):field(w,z)
     }
     c.drawImage(bg,0,0)
     const {box,disk,line}=tools(c)
