@@ -1,5 +1,5 @@
-const cacheName='repquest-v7'
-const files=['./','index.html','app.js','example.js','engine.js','camera.js','art.js','pair.js','icons.js','style.css','battle.js','relay.js','campaign.js','journey.js','lessons.js','friends.js','social.js','vendor/peerjs.min.js','adventure.js',
+const cacheName='repquest-v8'
+const files=['./','index.html','app.js','example.js','engine.js','camera.js','art.js','pair.js','icons.js','style.css','battle.js','interiors.js','estate.js','village.js','relay.js','campaign.js','journey.js','lessons.js','friends.js','social.js','vendor/peerjs.min.js','adventure.js',
   'manifest.webmanifest','logo.svg','icon192.png','icon512.png','fonts/pixel.ttf','fonts/russo.ttf',
   'vendor/qr.js','vendor/vision_bundle.mjs','vendor/pose.task',
   ...['vision_wasm_internal','vision_wasm_nosimd_internal'].flatMap(x=>['js','wasm'].map(ext=>'vendor/wasm/'+x+'.'+ext))]

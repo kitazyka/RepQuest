@@ -1,3 +1,4 @@
+import {clockBonus} from './estate.js'
 import {chapters,prepare,unlocked,decide,mail,daily,curse,sealType,towerFight,clearFloor,costs,exchange} from './campaign.js'
 import {items,grades,tints,equipment,tick} from './battle.js'
 import {lessons,math,english,review} from './lessons.js'
@@ -70,7 +71,7 @@ export function journey(state,get,show,save,refresh,close){
   function openSeal(){
     const type=sealType(get())
     if(!type)return
-    show('Печать Владыки','<div class="lore"><b>'+(type==='math'?'Счётный замок':'Язык рун')+'</b><p>'+(type==='math'?'Решите один пример.':'Переведите три карточки по очереди.')+' На ответ даётся от 30 секунд. За ошибку можно повторить попытку.</p></div>'+
+    show('Печать Владыки','<div class="lore"><b>'+(type==='math'?'Счётный замок':'Язык рун')+'</b><p>'+(type==='math'?'Решите один пример.':'Переведите три карточки по очереди.')+' На ответ даётся от 30 секунд. Бонус времени +'+clockBonus(get())+' с. За ошибку можно повторить попытку.</p></div>'+
       '<p class="warning">Если во время вопроса закрыть окно, обновить страницу или свернуть игру, порча вернёт вас к первой волне этой локации. Прежние награды сохранятся.</p>'+
       btn('beginSeal','Начать испытание',0,true)+btn('close','Позже'))
   }
@@ -84,6 +85,7 @@ export function journey(state,get,show,save,refresh,close){
     if(!session||active)return
     const p=get()
     const q=session.type==='math'?math(p.wave):english(p,session.ids)
+    q.seconds+=clockBonus(p)
     active=q
     if(!practice){p.exam={wave:p.wave};save()}
     const until=Date.now()+q.seconds*1000
@@ -143,7 +145,7 @@ export function journey(state,get,show,save,refresh,close){
       '<div class="steps">'+Array.from({length:12},(_,i)=>'<span class="'+(i<n?'cleared':i===n?'current':'')+'">'+(i%3===2?'♛ ':'')+(i+1)+'</span>').join('')+'</div>'+
       (f?'<div class="lore"><b>Этаж '+f.floor+' · '+f.mobs[0].name+'</b><p>'+f.blessing+'</p></div>'+
         (active?'<p>Сначала завершите бой в сюжете.</p>':btn('ascend','Штурм этажа '+f.floor,0,true)):'<p>Вершина взята! Новые испытания откроются в понедельник.</p>')+
-      '<p class="note">Каждый понедельник этажи и усиления меняются. Монеты и осколки остаются. Этаж даёт 1 осколок, босс — 3. Зелья здесь не расходуются.</p>'+btn('relics','Обменять осколки'))
+      '<p class="note">Каждый понедельник этажи и усиления меняются. Монеты и осколки остаются. Этаж даёт 1 осколок, босс — '+(p.gadgets.includes(3)?4:3)+'. Зелья здесь не расходуются.</p>'+btn('relics','Обменять осколки'))
   }
   function ascend(){
     const p=get()

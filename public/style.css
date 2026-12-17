@@ -345,3 +345,40 @@ video,#bones{position:absolute;inset:0;width:100%;height:100%;object-fit:contain
  #equipment{font-size:13px}
 }
 @media(max-width:360px){#paths button{font-size:11px}.gearTabs{gap:3px}.gearTabs button{font-size:10px}.slots .slot{width:30px;height:30px}}
+#paths button:nth-child(3){color:#84f7dc}
+#paths button:nth-child(3) svg{color:#69dbc2}
+#paths button:nth-child(4) svg{color:#ffb48c}
+#interior{width:100%;margin:12px 0 0;background:#110d1f;border-radius:13px;border:1px solid #574365}
+.departments,.zones,.samples,.roomList{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0 4px}
+.departments{grid-template-columns:1fr .95fr 1.45fr .8fr}
+.departments button,.zones button,.samples button,.roomList span{min-height:39px;font-size:13px;color:#c5bde6;background:#29283e;border:1px solid #39364e;border-radius:9px;padding:4px}
+.departments button[aria-pressed=true],.zones button[aria-pressed=true]{color:white;background:#7249cc;border-color:#956de8}
+.samples,.roomList{grid-template-columns:repeat(2,1fr)}
+.samples button,.roomList span{padding:9px;justify-content:space-between;text-align:left;gap:4px;line-height:1.3}
+.samples button b{color:#ffd47c;white-space:nowrap;font-size:12px}
+.samples button[aria-pressed=true],.goods.equipped{border-color:#b991ff;background:#392c54;color:white}
+.itemBenefit,.houseBar,.contract,.ore{margin-top:11px}
+.houseBar,.contract{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.houseBar strong,.contract strong,.ore b,.itemBenefit,#mining{color:#ffce72;font-weight:600}
+.houseBar b{font:16px var(--head)}
+.itemBenefit,.ore,#mining{font-size:14px;text-align:center;padding:11px;background:#141322;border-radius:10px}
+.effects{margin:18px 0 2px;color:#cdb6ff;font-size:14px}
+.effects summary{cursor:pointer}
+#content .effects p{font-size:13px;margin:6px 0}
+.contract{border-top:1px solid var(--edge);padding-top:12px}
+.contract small{display:block;color:#bfb8d8;margin-top:3px}
+.ore .track{margin-top:10px}.ore .track div{background:#45dcb3}
+#mining{padding:6px;margin-bottom:6px}
+#syncState{display:block;margin:10px auto;color:#83e5d2}
+@media(max-width:830px){
+  #paths{padding:2px 3px}
+  #paths button{flex-direction:column;gap:2px;font-size:11px;min-height:43px;white-space:nowrap}
+  #paths svg,#paths b{height:16px;line-height:16px}
+}
+@media(max-width:450px){
+  .zones button,.departments button{font-size:12px;padding:2px}
+  .samples button{font-size:12px;padding:8px;align-items:flex-start;flex-direction:column;min-height:60px}
+  .samples button b{font-size:12px}
+  .zones{gap:4px}
+}
+@media(max-width:355px){#paths button{font-size:10px}.zones button,.departments button{font-size:11px}}

@@ -1,3 +1,4 @@
+import {validHouse,runes} from './estate.js'
 import {items,slots} from './battle.js'
 let room,timeout
 export async function call(action,body={}){
@@ -33,7 +34,9 @@ export async function connect(id,snapshot,onView,onLost){
   return credentials
 }
 export function validSnapshot(d){
-  return d&&Number.isInteger(d.skin)&&d.skin>=0&&d.skin<7&&Array.isArray(d.totals)&&d.totals.length===4&&
+  return d&&validHouse(d.house)&&(d.rune==null||Number.isInteger(d.rune)&&!!runes[d.rune])&&
+    (d.perks===undefined||Array.isArray(d.perks)&&d.perks.length<=3&&d.perks.every(n=>[0,1,3].includes(n)))&&
+    Number.isInteger(d.skin)&&d.skin>=0&&d.skin<7&&Array.isArray(d.totals)&&d.totals.length===4&&
     (d.wave===undefined||Number.isSafeInteger(d.wave)&&d.wave>0&&d.wave<1e6)&&
     (d.worn===undefined||d.worn&&slots.every((slot,i)=>{
       const id=d.worn[slot]??null

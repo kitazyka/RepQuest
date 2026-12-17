@@ -1,3 +1,4 @@
+import {bonus} from './estate.js'
 import {week} from './engine.js'
 import {encounter,rankLoot,enemies} from './battle.js'
 export const chapters=[
@@ -63,9 +64,9 @@ export function towerFight(p){
 export function clearFloor(p,f){
   if(!f.tower||f.week!==p.tower.week||f.floor!==p.tower.cleared+1||f.floor>12||f.outcome!=='won')return null
   p.tower.cleared++
-  const coins=5+f.floor
+  const coins=5+f.floor+bonus(p,7)
   p.coins+=coins
-  const shards=f.floor%3===0?3:1
+  const shards=f.floor%3===0?(p.gadgets?.includes(3)?4:3):1
   p.shards+=shards
   return {coins,shards}
 }

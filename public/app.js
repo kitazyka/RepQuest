@@ -1,3 +1,5 @@
+import {village} from './village.js'
+import {mineRep} from './estate.js'
 import {prepare,curse,unlocked} from './campaign.js'
 import {journey} from './journey.js'
 import {social} from './social.js'
@@ -79,6 +81,9 @@ if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.to
 ensureGear(p);prepare(p);curse(p)
 const path=journey(state,()=>p,show,save,drawProfile,close)
 const party=social(()=>p,()=>heroCard(p,guestId),show,()=>{save();drawProfile()})
+const town=village(state,()=>p,show,save,drawProfile,i=>{
+  index=i;save();drawProfile();close();train()
+},v=>{if(typeof v==='boolean')easy=v;return easy})
 const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close,path)
 save()
 function save(){
@@ -118,6 +123,7 @@ function drawProfile(){
   state.skin=data.skin
   game.redraw(data,remote)
   $('#wallet').textContent=p.coins
+  $('#mineLabel').textContent=p.mine?.job?.active?'Шахта '+p.mine.job.count+'/'+p.mine.job.goal:'Шахта'
   $('#store').hidden=!!remote
   $('#name').textContent=data.name
   $('#guest').hidden=!!remote
@@ -149,7 +155,7 @@ function drawPause(){
 }
 function tasks(){
   rollover(p)
-  show('Задания недели','<p>До понедельника, 00:00. В сундуке — монеты или предмет, а также цвет плаща. Заработанные сундуки сохраняются.</p>'+
+  show('Задания недели','<button class="secondary" data-act="mine">Испытания шахты · осколки</button><p>До понедельника, 00:00. В сундуке — монеты или предмет, а также цвет плаща. Заработанные сундуки сохраняются.</p>'+
     (p.prize?'<button class="secondary" data-act="wavePrize">Открыть сундук волны</button>':'')+
     (p.chests?'<button class="secondary" data-act="claim" data-id="-1">Открыть сундук · в запасе '+p.chests+'</button>':'')+
     quests(p).map(([title,n,t,desc],i)=>{
@@ -194,7 +200,7 @@ function modes(){
 }
 function settings(){
   show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.4 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.5 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
   show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><h3>Один повтор</h3>'+
@@ -202,6 +208,13 @@ function about(){
     '<p>Каждые 5 повторов дают 1 ману. Каждая единица силы, выносливости или ловкости приносит 5 XP. За 100 XP герой получает уровень.</p><h3>Умения героя</h3>'+
     '<p>Рывок — за каждые 20 силы герой пробегает ещё 10 м.</p><p>Второе дыхание — за каждые 20 выносливости герой получает ещё 20 XP.</p><p>Искра — каждые 20 ловкости дают ещё 2 маны.</p>'+
     '<p>Каждое очко даёт 2 м пути. Через каждые 200 м в заданиях появляется сундук. Нажмите «В бой», чтобы запустить автобой. В каждой локации три волны, в третьей вас ждёт босс. За победу — сундук, за поражение штрафов нет.</p><p>Камера оценивает позу приблизительно. Для обоих вариантов отжиманий покажите ноги целиком.</p>')
+}
+let mined
+function miningStatus(){
+  const job=p.mine?.job
+  const label=$('#mining')
+  label.hidden=!mined&&(!job?.active||job.index!==index)
+  if(!label.hidden)label.textContent=mined?'Добыто · +'+mined.coins+' монет'+(mined.shards?' · +'+mined.shards+' оск.':''):'Шахта · '+job.count+' / '+job.goal
 }
 function camera(){
   $('#guide').textContent=instruction(index,easy)
@@ -215,7 +228,9 @@ function camera(){
     }
     if(message)$('#guide').textContent=message
     if(rep){
-      earn(p,index,session,easy);save()
+      earn(p,index,session,easy)
+      if(!mined&&p.mine?.job?.active)mined=mineRep(p,index)
+      save();miningStatus()
       $('#count').textContent=++count
       $('#count').animate([{color:'#44f7ae',transform:'scale(1.2)'},{color:'#fff',transform:'scale(1)'}],{duration:380})
       if(sound&&'speechSynthesis' in window){
@@ -234,7 +249,7 @@ function train(){
     $('#origin').textContent=location.hostname
     return
   }
-  count=0;session=Date.now();before=progress(p)
+  count=0;session=Date.now();before=progress(p);mined=null;miningStatus()
   $('#count').textContent=0
   $('#exercise').textContent=exercises[index].name+(index===0&&easy?' с колен':'')
   workout.showModal();camera()
@@ -247,6 +262,8 @@ function stop(){
     state.burst=performance.now()+800
     const now=progress(p)
     show('Подход завершён','<div class="reward">'+art(index)+'<div>'+$('#exercise').textContent+' × '+count+'<small>+'+num(now.xp-before.xp)+' XP · +'+num(now.distance-before.distance)+' м</small></div></div>'+
+      (mined?'<div class="gold">Шахта · +'+mined.coins+' монет'+(mined.shards?' · +'+mined.shards+' оск.':'')+'</div><button class="secondary" data-act="mine">В шахту</button>':
+        p.mine?.job?.active&&p.mine.job.index===index?'<button class="secondary" data-act="mine">В шахту · '+p.mine.job.count+' / '+p.mine.job.goal+'</button>':'')+
       now.stats.map((v,j)=>v>before.stats[j]?'<p>'+names[j]+' +'+num(v-before.stats[j])+'</p>':'').join('')+
       (now.level>before.level?'<h3>Новый уровень · '+now.level+'</h3>':'')+
       (now.zone>before.zone?'<button class="secondary" data-act="quests">Замок достигнут! Забрать награду</button>':'')+
@@ -254,7 +271,7 @@ function stop(){
   }
 }
 function snapshot(){
-  return {name:p.name,skin:p.skin,totals:p.totals,kneeling:p.kneeling||0,easy,wave:p.wave,worn:p.worn,weekCount:sum(p.weekly),index,count,running:workout.open,hint}
+  return {name:p.name,skin:p.skin,totals:p.totals,kneeling:p.kneeling||0,easy,wave:p.wave,worn:p.worn,rune:p.rune,house:p.house,perks:p.perks,weekCount:sum(p.weekly),index,count,running:workout.open,hint}
 }
 function connectionUI(){
   $('#pair').innerHTML=icon(mode?'Link2':'Smartphone')+'<span>'+(pages?'Установить игру':mode?'Соединение':'Подключить телефон')+'</span>'
@@ -339,7 +356,7 @@ const actions={
     await request.userChoice
     if(modal.open)installGuide()
   },
-  ...game.actions,...party.actions,...path.actions,
+  ...game.actions,...party.actions,...path.actions,...town,
   home:()=>{close();scrollTo({top:0,behavior:'smooth'})},close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{
@@ -378,7 +395,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]')
   if(!b||b.disabled)return
   const action=b.dataset.act
-  if(remote&&['friends','shop','journal','book','tower','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
+  if(remote&&['house','mine','friends','shop','journal','book','tower','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
   actions[action](Number(b.dataset.id))
 })
 modal.oncancel=e=>{e.preventDefault();close()}
@@ -412,5 +429,5 @@ window.addEventListener('storage',e=>{
 })
 if(join&&!p.cursed){
   history.replaceState(null,'',location.pathname)
-  show('Показать игру на ПК?','<p>Компьютер увидит имя, облик героя, результаты и текущий счёт. Видео останется на телефоне.</p><button class="primary" data-act="join">Подключить</button><button class="secondary" data-act="close">Отмена</button>')
+  show('Показать игру на ПК?','<p>Компьютер увидит имя, облик героя, снаряжение, руну, обстановку, результаты и текущий счёт. Видео останется на телефоне.</p><button class="primary" data-act="join">Подключить</button><button class="secondary" data-act="close">Отмена</button>')
 }

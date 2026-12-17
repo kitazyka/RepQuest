@@ -2,7 +2,7 @@ import {palette} from './engine.js'
 function random(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 }
-function tools(c){
+export function tools(c){
   const box=(x,y,w,h,t)=>{c.fillStyle=t;c.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
   const disk=(x,y,r,t,scale=1)=>{
     for(let i=-r;i<=r;i++){
@@ -40,7 +40,7 @@ function stamp(c,rows,x,y,p=steel){
     if(p[ch]){c.fillStyle=p[ch];c.fillRect(x+i,y+j,1,1)}
   }))
 }
-function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=true){
+export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=true){
   const {box,line}=tools(c)
   let p={...steel,r:palette[skin]}
   p.p='rgb('+[1,3,5].map(i=>Math.floor(parseInt(p.r.slice(i,i+2),16)*.65)).join(',')+')'
@@ -426,6 +426,10 @@ export function animate(canvas,state,onTick){
       disk(x,y,3,'#110d30a8',3.8)
       c.save()
       c.translate(x+Math.round((v.swing||0)*20*v.face),y+(flying?-5:0)+Math.floor(Math.sin(clock*.005+v.x)*1.5))
+      if(v.shield){
+        disk(0,-16,21,'#ffd47242')
+        box(-10,-height-2,20,2,'#ffde72')
+      }
       if(hero){
         c.scale(v.face,1)
         const perks=v.stats||f.stats
@@ -443,7 +447,7 @@ export function animate(canvas,state,onTick){
     for(const e of f.fx){
       const x=X(e.x),y=e.y-12
       const magic=e.type==='spell'||e.type==='pulse'
-      const color=e.type==='heal'?'#61ff8b':e.type==='bolt'?'#e1a2ff':magic?'#8cf8ff':e.type==='enemy'?'#ff868b':'#ffed97'
+      const color=e.type==='ward'?'#ffde72':e.type==='fire'?'#ff793b':e.type==='frost'?'#5cffff':e.type==='heal'?'#61ff8b':e.type==='bolt'?'#e1a2ff':magic?'#8cf8ff':e.type==='enemy'?'#ff868b':'#ffed97'
       if(e.life>.3){
         if(e.type==='bolt')line(x+6,0,x,y,3,color)
         if(magic||e.type==='enemy'||e.type==='arrow')line(X(e.fromX),e.fromY-12,x,y,1,color)
@@ -454,7 +458,7 @@ export function animate(canvas,state,onTick){
         if(!magic)line(x-8,y+7,x+7,y-9,2,'white')
       }
       c.font='bold 10px monospace';c.lineWidth=2;c.strokeStyle=ink;c.fillStyle=color
-      const msg=(e.type==='heal'?'+':'−')+e.damage+(e.type==='crit'?'!':'')
+      const msg=e.type==='frost'?'❄':e.type==='ward'?'◆'+e.damage:(e.type==='heal'?'+':'−')+e.damage+(e.type==='crit'?'!':'')
       c.strokeText(msg,x-6,y-12-(.55-e.life)*27);c.fillText(msg,x-6,y-12-(.55-e.life)*27)
     }
   }

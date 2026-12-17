@@ -29,7 +29,7 @@
 <section id="live" class="panel" hidden></section>
 <div class="dashboard">
 <section class="panel stage">
-<div id="paths"><button data-act="journal"><i data-icon="ScrollText"></i><span id="journalLabel">Сюжет</span></button><button data-act="tower"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3v6l2 2-2 10h14l-2-10 2-2V3h-3v3h-3V3h-2v3H8V3zM7 11h10M12 16v5"/></svg><span id="towerLabel">Башня</span></button><button data-act="book"><b>Aa</b>Учебник</button></div>
+<div id="paths"><button data-act="journal"><i data-icon="ScrollText"></i><span id="journalLabel">Сюжет</span></button><button data-act="tower"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3v6l2 2-2 10h14l-2-10 2-2V3h-3v3h-3V3h-2v3H8V3zM7 11h10M12 16v5"/></svg><span id="towerLabel">Башня</span></button><button data-act="mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21 18 6M8 3Q19 3 21 16L8 3Z"/></svg><span id="mineLabel">Шахта</span></button><button data-act="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z"/></svg>Дом</button><button data-act="book"><b>Aa</b>Учебник</button></div>
 <div class="world"><canvas id="scene" aria-label="Поле боя с видом сверху"></canvas>
 <div class="location"><small id="zone"></small><h1 id="area"></h1></div>
 <button class="square" data-act="pause" id="pause" aria-label="Остановить анимацию"><i data-icon="Pause"></i></button>
@@ -67,7 +67,7 @@
 <dialog id="workout">
 <div class="row"><h2 id="exercise"></h2><button data-act="stop" class="square" aria-label="Закончить"><i data-icon="X"></i></button></div>
 <div class="preview"><video muted playsinline></video><canvas id="bones"></canvas><div id="count">0</div><button data-act="flip" aria-label="Сменить камеру" class="square"><i data-icon="SwitchCamera"></i></button></div>
-<div class="feedback">
+<div class="feedback"><div id="mining" role="status" hidden></div>
 <div id="coach" role="status"></div>
 <div id="movement" hidden><span id="phaseLabel"></span><div class="track"><div id="range"></div></div></div>
 </div>
