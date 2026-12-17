@@ -39,7 +39,7 @@ test('Сундук за победу переживает перезапуск, 
   const copy=JSON.parse(JSON.stringify(p))
   ensureGear(copy)
   assert.equal(copy.wave,2)
-  assert.equal(claimWave(copy,()=>0).kind,2)
+  assert.equal(claimWave(copy,()=>0).item.kind,2)
   assert.equal(claimWave(copy),undefined)
   assert.equal(copy.gear.length,3)
   assert.deepEqual(progress(copy),before)
@@ -69,12 +69,14 @@ test('Три биома и разные боссы, рост сложности 
 test('Ранги, выпадение без дублей и защита экипировки',()=>{
   const p=player()
   assert.equal(equip(p,18),false)
-  assert.equal(loot(p,()=>.999).grade,'S')
-  for(let i=0;i<17;i++)loot(p)
+  assert.equal(loot(p,()=>.499).item.grade,'S')
+  for(const n of [.01,.33,.45,.49,.499]){
+    while(loot(p,()=>n).item){}
+  }
   assert.equal(new Set(p.gear).size,items.length)
   assert.deepEqual(new Set(items.map(it=>it.grade)),new Set(grades))
-  assert.equal(loot(p),null)
-  assert.equal(p.stars,1)
+  assert.equal(loot(p).item,undefined)
+  assert.ok(p.coins>=90)
   const base=build(p)
   equip(p,18);equip(p,19);equip(p,17)
   const mage=build(p)

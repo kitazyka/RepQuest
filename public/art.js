@@ -305,17 +305,34 @@ function creature(c,m,z,t){
   if(kind===2){box(-7,-11,3,1,ink);box(1,-11,3,1,ink)}
   c.restore()
 }
+const companions=[
+  ['     gggg    ','   gggyygg   ','   gwwwwsg  o','   gwxwxsg   o','   gsssssg   o','   gmmmmmg    o','  gppppppg    o','  gppppppg   o','   dd  dd   o'],
+  ['       o   o','o      oo oo','oo    ooooooo','woo   oxooxo',' woo  owwwwo','  oooooowwo','   ooooooo','   dd  dd'],
+  ['    sssss    ','     bbb     ','     wsb     ','    w   b    ','   wrrrrrb   ','  wwrrrrrrb  ','  wwrpppppb  ','  srppppppb  ','   bbbbbbb   '],
+  ['      yyyy  ','     yygg   ','    yygg    ','   yygg     ','  yyyygggg  ','     yygg   ','    yyg     ','   yy       ','  y         ']
+]
+const outline=Object.fromEntries(Object.keys(steel).map(key=>[key,ink]))
+function tiny(c,i,x,y){
+  const sprite=companions[i]
+  for(const [a,b] of [[0,1],[1,0],[0,-1],[-1,0]])stamp(c,sprite,x+a,y+b,outline)
+  stamp(c,sprite,x,y,{...steel,m:'#54f2b1',p:'#178775'})
+}
+export function shopIcon(canvas,i){
+  canvas.width=22;canvas.height=20
+  tiny(canvas.getContext('2d'),i,4,5)
+}
 export function animate(canvas,state,onTick){
   const c=canvas.getContext('2d')
   const chest=document.createElement('canvas')
   pixel(chest,'chest')
   let bg,oldZone,clock=0,prev=0
   function draw(t){
+    if(!canvas.isConnected||state.arena&&!canvas.closest('dialog[open]'))return
     requestAnimationFrame(draw)
     if(t-prev<40)return
     const dt=Math.min(100,t-prev);prev=t
     if(!canvas.offsetWidth||document.hidden||document.querySelector('#workout[open]'))return
-    if(!state.paused&&!document.querySelector('#modal[open]')){
+    if(!state.paused&&(state.arena||!document.querySelector('#modal[open]'))){
       clock+=dt;onTick(dt/1000)
     }
     const f=state.fight
@@ -327,7 +344,7 @@ export function animate(canvas,state,onTick){
     c.drawImage(bg,0,0)
     const {box,disk,line}=tools(c)
     const X=x=>Math.round(x*w/230)
-    if(f.outcome==='won'){
+    if(f.outcome==='won'&&!f.players){
       const x=X(f.hero.x>151?f.hero.x-46:f.hero.x+42)
       const y=Math.round(f.hero.y-12+Math.sin(clock*.004)*2)
       disk(x,y,21,'#ffd65822');disk(x,y,16,'#ffe05835')
@@ -341,9 +358,9 @@ export function animate(canvas,state,onTick){
       const a=(j*113+clock*.003)%w,b=66+Math.sin(j*9+clock*.002)*29+j%25
       box(a,b,1,1,'#fff792');box(a-1,b-1,3,3,'#ffdb5522')
     }
-    const units=[f.hero,...f.mobs].filter(v=>v.hp>0).sort((a,b)=>a.y-b.y)
+    const units=[...(f.players||[f.hero]),...f.mobs].filter(v=>v.hp>0).sort((a,b)=>a.y-b.y)
     for(const v of units){
-      const hero=v===f.hero,x=X(v.x),y=Math.round(v.y)
+      const hero=v===f.hero||v.seat===1,x=X(v.x),y=Math.round(v.y)
       const flying=!hero&&(v.kind===1||z===2&&v.kind!==2)
       const height=hero?42:v.kind===2?43:32
       disk(x,y,3,'#110d30a8',3.8)
@@ -351,19 +368,25 @@ export function animate(canvas,state,onTick){
       c.translate(x+Math.round((v.swing||0)*20*v.face),y+(flying?-5:0)+Math.floor(Math.sin(clock*.005+v.x)*1.5))
       if(hero){
         c.scale(v.face,1)
+        const perks=v.stats||f.stats
+        if(perks.arrow){
+          c.save();c.translate(-32,-2);c.scale(1.35,1.6);tiny(c,0,-7,-9);c.restore()
+        }
+        if(perks.fox)tiny(c,1,-20,1)
         if(v.hit)c.globalAlpha=.6
-        knight(c,0,0,Math.floor(clock/(v.walk?85:180))%8,state.skin,false,state.gear,v.swing,v.walk)
+        knight(c,0,0,Math.floor(clock/(v.walk?85:180))%8,v.skin??state.skin,false,v.gear||state.gear,v.swing,v.walk)
       }else creature(c,v,z,clock)
       c.restore()
       box(x-13,y-height,26,4,ink)
-      box(x-12,y-height+1,Math.ceil(24*v.hp/v.max),2,hero?'#59f7aa':'#ff5166')
+      box(x-12,y-height+1,Math.ceil(24*v.hp/v.max),2,v.seat===1?'#73cbff':hero?'#59f7aa':'#ff5166')
     }
     for(const e of f.fx){
       const x=X(e.x),y=e.y-12
       const magic=e.type==='spell'||e.type==='pulse'
-      const color=magic?'#8cf8ff':e.type==='enemy'?'#ff868b':'#ffed97'
+      const color=e.type==='heal'?'#61ff8b':e.type==='bolt'?'#e1a2ff':magic?'#8cf8ff':e.type==='enemy'?'#ff868b':'#ffed97'
       if(e.life>.3){
-        if(magic||e.type==='enemy')line(X(e.fromX),e.fromY-12,x,y,1,color)
+        if(e.type==='bolt')line(x+6,0,x,y,3,color)
+        if(magic||e.type==='enemy'||e.type==='arrow')line(X(e.fromX),e.fromY-12,x,y,1,color)
         for(let i=0;i<8;i++){
           const r=(.56-e.life)*63
           box(x+Math.cos(i*2.35)*r,y+Math.sin(i*2.35)*r,2,2,color)
@@ -371,7 +394,7 @@ export function animate(canvas,state,onTick){
         if(!magic)line(x-8,y+7,x+7,y-9,2,'white')
       }
       c.font='bold 10px monospace';c.lineWidth=2;c.strokeStyle=ink;c.fillStyle=color
-      const msg='−'+e.damage+(e.type==='crit'?'!':'')
+      const msg=(e.type==='heal'?'+':'−')+e.damage+(e.type==='crit'?'!':'')
       c.strokeText(msg,x-6,y-12-(.55-e.life)*27);c.fillText(msg,x-6,y-12-(.55-e.life)*27)
     }
   }

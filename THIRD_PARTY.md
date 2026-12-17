@@ -1,5 +1,7 @@
 # Компоненты RepQuest
 
+- [PeerJS 1.5.5](https://www.npmjs.com/package/peerjs/v/1.5.5) — соединение игроков по WebRTC, [MIT](public/vendor/peerjs.LICENSE.txt).
+
 - [MediaPipe Tasks Vision 0.10.22-rc.20250304](https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.22-rc.20250304) — JavaScript и WASM в public/vendor, [Apache 2.0](public/vendor/Apache-2.txt).
 - [Pose Landmarker Lite, float16, revision 1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) — файл public/vendor/pose.task. [Сведения о модели](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker).
 - [Lucide](https://lucide.dev/) — выбранные контуры в public/icons.js. [Лицензия](public/vendor/lucide.txt).

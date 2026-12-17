@@ -259,3 +259,56 @@ video,#bones{position:absolute;inset:0;width:100%;height:100%;object-fit:contain
   #guide{font-size:13px;margin:0}#workout h2,#coach{font-size:16px}
   #movement{flex-direction:column;gap:5px}#movement .track{flex:none;width:100%}
 }
+#store,.balance,.wallet,.gold,.goods button{color:#ffd574;font-weight:700}
+#store,.balance,.wallet{border-radius:11px;padding:10px 12px;background:#372938;border:1px solid #684636}
+#store{width:auto;gap:6px;min-height:41px}
+#store span{font-size:18px}
+.balance{margin-top:12px;width:100%}
+.wallet,.goods,.friendRow,.together{margin-top:14px;display:flex;align-items:center;gap:12px}
+.wallet{justify-content:space-between;font-size:14px}
+.goods,.friendRow,.together,.bossNote{padding:13px;border-radius:13px;border:1px solid #403a5c;background:#242239}
+.goods{display:grid;grid-template-columns:46px 1fr auto;gap:8px}
+.goods canvas,.friendRow canvas{width:46px}
+.goods strong,.goods small,.together small,.friendRow small{display:block;overflow-wrap:anywhere}
+.goods small,.friendRow small,.together small{color:#c3b9df;line-height:1.55}
+.goods button{padding:11px;background:#49374b;border:1px solid #855b4b;border-radius:10px;font-size:14px}
+.goods p{grid-column:1/-1;font-size:14px;margin:0}
+.together{background:radial-gradient(circle at 18%,#6342a5,#282340 62%);padding:10px}
+.together canvas{width:100px}
+.together strong{font:18px var(--head)}
+.together small{margin-top:6px}
+.friendRow{width:100%;text-align:left}
+.friendRow .grow{min-width:0;overflow-wrap:anywhere}
+#enterRoom,.copyBox,.fighters,.duo{display:flex;gap:9px;align-items:center}
+#enterRoom button,.copyBox button{width:auto;flex:none;margin-top:15px;min-height:44px}
+#enterRoom input,.copyBox input{min-width:0}
+#roomError,#copyNote,#sessionNote{display:block;margin-top:7px;color:#ffcf80}
+#share{font-weight:bold;letter-spacing:1px}
+.bossNote,.gold,#battleText{text-align:center;color:#ffda8a;font:16px var(--head)}
+.duo button{background:#774cdb;color:white;min-height:48px;font:16px var(--head)}
+.duo button:last-child{background:#9a3e62}
+.duo button.picked{outline:2px solid #ffda8a}
+.miniStats{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:14px}
+.miniStats span{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#allyName,.fighters b,#battleText{overflow-wrap:anywhere}
+#arena{width:100%;aspect-ratio:1.8;border-radius:12px;margin:16px 0}
+.fighters{justify-content:space-between;color:#5af5ab;font-size:14px}
+.fighters b:last-child{color:#73cbff;text-align:right}
+@media(min-width:831px) and (max-width:1170px){#pair span{display:none}nav{gap:14px}.tools{gap:7px}}
+@media(max-width:510px){
+  .tools{gap:6px}#store{font-size:13px;padding:6px 9px;min-height:37px}
+  .goods{padding:10px;grid-template-columns:38px 1fr auto;font-size:14px}
+  .goods canvas{width:38px}.goods button{font-size:13px;padding:10px}
+  .copyBox button{padding:0 9px}
+}
+@media(max-width:380px){
+  nav button{font-size:10px}.brand{font-size:18px}.brand img{width:25px;margin-right:4px}
+  .top{gap:3px}#store{padding:5px;gap:3px}.tools{gap:4px}
+  dialog{padding:14px}#enterRoom button,.copyBox button{padding:0 8px}
+}
+@media(min-width:831px) and (max-width:980px){
+  nav button{gap:4px;font-size:13px}nav button svg{display:none}
+  .top{gap:7px}.brand{font-size:23px}
+  .tools button{padding:0;width:38px;min-height:38px}
+  #store{padding:8px}
+}

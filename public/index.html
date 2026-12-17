@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon192.png">
 <link rel="stylesheet" href="style.css">
+<script defer src="vendor/peerjs.min.js"></script>
 <script defer src="vendor/qr.js"></script>
 <script type="module" src="app.js"></script>
 </head>
@@ -19,8 +20,9 @@
 <button class="active" data-act="home"><i data-icon="Gamepad2"></i>Приключение</button>
 <button data-act="quests"><i data-icon="ScrollText"></i>Задания<b id="dot" hidden></b></button>
 <button data-act="inventory"><i data-icon="Backpack"></i>Инвентарь</button>
+<button data-act="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2M16 4q6 4 0 8m2 3q4 1 4 6"/></svg>Друзья</button>
 </nav>
-<div class="tools"><button id="pair" class="secondary" data-act="pair" aria-label="Подключить устройство"><i data-icon="Smartphone"></i><span>Подключить телефон</span></button>
+<div class="tools"><button id="store" data-act="shop" aria-label="Магазин"><span>◉</span><b id="wallet">0</b></button><button id="pair" class="secondary" data-act="pair" aria-label="Подключить устройство"><i data-icon="Smartphone"></i><span>Подключить телефон</span></button>
 <button class="square" data-act="settings" aria-label="Настройки"><i data-icon="Settings"></i></button></div>
 </div></header>
 <main class="wrap">

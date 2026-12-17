@@ -1,3 +1,5 @@
+import {social} from './social.js'
+import {heroCard} from './friends.js'
 import {initial,progress,rollover,earn,quests,openChest,exercises,names,colors,skins,palette,sum,instruction} from './engine.js'
 import {adventure} from './adventure.js'
 import {ensureGear,loot} from './battle.js'
@@ -73,6 +75,7 @@ try{
 }catch{readError=true;notify('Не удалось прочитать сохранение. Запись отключена.')}
 if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
 ensureGear(p)
+const party=social(()=>p,()=>heroCard(p,guestId),show,()=>{save();drawProfile()})
 const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close)
 save()
 function save(){
@@ -97,6 +100,7 @@ function show(title,html){
   modal.scrollTop=0
 }
 function close(){
+  party.leave()
   if(mode==='waiting')disconnect()
   modal.close()
 }
@@ -106,6 +110,8 @@ function drawProfile(){
   const {stats,xp,level}=progress(data)
   state.skin=data.skin
   game.redraw(data,remote)
+  $('#wallet').textContent=p.coins
+  $('#store').hidden=!!remote
   $('#name').textContent=data.name
   $('#guest').hidden=!!remote
   $('#level').textContent='Уровень '+level
@@ -136,14 +142,14 @@ function drawPause(){
 }
 function tasks(){
   rollover(p)
-  show('Задания недели','<p>До понедельника, 00:00. За каждое задание — снаряжение и цвет плаща. Заработанные сундуки сохраняются.</p>'+
+  show('Задания недели','<p>До понедельника, 00:00. В сундуке — монеты или предмет, а также цвет плаща. Заработанные сундуки сохраняются.</p>'+
     (p.prize?'<button class="secondary" data-act="wavePrize">Открыть сундук волны</button>':'')+
     (p.chests?'<button class="secondary" data-act="claim" data-id="-1">Открыть сундук · в запасе '+p.chests+'</button>':'')+
     quests(p).map(([title,n,t,desc],i)=>{
       const done=p.claimed.includes(i)
       return '<div class="reward">'+art('chest')+'<div class="grow"><b>'+title+'</b><small>'+desc+' · '+Math.min(n,t)+' / '+t+'</small>'+
       (done?'<small>Получено ✓</small>':n>=t?'<button class="secondary" data-act="claim" data-id="'+i+'">Открыть</button>':'<div class="track"><div style="width:'+100*n/t+'%"></div></div>')+'</div></div>'
-    }).join('')+'<p>Вещи и цвета не повторяются. За полностью собранную коллекцию выдаются звёзды.</p>')
+    }).join('')+'<p>За собранный ранг дают монеты, за полную палитру — звёзды.</p>')
 }
 function outfits(){
   show('Цвет плаща','<button class="link" data-act="inventory">← Инвентарь</button><p>Цвета · '+p.inventory.length+' / '+skins.length+' &nbsp; ✦ '+(p.stars||0)+'</p>'+skins.map((s,i)=>{
@@ -181,14 +187,14 @@ function modes(){
 }
 function settings(){
   show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.2 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.3 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
   show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><h3>Один повтор</h3>'+
     exercises.map((ex,i)=>'<p>'+ex.name+' — '+(i===0?'+2 к силе, с колен +0,25':gain(i))+'</p>').join('')+
     '<p>Каждые 5 повторов дают 1 ману. Каждая единица силы, выносливости или ловкости приносит 5 XP. За 100 XP герой получает уровень.</p><h3>Умения героя</h3>'+
     '<p>Рывок — за каждые 20 силы герой пробегает ещё 10 м.</p><p>Второе дыхание — за каждые 20 выносливости герой получает ещё 20 XP.</p><p>Искра — каждые 20 ловкости дают ещё 2 маны.</p>'+
-    '<p>Каждое очко даёт 2 м пути. Через каждые 200 м в заданиях появляется сундук. Нажмите «В бой», чтобы запустить автобой. В каждой локации три волны, в третьей вас ждёт босс. За победу — снаряжение, за поражение штрафов нет.</p><p>Камера оценивает позу приблизительно. Для обоих вариантов отжиманий покажите ноги целиком.</p>')
+    '<p>Каждое очко даёт 2 м пути. Через каждые 200 м в заданиях появляется сундук. Нажмите «В бой», чтобы запустить автобой. В каждой локации три волны, в третьей вас ждёт босс. За победу — сундук, за поражение штрафов нет.</p><p>Камера оценивает позу приблизительно. Для обоих вариантов отжиманий покажите ноги целиком.</p>')
 }
 function camera(){
   $('#guide').textContent=instruction(index,easy)
@@ -325,7 +331,7 @@ const actions={
     await request.userChoice
     if(modal.open)installGuide()
   },
-  ...game.actions,
+  ...game.actions,...party.actions,
   home:()=>{close();scrollTo({top:0,behavior:'smooth'})},close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{
@@ -352,11 +358,11 @@ const actions={
   claim:i=>{
     const item=openChest(p,i)
     if(item===undefined){tasks();return}
-    const gear=loot(p)
+    const {item:gear,coins}=loot(p)
     save();drawProfile()
-    show('Сундук открыт','<div class="loot">'+art('chest')+'</div><h3>'+(gear?'<span style="color:'+gear.color+'">'+gear.grade+' · '+gear.name+'</span>':'Звезда за снаряжение ✦')+'</h3>'+
+    show('Сундук открыт','<div class="loot">'+art('chest')+'</div>'+(gear?'<h3 style="color:'+gear.color+'">'+gear.grade+' · '+gear.name+'</h3>':'')+(coins?'<p class="gold">+'+coins+' монет</p><button class="secondary" data-act="shop">В магазин</button>':'')+
     '<p>'+(gear?gear.effect+'<br>':'')+(item<0?'Звезда за цвета ✦':'Цвет · '+skins[item])+'</p>'+
-    (item<0?'':'<button class="secondary" data-act="wear" data-id="'+item+'">Применить цвет</button>')+'<button class="primary" data-act="gearTab" data-id="'+(gear?Math.max(0,gear.kind-1):0)+'">В инвентарь</button>')
+    (item<0?'':'<button class="secondary" data-act="wear" data-id="'+item+'">Применить цвет</button>')+(gear?'<button class="primary" data-act="gearTab" data-id="'+Math.max(0,gear.kind-1)+'">В инвентарь</button>':''))
   },
   wear:i=>{if(p.inventory.includes(i)){p.skin=i;save();drawProfile();close();state.burst=performance.now()+700}}
 }
@@ -364,13 +370,13 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]')
   if(!b||b.disabled)return
   const action=b.dataset.act
-  if(remote&&['name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
+  if(remote&&['friends','shop','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
   actions[action](Number(b.dataset.id))
 })
 modal.oncancel=e=>{e.preventDefault();close()}
 workout.oncancel=e=>{e.preventDefault();stop()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
-window.addEventListener('pagehide',()=>{stop();disconnect()})
+window.addEventListener('pagehide',()=>{party.leave();stop();disconnect()})
 $('#choices').innerHTML=exercises.map((ex,i)=>'<button data-act="choose" class="choice" data-id="'+i+'" style="--c:'+(i===3?'#bd9cff':colors[i])+'" title="'+gain(i)+'">'+icon('Check')+art(i)+ex.name+'<small>'+(i===3?'Сила +3 · Выносл. +2':gain(i))+'</small></button>').join('')
 decorate(document)
 if(pages){
