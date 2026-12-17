@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RepQuest — тренировки героя</title>
+<meta name="theme-color" content="#10101c">
+<link rel="icon" href="logo.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon192.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/qr.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+<button class="brand" data-act="home"><img src="logo.svg" alt="">Rep<span>Quest</span></button>
+<nav>
+<button class="active" data-act="home"><i data-icon="Gamepad2"></i>Приключение</button>
+<button data-act="quests"><i data-icon="ScrollText"></i>Задания<b id="dot" hidden></b></button>
+<button data-act="inventory"><i data-icon="Backpack"></i>Коллекция</button>
+</nav>
+<div class="tools"><button id="pair" class="secondary" data-act="pair" aria-label="Подключить устройство"><i data-icon="Smartphone"></i><span>Подключить телефон</span></button>
+<button class="square" data-act="settings" aria-label="Настройки"><i data-icon="Settings"></i></button></div>
+</div></header>
+<main class="wrap">
+<section id="live" class="panel" hidden></section>
+<div class="dashboard">
+<section class="panel stage">
+<div class="world"><canvas id="scene" aria-label="Рыцарь бежит по лесной дороге к замку"></canvas>
+<div class="location"><small id="zone"></small><h1 id="area"></h1></div>
+<button class="square" data-act="pause" id="pause" aria-label="Остановить анимацию"><i data-icon="Pause"></i></button>
+</div>
+<div class="path"><i data-icon="Flag"></i><div class="grow">
+<div class="row"><strong>Путь до замка</strong><span id="meters"></span></div>
+<div class="track"><div id="distance"></div></div></div><i data-icon="Castle"></i></div>
+</section>
+<section class="panel hero">
+<div class="row"><h2>Герой</h2><button data-act="about" aria-label="О характеристиках"><i data-icon="CircleHelp"></i></button></div>
+<div class="profile"><canvas id="avatar"></canvas><div class="grow">
+<div class="name"><h3 id="name"></h3><button data-act="name" aria-label="Изменить имя"><i data-icon="Pencil"></i></button></div>
+<div class="row level"><strong id="level"></strong><span id="xp"></span></div>
+<div class="track"><div id="experience"></div></div></div></div>
+<div id="stats"></div></section>
+<section class="panel training">
+<div class="row"><h2>Тренировка</h2><div class="buttons"><button data-act="example"><i data-icon="Play"></i>Пример</button><button data-act="history"><i data-icon="History"></i>История</button></div></div>
+<div id="choices"></div>
+<button class="primary" data-act="train" id="start"><i data-icon="Camera"></i>Начать тренировку</button>
+</section>
+<section class="panel weekly">
+<div class="row"><h2>Сундук недели</h2><button data-act="quests" aria-label="Все задания"><i data-icon="ChevronRight"></i></button></div>
+<button class="loot" data-act="quests" aria-label="Награды"><span>✦</span><canvas data-pixel="chest"></canvas><span>✧</span></button>
+<div class="row"><strong>Любые повторы</strong><span id="goal"></span></div>
+<div class="track"><div id="weekly"></div></div>
+<div id="deadline"></div>
+</section></div>
+</main>
+<dialog id="modal"><div class="row"><h2 id="modalTitle"></h2><button class="square" data-act="close" aria-label="Закрыть"><i data-icon="X"></i></button></div><div id="content"></div></dialog>
+<dialog id="workout">
+<div class="row"><h2 id="exercise"></h2><button data-act="stop" class="square" aria-label="Закончить"><i data-icon="X"></i></button></div>
+<div class="preview"><video muted playsinline></video><canvas id="bones"></canvas><div id="count">0</div><button data-act="flip" aria-label="Сменить камеру" class="square"><i data-icon="SwitchCamera"></i></button></div>
+<div id="coach" role="status"></div>
+<p id="guide"></p>
+<button class="secondary" data-act="stop">Завершить подход</button>
+</dialog>
+<div id="toast" hidden role="status"></div>
+</body></html>

@@ -1,0 +1,324 @@
+import {initial,progress,rollover,earn,quests,openChest,exercises,names,colors,skins,palette,sum} from './engine.js'
+import {animate,pixel} from './art.js'
+import icons from './icons.js'
+import {startCamera,stopCamera} from './camera.js'
+import {connect,leave,validSnapshot} from './pair.js'
+import {runExample} from './example.js'
+
+const $=s=>document.querySelector(s)
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+icons[k].map(([tag,attr])=>'<'+tag+' '+Object.entries(attr).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'
+const art=type=>'<canvas data-pixel="'+type+'"></canvas>'
+function decorate(root){
+  root.querySelectorAll('i[data-icon]').forEach(e=>e.outerHTML=icon(e.dataset.icon))
+  root.querySelectorAll('[data-pixel]').forEach(e=>pixel(e,e.dataset.pixel))
+}
+const modal=$('#modal'),content=$('#content'),workout=$('#workout')
+const pages=location.hostname.endsWith('.github.io')
+let installEvent,cacheState='Загружаем файлы для игры без интернета…'
+window.addEventListener('beforeinstallprompt',event=>{
+  if(!pages)return
+  event.preventDefault()
+  installEvent=event
+  if($('#installStatus'))installGuide()
+})
+window.addEventListener('appinstalled',()=>{
+  installEvent=null
+  if($('#installStatus'))installGuide()
+})
+function installGuide(){
+  const url=new URL('./',location.href).href
+  const code=window.qrcode(0,'M')
+  code.addData(url);code.make()
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone
+  show('Игра на телефоне',
+    (standalone?'<p>RepQuest открыт как приложение.</p>':
+      (installEvent?'<button class="primary" data-act="install">Установить RepQuest</button>':'')+
+      '<p><b>Android</b> · В Chrome откройте меню ⋮ → «Добавить на главный экран» → «Установить».</p><p><b>iPhone</b> · В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».</p>')+
+    '<p id="installStatus"></p><div id="qr">'+code.createImgTag(5,20,'Ссылка на игру')+'</div><p>QR-код открывает игру на телефоне. Прогресс хранится на устройстве. Для показа тренировки на ПК используйте локальную версию с Play.cmd.</p>')
+  $('#installStatus').textContent=cacheState
+}
+function setCacheState(message){
+  cacheState=message
+  if($('#installStatus'))$('#installStatus').textContent=message
+}
+const state={skin:0,zone:0,paused:matchMedia('(prefers-reduced-motion: reduce)').matches,burst:0}
+let p=initial(),sound=true,index=0,count=0,session,hint='',facing='user',mode='',remote=null,noticeTimer,before
+function notify(s){
+  const el=$('#toast')
+  el.textContent=s;el.hidden=false;clearTimeout(noticeTimer)
+  noticeTimer=setTimeout(()=>el.hidden=true,3200)
+}
+try{
+  const saved=JSON.parse(localStorage.getItem('repquest-v1'))
+  if(saved){p=saved.profile;sound=saved.sound}
+}catch{notify('Не удалось прочитать сохранение')}
+function save(){
+  try{localStorage.setItem('repquest-v1',JSON.stringify({profile:p,sound}))}
+  catch{notify('Браузер не сохраняет прогресс. Проверьте доступ к хранилищу.')}
+}
+function gain(i){
+  return exercises[i].gain.map((v,j)=>v?'+'+v+' к '+['силе','выносливости','ловкости'][j]:'').filter(Boolean).join(' · ')
+}
+function ratio(n,total,unit=''){
+  return '<b>'+n+'</b> / '+total+unit
+}
+function show(title,html){
+  $('#modalTitle').textContent=title
+  content.innerHTML=html
+  decorate(content)
+  if(!modal.open)modal.showModal()
+  modal.scrollTop=0
+}
+function close(){
+  if(mode==='waiting')disconnect()
+  modal.close()
+}
+function drawProfile(){
+  rollover(p)
+  const data=remote||p
+  const {stats,xp,level,distance,zone}=progress(data)
+  state.skin=data.skin;state.zone=zone
+  $('#zone').textContent='Локация '+String(zone+1).padStart(2,'0')
+  $('#area').textContent=['Сумеречный лес','Лазурные скалы','Лунный перевал'][zone%3]
+  $('#meters').innerHTML=ratio(distance%200,200,' м')
+  $('#distance').style.width=distance%200/2+'%'
+  $('#name').textContent=data.name
+  $('#level').textContent='Уровень '+level
+  $('#xp').innerHTML=ratio(xp%100,100,' XP')
+  $('#experience').style.width=xp%100+'%'
+  pixel($('#avatar'),'avatar',data.skin)
+  $('#stats').innerHTML=stats.map((v,i)=>'<div class="stat" style="--c:'+colors[i]+'">'+art(['sword','heart','bolt','gem'][i])+names[i]+'<b>'+v+'</b></div>').join('')
+  decorate($('#stats'))
+  const n=remote?remote.weekCount:sum(p.weekly)
+  $('#weekly').style.width=Math.min(n*2,100)+'%'
+  $('#goal').innerHTML=ratio(Math.min(n,50),50)
+  $('#deadline').innerHTML=n>=50?(remote?'Задание выполнено':p.claimed.includes(0)?'Награда получена':'<button data-act="claim" data-id="0">Открыть сундук</button>'):icon('Clock3')+'До понедельника, 00:00'
+  $('#dot').hidden=remote||!(p.chests||quests(p).some(([,v,t],i)=>v>=t&&!p.claimed.includes(i)))
+  $('#start').disabled=Boolean(remote)
+  $('#start').innerHTML=remote?icon('Smartphone')+'Управление на телефоне':icon('Camera')+'Начать тренировку'
+  document.querySelectorAll('.choice').forEach((el,i)=>{
+    el.setAttribute('aria-pressed',String(i===(remote?remote.index:index)));el.disabled=!!remote
+  })
+}
+function drawPause(){
+  $('#pause').innerHTML=icon(state.paused?'Play':'Pause')
+  $('#pause').setAttribute('aria-label',state.paused?'Включить анимацию':'Остановить анимацию')
+}
+function tasks(){
+  rollover(p)
+  show('Задания недели','<p>До понедельника, 00:00. За каждое задание — случайный плащ. Заработанные сундуки сохраняются.</p>'+
+    (p.chests?'<button class="secondary" data-act="claim" data-id="-1">Открыть сундук · в запасе '+p.chests+'</button>':'')+
+    quests(p).map(([title,n,t,desc],i)=>{
+      const done=p.claimed.includes(i)
+      return '<div class="reward">'+art('chest')+'<div class="grow"><b>'+title+'</b><small>'+desc+' · '+Math.min(n,t)+' / '+t+'</small>'+
+      (done?'<small>Получено ✓</small>':n>=t?'<button class="secondary" data-act="claim" data-id="'+i+'">Открыть</button>':'<div class="track"><div style="width:'+100*n/t+'%"></div></div>')+'</div></div>'
+    }).join('')+'<p>Все доступные плащи выпадают с равным шансом, без повторов. После полной коллекции каждый сундук приносит звезду.</p>')
+}
+function inventory(){
+  show('Коллекция','<p>Плащи · '+p.inventory.length+' / '+skins.length+' &nbsp; ✦ '+(p.stars||0)+'</p>'+skins.map((s,i)=>{
+    const has=p.inventory.includes(i)
+    return '<button class="reward" data-act="wear" data-id="'+i+'" '+(has?'':'disabled')+'><span class="swatch" style="background:'+palette[i]+'"></span><span class="grow">'+s+'</span>'+(!has?icon('Lock'):p.skin===i?icon('Check'):'Надеть')+'</button>'
+  }).join('')+'<button class="secondary" data-act="quests">К заданиям</button>')
+}
+function historyView(){
+  show('История тренировок','<p>Всего повторов — '+sum(p.totals)+'. Пройдено '+progress(p).distance+' м.</p>'+
+    exercises.map((ex,i)=>'<p class="row">'+ex.name+'<b>'+p.totals[i]+'</b></p>').join('')+
+    '<h3>Последние подходы</h3>'+(p.history.map(r=>'<div class="reward">'+art(r.i)+'<div class="grow">'+exercises[r.i].name+'<small>'+new Date(r.session).toLocaleString('ru-RU')+'</small></div>× '+r.count+'</div>').join('')||'<p>Здесь появятся подходы с засчитанными повторами.</p>'))
+}
+function settings(){
+  show('Настройки','<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Включить':'Остановить')+' анимацию</button><button class="secondary" data-act="about">Как устроена игра</button><p>Профиль хранится в этом браузере. Видео обрабатывается на устройстве, без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+}
+function about(){
+  show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><h3>Один повтор</h3>'+
+    exercises.map((ex,i)=>'<p>'+ex.name+' — '+gain(i)+'</p>').join('')+
+    '<p>Каждые 5 повторов дают 1 ману. Каждая единица силы, выносливости или ловкости приносит 5 XP. За 100 XP герой получает уровень.</p><h3>Умения героя</h3>'+
+    '<p>Рывок — за каждые 20 силы герой пробегает ещё 10 м.</p><p>Второе дыхание — за каждые 20 выносливости герой получает ещё 20 XP.</p><p>Искра — каждые 20 ловкости дают ещё 2 маны.</p>'+
+    '<p>Каждое очко, включая ману, продвигает героя на 2 м. Через каждые 200 м открывается следующая локация, а в заданиях появляется сундук. Анимация бега сама по себе очков не даёт.</p><p>Камера оценивает позу приблизительно. Частичные движения могут не засчитаться. Сундуки меняют только внешний вид.</p>')
+}
+function camera(){
+  $('#guide').textContent=exercises[index].hint
+  startCamera(index,facing,(text,rep,message)=>{
+    hint=text
+    $('#coach').textContent=text
+    if(message)$('#guide').textContent=message
+    if(rep){
+      earn(p,index,session);save();drawProfile()
+      $('#count').textContent=++count
+      $('#count').animate([{color:'#44f7ae',transform:'scale(1.2)'},{color:'#fff',transform:'scale(1)'}],{duration:380})
+      if(sound&&'speechSynthesis' in window){
+        const voice=new SpeechSynthesisUtterance(String(count))
+        voice.lang='ru-RU';voice.rate=1.25
+        speechSynthesis.cancel();speechSynthesis.speak(voice)
+      }
+    }
+  })
+}
+function train(){
+  if(remote||workout.open)return
+  count=0;session=Date.now();before=progress(p)
+  $('#count').textContent=0
+  $('#exercise').textContent=exercises[index].name
+  workout.showModal();camera()
+}
+function stop(){
+  if(!workout.open)return
+  stopCamera();window.speechSynthesis?.cancel();workout.close()
+  if(count){
+    state.burst=performance.now()+800
+    const now=progress(p)
+    show('Подход завершён','<div class="reward">'+art(index)+'<div>'+exercises[index].name+' × '+count+'<small>+'+(now.xp-before.xp)+' XP · +'+(now.distance-before.distance)+' м</small></div></div>'+
+      now.stats.map((v,j)=>v>before.stats[j]?'<p>'+names[j]+' +'+(v-before.stats[j])+'</p>':'').join('')+
+      (now.level>before.level?'<h3>Новый уровень · '+now.level+'</h3>':'')+
+      (now.zone>before.zone?'<button class="secondary" data-act="quests">Замок достигнут! Забрать награду</button>':'')+
+      '<button class="primary" data-act="close">Вернуться к герою</button>')
+  }
+}
+function snapshot(){
+  return {name:p.name,skin:p.skin,totals:p.totals,weekCount:sum(p.weekly),index,count,running:workout.open,hint}
+}
+function connectionUI(){
+  $('#pair').innerHTML=icon(mode?'Link2':'Smartphone')+'<span>'+(pages?'Установить игру':mode?'Соединение':'Подключить телефон')+'</span>'
+  $('#live').hidden=!remote
+  if(remote){
+    $('#live').innerHTML='<div class="row"><b></b><button data-act="disconnect">Отключить</button></div><p></p>'
+    $('#live').classList.toggle('running',remote.running)
+    $('#live b').textContent=remote.running?exercises[remote.index].name+' × '+remote.count:'Телефон подключён'
+    $('#live p').textContent=remote.running?remote.hint:'Выберите упражнение на телефоне'
+  }
+  drawProfile()
+}
+function disconnect(){
+  mode='';remote=null;leave();connectionUI()
+}
+function lost(){
+  const waiting=mode==='waiting'
+  disconnect()
+  if(waiting)modal.close()
+  notify('Связь завершена. На телефоне прогресс сохраняется локально.')
+}
+function view(d){
+  if(!validSnapshot(d))return
+  if(mode==='waiting'){mode='viewer';modal.close()}
+  if(JSON.stringify(remote)===JSON.stringify(d))return
+  if(remote&&remote.count<d.count)state.burst=performance.now()+700
+  remote=d;connectionUI()
+}
+async function pair(){
+  if(pages)return installGuide()
+  if(mode){
+    show('Устройства связаны','<p>Управление и сохранение прогресса — на телефоне. Компьютер показывает тренировку в реальном времени.</p><button class="secondary" data-act="disconnect">Отключить</button>')
+    return
+  }
+  show('Подключить телефон','<p>Создаём одноразовый код…</p>')
+  mode='waiting'
+  try{
+    const {id,hosts}=await connect(null,snapshot,view,lost)
+    if(!modal.open||mode!=='waiting'){leave();return}
+    const local=['localhost','127.0.0.1'].includes(location.hostname)
+    if(local&&!hosts.length)throw Error('lan')
+    show('Подключить телефон','<p>Откройте QR-код камерой телефона в той же сети. Подтвердите подключение в игре. Код действует 5 минут.</p><div id="qr"></div>'+
+    (hosts.length>1?'<select id="host" aria-label="Адрес компьютера">'+hosts.map(x=>'<option>'+x+'</option>').join('')+'</select>':'')+
+    '<p id="address"></p><p>Телефон хранит прогресс. ПК показывает героя и повторы. Видео остаётся на телефоне.</p>'+
+    (local?'<p>Локальный сертификат тестовый. Сверьте его отпечаток с окном запуска. Если браузер блокирует камеру, нужен доверенный HTTPS.</p>':''))
+    function qr(){
+      const host=$('#host')?.value||hosts[0]||location.origin
+      const code=window.qrcode(0,'M')
+      code.addData(host+'/#join='+id);code.make()
+      $('#qr').innerHTML=code.createImgTag(6,24,'Код подключения')
+      $('#address').textContent=host
+    }
+    qr()
+    if($('#host'))$('#host').onchange=qr
+  }catch{
+    disconnect()
+    show('Подключить телефон','<p>Для связи через Wi-Fi запустите Play.cmd на компьютере и откройте указанный в нём адрес. На удалённом сервере нужен общий HTTPS-адрес с поддержкой /pair.</p>')
+  }
+}
+const join=!pages&&location.hash.match(/^#join=([a-f0-9]{36})$/)?.[1]
+async function joinPhone(){
+  try{
+    await connect(join,snapshot,view,lost)
+    mode='writer';connectionUI();modal.close();notify('Экран ПК подключён')
+  }catch{
+    show('Нет соединения','<p>Откройте на ПК новый QR-код и повторите подключение.</p>')
+  }
+}
+const actions={
+  install:async()=>{
+    const request=installEvent
+    if(!request)return
+    installEvent=null
+    await request.prompt()
+    await request.userChoice
+    if(modal.open)installGuide()
+  },
+  home:()=>{close();scrollTo({top:0,behavior:'smooth'})},close,quests:tasks,inventory,history:historyView,settings,about,train,stop,pair,join:joinPhone,
+  example:()=>{
+    const i=remote?remote.index:index
+    show(exercises[i].name,'<p>'+exercises[i].hint+'</p><canvas id="example" width="400" height="250"></canvas><h3 id="phase"></h3><p>Демонстрация счётчика без камеры и наград.</p>'+(remote?'':'<button data-act="begin" class="primary">'+icon('Camera')+'Начать тренировку</button>'))
+    runExample($('#example'),$('#phase'),i)
+  },
+  begin:()=>{close();train()},
+  disconnect:()=>{disconnect();modal.close()},
+  choose:i=>{index=i;drawProfile()},
+  pause:()=>{state.paused=!state.paused;drawPause();if(modal.open)settings()},
+  sound:()=>{sound=!sound;save();settings()},
+  flip:()=>{facing=facing==='user'?'environment':'user';camera()},
+  name:()=>{
+    show('Имя героя','<form><input aria-label="Имя героя" maxlength="16" required><button class="primary">Сохранить</button></form>')
+    const input=content.querySelector('input')
+    input.value=p.name;input.select()
+    content.querySelector('form').onsubmit=e=>{
+      e.preventDefault();if(!input.value.trim())return
+      p.name=input.value.trim();save();drawProfile();close()
+    }
+  },
+  claim:i=>{
+    const item=openChest(p,i)
+    if(item===undefined){tasks();return}
+    save();drawProfile()
+    show('Сундук открыт','<div class="loot">'+art('chest')+'</div><h3>'+(item<0?'Звезда коллекции ✦':skins[item])+'</h3>'+
+    (item<0?'':'<button class="primary" data-act="wear" data-id="'+item+'">Надеть плащ</button>')+'<button class="secondary" data-act="inventory">В коллекцию</button>')
+  },
+  wear:i=>{if(p.inventory.includes(i)){p.skin=i;save();drawProfile();close();state.burst=performance.now()+700}}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]')
+  if(!b||b.disabled)return
+  const action=b.dataset.act
+  if(remote&&['name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
+  actions[action](Number(b.dataset.id))
+})
+modal.oncancel=e=>{e.preventDefault();close()}
+workout.oncancel=e=>{e.preventDefault();stop()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+window.addEventListener('pagehide',()=>{stop();disconnect()})
+$('#choices').innerHTML=exercises.map((ex,i)=>'<button data-act="choose" class="choice" data-id="'+i+'" style="--c:'+(i===3?'#bd9cff':colors[i])+'" title="'+gain(i)+'">'+icon('Check')+art(i)+ex.name+'<small>'+(i===3?'Сила +3 · Выносл. +2':gain(i))+'</small></button>').join('')
+decorate(document)
+if(pages){
+  $('#pair').setAttribute('aria-label','Установить игру на телефон')
+  connectionUI()
+}
+if('serviceWorker' in navigator&&window.isSecureContext){
+  navigator.serviceWorker.register('./sw.js').then(registration=>{
+    const installing=registration.installing
+    installing?.addEventListener('statechange',()=>{
+      if(installing.state==='redundant'&&!registration.active)
+        setCacheState('Загрузка прервалась. Обновите страницу при стабильном соединении.')
+    })
+    return navigator.serviceWorker.ready
+  }).then(()=>setCacheState('Готово. Игра и камера доступны без интернета.'))
+    .catch(()=>setCacheState('Автономный режим недоступен в этом браузере.'))
+}else setCacheState('Автономный режим недоступен в этом браузере.')
+drawProfile();drawPause();animate($('#scene'),state)
+setInterval(()=>{if(!remote){const week=p.week;drawProfile();if(p.week!==week)save()}},60000)
+window.addEventListener('storage',e=>{
+  if(e.key==='repquest-v1'&&e.newValue){
+    const data=JSON.parse(e.newValue)
+    p=data.profile;sound=data.sound;drawProfile()
+  }
+})
+if(join){
+  history.replaceState(null,'',location.pathname)
+  show('Показать игру на ПК?','<p>Компьютер увидит имя, облик героя, результаты и текущий счёт. Видео останется на телефоне.</p><button class="primary" data-act="join">Подключить</button><button class="secondary" data-act="close">Отмена</button>')
+}

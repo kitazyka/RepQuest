@@ -1,0 +1,21 @@
+const cacheName='repquest-v3'
+const files=['./','index.html','app.js','example.js','engine.js','camera.js','art.js','pair.js','icons.js','style.css',
+  'manifest.webmanifest','logo.svg','icon192.png','icon512.png','fonts/pixel.ttf','fonts/russo.ttf',
+  'vendor/qr.js','vendor/vision_bundle.mjs','vendor/pose.task',
+  ...['vision_wasm_internal','vision_wasm_nosimd_internal'].flatMap(x=>['js','wasm'].map(ext=>'vendor/wasm/'+x+'.'+ext))]
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(cacheName)
+  await cache.addAll(files.map(f=>new Request(f,{cache:'reload'})))
+  await self.skipWaiting()
+})()))
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  for(const key of await caches.keys())if(key.startsWith('repquest-')&&key!==cacheName)await caches.delete(key)
+  await self.clients.claim()
+})()))
+self.addEventListener('fetch',event=>{
+  if(event.request.method!=='GET'||new URL(event.request.url).origin!==location.origin)return
+  event.respondWith((async()=>{
+    const cache=await caches.open(cacheName)
+    return await cache.match(event.request)||fetch(event.request)
+  })())
+})
