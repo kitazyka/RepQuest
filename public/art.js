@@ -235,7 +235,7 @@ export function animate(canvas,state){
   let bg,ground,oldZone,clock=0,prev=0
   function draw(t){
     requestAnimationFrame(draw)
-    if(t-prev<46||!canvas.offsetWidth||document.hidden)return
+    if(t-prev<46||!canvas.offsetWidth||document.hidden||document.querySelector('#workout[open]'))return
     if(!state.paused)clock+=Math.min(90,t-prev)
     prev=t
     const w=Math.round(128*canvas.clientWidth/canvas.clientHeight),h=128

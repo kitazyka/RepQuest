@@ -1,4 +1,4 @@
-const cacheName='repquest-v3'
+const cacheName='repquest-v4'
 const files=['./','index.html','app.js','example.js','engine.js','camera.js','art.js','pair.js','icons.js','style.css',
   'manifest.webmanifest','logo.svg','icon192.png','icon512.png','fonts/pixel.ttf','fonts/russo.ttf',
   'vendor/qr.js','vendor/vision_bundle.mjs','vendor/pose.task',

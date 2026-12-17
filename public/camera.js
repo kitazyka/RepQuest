@@ -4,40 +4,52 @@ let detector
 async function load(){
   const {FilesetResolver,PoseLandmarker}=await import('./vendor/vision_bundle.mjs')
   const wasm=await FilesetResolver.forVisionTasks('./vendor/wasm')
-  const options={baseOptions:{modelAssetPath:'./vendor/pose.task'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.62,minPosePresenceConfidence:.62,minTrackingConfidence:.6}
+  const options={baseOptions:{modelAssetPath:'./vendor/pose.task'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.48,minPosePresenceConfidence:.45,minTrackingConfidence:.45}
   try{return await PoseLandmarker.createFromOptions(wasm,{...options,baseOptions:{...options.baseOptions,delegate:'GPU'}})}
   catch{return PoseLandmarker.createFromOptions(wasm,options)}
 }
 const video=document.querySelector('video'),canvas=document.querySelector('#bones'),c=canvas.getContext('2d')
-function draw(points,ready){
+let overlay=[]
+function draw(points,ready,t){
   const w=video.videoWidth,h=video.videoHeight
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;overlay=[]}
   c.clearRect(0,0,w,h)
-  if(!points)return
+  // Fade a missing joint briefly for visual continuity. Never pass these
+  // interpolated points back to the counter.
+  overlay=Array.from({length:33},(_,j)=>{
+    const point=points?.[j],old=overlay[j]
+    if(!point||point.visibility<.28)return old&&t-old.t<170?old:null
+    if(!old||t-old.t>170)return {...point,t}
+    const a=1-Math.exp(-(t-old.t)/55)
+    return {x:old.x+a*(point.x-old.x),y:old.y+a*(point.y-old.y),t}
+  })
   c.strokeStyle=ready?'#52f0b5':'#ffd05b';c.lineWidth=Math.max(3,w/195)
   c.fillStyle='white'
   for(const [a,b] of edges){
-    const p=points[a],q=points[b]
-    if(Math.min(p.visibility,q.visibility)<.55)continue
+    const p=overlay[a],q=overlay[b]
+    if(!p||!q)continue
+    c.globalAlpha=1-(t-Math.min(p.t,q.t))/170
     c.beginPath();c.moveTo(p.x*w,p.y*h);c.lineTo(q.x*w,q.y*h);c.stroke()
     for(const v of [p,q]){
       c.beginPath();c.arc(v.x*w,v.y*h,c.lineWidth,0,Math.PI*2);c.fill()
     }
   }
+  c.globalAlpha=1
 }
 let generation=0,lock
 export function stopCamera(){
   generation++
+  overlay=[]
   video.srcObject?.getTracks().forEach(t=>t.stop())
   video.srcObject=null
   c.clearRect(0,0,canvas.width,canvas.height)
   lock?.release().catch(()=>{})
   lock=null
 }
-export async function startCamera(index,facing,report){
+export async function startCamera(index,facing,report,soft=true){
   stopCamera()
   const run=generation
-  const counter=new Counter(index)
+  const counter=new Counter(index,soft)
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
     report('Камера недоступна',false,'Откройте игру по доверенному HTTPS или на этом компьютере через localhost. Проверьте поддержку камеры браузером.')
     return
@@ -77,9 +89,9 @@ export async function startCamera(index,facing,report){
       lastFrame=video.currentTime;lastTime=t
       try{
         const points=model.detectForVideo(video,t).landmarks[0]
-        const {hint,rep,phase}=counter.step(points,video.videoWidth,video.videoHeight,t)
-        draw(points,phase!==0)
-        report(hint,rep)
+        const status=counter.step(points,video.videoWidth,video.videoHeight,t)
+        draw(points,status.phase!==0&&status.tracking,t)
+        report(status.hint,status.rep,null,status)
       }catch(e){console.error(e);fail('Ошибка обработки видео. Попробуйте перезапустить игру в другом браузере.');return}
     }
     requestAnimationFrame(loop)

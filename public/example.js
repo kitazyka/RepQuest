@@ -34,9 +34,9 @@ export function illustration(index,u){
   }
   return points
 }
-export function runExample(canvas,label,index){
+export function runExample(canvas,label,index,soft=true){
   const ctx=canvas.getContext('2d')
-  const counter=new Counter(index)
+  const counter=new Counter(index,soft)
   const start=performance.now()
   let count=0
   function frame(t){

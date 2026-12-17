@@ -43,18 +43,37 @@ function setCacheState(message){
 }
 const state={skin:0,zone:0,paused:matchMedia('(prefers-reduced-motion: reduce)').matches,burst:0}
 let p=initial(),sound=true,index=0,count=0,session,hint='',facing='user',mode='',remote=null,noticeTimer,before
+const profileKey='repquest-v1'
+let soft=true,guestId='',explained=false,persistent=false,readError=false
+function loadGuest(saved){
+  if(!saved?.profile||!Array.isArray(saved.profile.totals)||!Array.isArray(saved.profile.history))throw Error('profile')
+  p=saved.profile
+  sound=saved.sound!==false
+  soft=saved.soft!==false
+  guestId=saved.guestId||''
+  explained=!!saved.explained
+  index=exercises[saved.index]?saved.index:0
+  facing=saved.facing==='environment'?'environment':'user'
+  if(typeof saved.paused==='boolean')state.paused=saved.paused
+  rollover(p)
+}
 function notify(s){
   const el=$('#toast')
   el.textContent=s;el.hidden=false;clearTimeout(noticeTimer)
   noticeTimer=setTimeout(()=>el.hidden=true,3200)
 }
 try{
-  const saved=JSON.parse(localStorage.getItem('repquest-v1'))
-  if(saved){p=saved.profile;sound=saved.sound}
-}catch{notify('Не удалось прочитать сохранение')}
+  const saved=JSON.parse(localStorage.getItem(profileKey))
+  if(saved)loadGuest(saved)
+}catch{readError=true;notify('Не удалось прочитать сохранение. Запись отключена.')}
+if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
+save()
 function save(){
-  try{localStorage.setItem('repquest-v1',JSON.stringify({profile:p,sound}))}
-  catch{notify('Браузер не сохраняет прогресс. Проверьте доступ к хранилищу.')}
+  if(readError)return
+  try{
+    localStorage.setItem(profileKey,JSON.stringify({profile:p,guestId,sound,soft,explained,paused:state.paused,index,facing}))
+    persistent=true
+  }catch{persistent=false;notify('Браузер не сохраняет прогресс. Проверьте доступ к хранилищу.')}
 }
 function gain(i){
   return exercises[i].gain.map((v,j)=>v?'+'+v+' к '+['силе','выносливости','ловкости'][j]:'').filter(Boolean).join(' · ')
@@ -83,6 +102,7 @@ function drawProfile(){
   $('#meters').innerHTML=ratio(distance%200,200,' м')
   $('#distance').style.width=distance%200/2+'%'
   $('#name').textContent=data.name
+  $('#guest').hidden=!!remote
   $('#level').textContent='Уровень '+level
   $('#xp').innerHTML=ratio(xp%100,100,' XP')
   $('#experience').style.width=xp%100+'%'
@@ -120,13 +140,37 @@ function inventory(){
     return '<button class="reward" data-act="wear" data-id="'+i+'" '+(has?'':'disabled')+'><span class="swatch" style="background:'+palette[i]+'"></span><span class="grow">'+s+'</span>'+(!has?icon('Lock'):p.skin===i?icon('Check'):'Надеть')+'</button>'
   }).join('')+'<button class="secondary" data-act="quests">К заданиям</button>')
 }
+let shown=50
 function historyView(){
+  shown=50
   show('История тренировок','<p>Всего повторов — '+sum(p.totals)+'. Пройдено '+progress(p).distance+' м.</p>'+
     exercises.map((ex,i)=>'<p class="row">'+ex.name+'<b>'+p.totals[i]+'</b></p>').join('')+
-    '<h3>Последние подходы</h3>'+(p.history.map(r=>'<div class="reward">'+art(r.i)+'<div class="grow">'+exercises[r.i].name+'<small>'+new Date(r.session).toLocaleString('ru-RU')+'</small></div>× '+r.count+'</div>').join('')||'<p>Здесь появятся подходы с засчитанными повторами.</p>'))
+    '<h3>Последние подходы</h3><div id="sessions"></div><button class="secondary" data-act="more">Показать ещё</button>')
+  renderSessions()
+}
+function renderSessions(){
+  $('#sessions').innerHTML=p.history.slice(0,shown).map(r=>'<div class="reward">'+art(r.i)+'<div class="grow">'+exercises[r.i].name+'<small>'+new Date(r.session).toLocaleString('ru-RU')+'</small></div>× '+r.count+'</div>').join('')||'<p>Здесь появятся подходы с засчитанными повторами.</p>'
+  decorate($('#sessions'))
+  $('[data-act="more"]').hidden=p.history.length<=shown
+}
+function guest(){
+  show('Гостевой профиль','<div class="guest-card"><canvas id="portrait"></canvas><div><h3 id="guestName"></h3><small id="guestId"></small></div></div>'+
+    '<p class="row">Уровень <b>'+progress(p).level+'</b></p><p class="row">Всего повторов <b>'+sum(p.totals)+'</b></p>'+
+    (persistent?'<p>Прогресс, история и настройки сохраняются автоматически в этом браузере на устройстве. Вход не требуется.</p>':'<p class="warning">Сохранение недоступно. Проверьте свободное место и доступ к хранилищу браузера.</p>')+
+    '<p class="note">Облачной копии нет. Очистка данных сайта удалит профиль. Номер гостя не восстанавливает его на другом устройстве.</p>'+
+    '<button class="secondary" data-act="name">Изменить имя</button><button class="secondary" data-act="history">История тренировок</button>')
+  pixel($('#portrait'),'avatar',p.skin)
+  $('#guestName').textContent=p.name
+  $('#guestId').textContent='Гость · '+guestId
+}
+function modes(){
+  return '<h3>Подсчёт повторов</h3><div class="modes" role="group" aria-label="Режим подсчёта">'+
+    ['Мягкий','Строгий'].map((name,i)=>'<button data-act="sensitivity" data-id="'+i+'" aria-pressed="'+(soft===(i===0))+'">'+name+'</button>').join('')+
+    '</div><p class="note">В мягком режиме достаточно меньшей амплитуды отжиманий и приседаний. Если появляются лишние повторы, выберите строгий.</p>'
 }
 function settings(){
-  show('Настройки','<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Включить':'Остановить')+' анимацию</button><button class="secondary" data-act="about">Как устроена игра</button><p>Профиль хранится в этом браузере. Видео обрабатывается на устройстве, без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+  show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button>'+modes())+
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Включить':'Остановить')+' анимацию</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.1 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
   show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><h3>Один повтор</h3>'+
@@ -137,9 +181,14 @@ function about(){
 }
 function camera(){
   $('#guide').textContent=exercises[index].hint
-  startCamera(index,facing,(text,rep,message)=>{
+  startCamera(index,facing,(text,rep,message,status)=>{
     hint=text
-    $('#coach').textContent=text
+    if($('#coach').textContent!==text)$('#coach').textContent=text
+    $('#movement').hidden=!status?.phase
+    if(status?.phase){
+      $('#phaseLabel').textContent=!status.tracking?'Ищу позу':status.phase===2?'Возврат':'Амплитуда'
+      $('#range').style.width=Math.round(100*status.depth)+'%'
+    }
     if(message)$('#guide').textContent=message
     if(rep){
       earn(p,index,session);save();drawProfile()
@@ -151,10 +200,16 @@ function camera(){
         speechSynthesis.cancel();speechSynthesis.speak(voice)
       }
     }
-  })
+  },soft)
 }
 function train(){
   if(remote||workout.open)return
+  if(!explained){
+    show('Камера RepQuest','<p>'+exercises[index].hint+'</p><p>Браузер запросит доступ к камере для <b id="origin"></b>. Это адрес игры. Видео остаётся на устройстве. Микрофон не нужен.</p>'+
+      (index<2?modes():'')+'<button class="primary" data-act="allow">'+icon('Camera')+'Включить камеру</button>')
+    $('#origin').textContent=location.hostname
+    return
+  }
   count=0;session=Date.now();before=progress(p)
   $('#count').textContent=0
   $('#exercise').textContent=exercises[index].name
@@ -244,6 +299,13 @@ async function joinPhone(){
   }
 }
 const actions={
+  guest,
+  more:()=>{shown+=50;renderSessions()},
+  allow:()=>{explained=true;save();close();train()},
+  sensitivity:i=>{
+    soft=i===0;save()
+    document.querySelectorAll('.modes button').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.id)===i)))
+  },
   install:async()=>{
     const request=installEvent
     if(!request)return
@@ -256,14 +318,14 @@ const actions={
   example:()=>{
     const i=remote?remote.index:index
     show(exercises[i].name,'<p>'+exercises[i].hint+'</p><canvas id="example" width="400" height="250"></canvas><h3 id="phase"></h3><p>Демонстрация счётчика без камеры и наград.</p>'+(remote?'':'<button data-act="begin" class="primary">'+icon('Camera')+'Начать тренировку</button>'))
-    runExample($('#example'),$('#phase'),i)
+    runExample($('#example'),$('#phase'),i,soft)
   },
   begin:()=>{close();train()},
   disconnect:()=>{disconnect();modal.close()},
-  choose:i=>{index=i;drawProfile()},
-  pause:()=>{state.paused=!state.paused;drawPause();if(modal.open)settings()},
+  choose:i=>{index=i;save();drawProfile()},
+  pause:()=>{state.paused=!state.paused;save();drawPause();if(modal.open)settings()},
   sound:()=>{sound=!sound;save();settings()},
-  flip:()=>{facing=facing==='user'?'environment':'user';camera()},
+  flip:()=>{facing=facing==='user'?'environment':'user';save();camera()},
   name:()=>{
     show('Имя героя','<form><input aria-label="Имя героя" maxlength="16" required><button class="primary">Сохранить</button></form>')
     const input=content.querySelector('input')
@@ -313,9 +375,8 @@ if('serviceWorker' in navigator&&window.isSecureContext){
 drawProfile();drawPause();animate($('#scene'),state)
 setInterval(()=>{if(!remote){const week=p.week;drawProfile();if(p.week!==week)save()}},60000)
 window.addEventListener('storage',e=>{
-  if(e.key==='repquest-v1'&&e.newValue){
-    const data=JSON.parse(e.newValue)
-    p=data.profile;sound=data.sound;drawProfile()
+  if(e.key===profileKey&&e.newValue&&!workout.open){
+    loadGuest(JSON.parse(e.newValue));drawProfile();drawPause()
   }
 })
 if(join){

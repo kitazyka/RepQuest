@@ -114,6 +114,18 @@ video,#bones{position:absolute;inset:0;width:100%;height:100%;object-fit:contain
 .mirror video,.mirror #bones{transform:scaleX(-1)}
 #count{position:absolute;top:14px;left:14px;font:30px Pixel;text-shadow:0 3px 3px black;padding:10px;background:#1114299e;border-radius:10px}
 #coach{font:20px var(--head);color:#bba0ff}
+#movement{display:flex;align-items:center;gap:12px;margin:9px 0;color:#d4d1e7;font-size:13px}
+#movement .track{flex:1;margin:0;height:7px}
+#movement #range{transition:width .09s linear;background:#62e1b5}
+.modes{display:flex;background:#111120;padding:4px;gap:4px;border-radius:12px;margin-top:12px}
+.modes button{flex:1;padding:10px 0;color:#bab7cd;font-size:14px;border-radius:9px}
+.modes button[aria-pressed=true]{color:white;background:#6740bd;font-weight:600}
+#content .note{font-size:13px;color:#b9b6cf}
+#content .guest-card{display:flex;align-items:center;gap:14px;margin:20px 0}
+.guest-card canvas{width:63px;background:#423164;border-radius:10px}
+.guest-card h3{margin:0 0 6px;overflow-wrap:anywhere}
+.guest-card small{color:#bdb2df}
+#content .warning{color:#ffd47d}
 #live{margin-bottom:18px;background:#30234c}
 #live b{font:22px var(--head)}
 #live p{margin-top:5px;color:#d9ceff}
@@ -185,4 +197,5 @@ video,#bones{position:absolute;inset:0;width:100%;height:100%;object-fit:contain
   #workout[open]{display:grid;grid-template-columns:60% 1fr;gap:8px 14px;align-items:center;max-height:98dvh;width:98%;padding:12px}
   .preview{grid-area:1/1/5/2;width:100%;height:88dvh;margin:0}
   #guide{font-size:13px;margin:0}#workout h2,#coach{font-size:16px}
+  #movement{flex-direction:column;gap:5px}#movement .track{flex:none;width:100%}
 }

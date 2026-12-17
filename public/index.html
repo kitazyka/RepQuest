@@ -36,7 +36,7 @@
 <div class="track"><div id="distance"></div></div></div><i data-icon="Castle"></i></div>
 </section>
 <section class="panel hero">
-<div class="row"><h2>Герой</h2><button data-act="about" aria-label="О характеристиках"><i data-icon="CircleHelp"></i></button></div>
+<div class="row"><h2>Герой</h2><div class="buttons"><button data-act="guest" id="guest"><i data-icon="Smartphone"></i>Гость</button><button data-act="about" aria-label="О характеристиках"><i data-icon="CircleHelp"></i></button></div></div>
 <div class="profile"><canvas id="avatar"></canvas><div class="grow">
 <div class="name"><h3 id="name"></h3><button data-act="name" aria-label="Изменить имя"><i data-icon="Pencil"></i></button></div>
 <div class="row level"><strong id="level"></strong><span id="xp"></span></div>
@@ -59,7 +59,10 @@
 <dialog id="workout">
 <div class="row"><h2 id="exercise"></h2><button data-act="stop" class="square" aria-label="Закончить"><i data-icon="X"></i></button></div>
 <div class="preview"><video muted playsinline></video><canvas id="bones"></canvas><div id="count">0</div><button data-act="flip" aria-label="Сменить камеру" class="square"><i data-icon="SwitchCamera"></i></button></div>
+<div class="feedback">
 <div id="coach" role="status"></div>
+<div id="movement" hidden><span id="phaseLabel"></span><div class="track"><div id="range"></div></div></div>
+</div>
 <p id="guide"></p>
 <button class="secondary" data-act="stop">Завершить подход</button>
 </dialog>
