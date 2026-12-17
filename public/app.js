@@ -1,3 +1,4 @@
+import {backups} from './backup.js'
 import {village} from './village.js'
 import {mineRep} from './estate.js'
 import {prepare,curse,unlocked} from './campaign.js'
@@ -91,6 +92,7 @@ function save(){
   try{
     localStorage.setItem(profileKey,JSON.stringify({profile:p,guestId,sound,soft,easy,explained,paused:state.paused,index,facing}))
     persistent=true
+    party.changed()
   }catch{persistent=false;notify('Браузер не сохраняет прогресс. Проверьте доступ к хранилищу.')}
 }
 function gain(i){
@@ -199,8 +201,8 @@ function modes(){
     '</div><p class="note">Мягкий режим допускает меньшую амплитуду. Положение ног проверяется всегда. Вариант отжиманий выбирайте на главном экране.</p>'
 }
 function settings(){
-  show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.5 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+  show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button><button class="secondary" data-act="backups">Резервная копия</button>'+modes())+
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.6 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
   show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><h3>Один повтор</h3>'+
@@ -341,7 +343,7 @@ async function joinPhone(){
   }
 }
 const actions={
-  guest,
+  ...backups(show,profileKey,save),guest,
   more:()=>{shown+=50;renderSessions()},
   allow:()=>{explained=true;save();close();train()},
   sensitivity:i=>{

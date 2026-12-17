@@ -1,3 +1,6 @@
+import {accessPanel} from './access.js'
+import {mailbox} from './post.js'
+import {unread} from './mail.js'
 import {visit} from './village.js'
 import {runes} from './estate.js'
 import {secret,bridge,channel} from './relay.js'
@@ -31,11 +34,34 @@ async function proof(id,nonce,side){
 }
 function remember(card,key,verified=false){
   const rows=list(),old=rows.find(r=>r.card.id===card.id)
-  return persist([{...old,card,time:Date.now(),auto:old?.auto&&(!key||key===old.key||verified),key:key||old?.key},...rows.filter(r=>r.card.id!==card.id)])
+  if(old?.blocked)return false
+  const trusted=!key||key===old?.key||verified
+  if(old?.mail&&(!trusted||(!key&&!verified)))return false
+  const pair=trusted?(old?.pair||old?.key||key):key
+  return persist([{card,time:Date.now(),auto:old?.auto&&trusted,key:key||old?.key,pair,mail:trusted?old?.mail:undefined},...rows.filter(r=>r.card.id!==card.id)])
 }
 export function social(getProfile,myCard,show,save){
   let syncKey,verified=false,expected='',notes=[],link,host,me,other,phase='',mine,theirs,finished,offline,selected,nextMode
   let showing=[]
+  const returnToCard=()=>saved(list().findIndex(r=>r.card.id===selected))
+  const cloud=accessPanel(show,btn,()=>sync())
+  const blocked=id=>list().some(r=>r.card.id===id&&r.blocked)
+  const post=mailbox({list,persist,myCard,btn,show,selected:()=>selected,back:returnToCard,refresh(id){
+    if($('#enterRoom')){
+      const i=showing.indexOf(id),row=list().find(r=>r.card.id===id)
+      if(i>=0&&row)drawFriend(document.querySelectorAll('.friendRow')[i],row)
+    }else{
+      const scroll=$('#modal').scrollTop
+      returnToCard()
+      $('#modal').scrollTop=scroll
+    }
+  }})
+  function drawFriend(el,row){
+    const card=row.card
+    el.querySelector('b').textContent=card.name+(row.blocked?' · Заблокирован':unread(row.mail)?' · Новое письмо':'')
+    el.querySelector('small').textContent='Ур. '+card.level+' · Волна '+card.wave+' · Башня '+(card.floor||0)+'/12 · '+new Date(row.time).toLocaleString('ru',{dateStyle:'short',timeStyle:'short'})
+    pixel(el.querySelector('canvas'),'avatar',card.skin,equipment(card))
+  }
   function leave(){
     link?.stop();link=null;phase=''
   }
@@ -47,17 +73,13 @@ export function social(getProfile,myCard,show,save){
       '<div class="together"><canvas id="ally"></canvas><div><strong>Вдвоём в бой</strong><small>Победите босса или сразитесь друг с другом.</small></div></div>'+
       btn('createRoom','Создать комнату',true)+btn('directRoom','Запасной способ · PeerJS')+
       '<form id="enterRoom"><input placeholder="Код комнаты" aria-label="Код комнаты" maxlength="64" required autocomplete="off" spellcheck="false"><button class="secondary">Войти</button></form><small id="roomError" role="status"></small>'+
-      '<h3>Мои друзья · '+rows.length+'</h3>'+
-      (rows.length?rows.map((r,i)=>'<button class="friendRow" data-act="friend" data-id="'+i+'"><canvas></canvas><span class="grow"><b></b><small>Ур. '+r.card.level+' · Волна '+r.card.wave+' · Башня '+(r.card.floor||0)+'/12<br>'+new Date(r.time).toLocaleString('ru',{dateStyle:'short',timeStyle:'short'})+'</small></span>›</button>').join(''):
-        '<p class="note">После подтверждения встречи герой друга сохранится здесь. Чтобы обновлять карточки при запуске, оба включите автообмен в карточке друга.</p>')+
+      cloud.link()+'<h3>Мои друзья · '+rows.length+'</h3>'+
+      (rows.length?rows.map((r,i)=>'<button class="friendRow" data-act="friend" data-id="'+i+'"><canvas></canvas><span class="grow"><b></b><small></small></span>›</button>').join(''):
+        '<p class="note">После первой встречи здесь появится карточка друга. Откройте её, чтобы настроить обмен.</p>')+
       btn('cardCode','Обмен карточками без подключения')+privacy)
     const p=getProfile()
     dressed($('#ally'),p.skin,equipment(p))
-    document.querySelectorAll('.friendRow').forEach((el,i)=>{
-      const card=rows[i].card
-      el.querySelector('b').textContent=card.name
-      pixel(el.querySelector('canvas'),'avatar',card.skin,equipment(card))
-    })
+    document.querySelectorAll('.friendRow').forEach((el,i)=>drawFriend(el,rows[i]))
     $('#enterRoom input').autocapitalize='characters'
     $('#enterRoom').onsubmit=e=>{
       e.preventDefault()
@@ -79,9 +101,14 @@ export function social(getProfile,myCard,show,save){
     const row=list()[i]
     if(!row)return friends()
     selected=row.card.id;other=row.card;me=myCard();offline=true
+    if(row.blocked){
+      show('Игрок заблокирован','<p>Гость '+other.id+' не может присоединиться к вам с этим номером. Обмен карточками и письмами остановлен.</p>'+
+        (row.mail?'<p id="mailState">Удаление отправки ожидает подключения.</p>'+btn('retryErase','Повторить удаление'):'')+btn('unblockFriend','Разблокировать')+back)
+      return
+    }
     profile('Карточка друга',other,'<p class="note">Сохранено '+new Date(row.time).toLocaleString('ru')+'. Тренировка с копией героя проходит без наград. Для игры вдвоём создайте комнату.</p>'+
-      (other.house?btn('visit','В гости к герою'):'')+
-      (row.key?(row.auto?btn('syncNow','Обновить сейчас')+'<small id="syncState" role="status"></small>':'')+btn('syncFriend',row.auto?'Отключить автообмен':'Включить автообмен')+'<p class="note">При включении у обоих игра при запуске и открытии «Друзей» ищет второй телефон через ppng.io до 75 секунд и обменивается карточками. Оба должны быть в игре. Прежняя карточка доступна без сети.</p>':'')+choices()+btn('createRoom','Создать комнату')+btn('forget','Убрать из друзей')+back)
+      (other.house?btn('visit','В гости к герою'):'')+post.controls(row)+
+      (row.key?(row.auto?btn('syncNow','Обновить сейчас')+'<small id="syncState" role="status"></small>':'')+btn('syncFriend',row.auto?'Отключить автообмен':'Включить автообмен')+'<p class="note">При включении у обоих игра при запуске и открытии «Друзей» ищет второй телефон через ppng.io до 75 секунд и обменивается карточками. Оба должны быть в игре. Прежняя карточка доступна без сети.</p>':'')+choices()+btn('createRoom','Создать комнату')+btn('forget','Убрать из друзей')+btn('blockFriend','Заблокировать')+back)
     if(row.auto)reportSync(row.card.id,jobs.has(row.key)?'Ищем друга…':status.get(row.card.id)||'')
   }
   function copy(){
@@ -103,6 +130,7 @@ export function social(getProfile,myCard,show,save){
   function preview(){
     other=decodeCard($('#incoming').value.trim())
     if(!other||other.id===myCard().id){$('#roomError').textContent='Нужна корректная карточка другого героя.';return}
+    if(blocked(other.id))return friends('Этот номер гостя заблокирован.')
     profile('Герой друга',other,btn('storeCard','Сохранить карточку',true)+back)
   }
   function end(reason){
@@ -110,7 +138,7 @@ export function social(getProfile,myCard,show,save){
     if(phase==='battle'||phase==='result'){
       if($('#sessionNote'))$('#sessionNote').textContent='Соединение закрыто. Для нового боя создайте комнату.'
       if($('#again'))$('#again').hidden=true
-    }else friends(reason==='peer-unavailable'?'Комната не найдена. Проверьте код и версию 1.5 на обоих устройствах.':reason==='relay'?'Канал HTTPS недоступен или время ожидания вышло. Создайте запасную комнату PeerJS.':'Связь прервалась или комната недоступна. Проверьте код и интернет. Создайте обычную комнату или обменяйтесь карточками.')
+    }else friends(reason==='peer-unavailable'?'Комната не найдена. Проверьте код и версию 1.6 на обоих устройствах.':reason==='relay'?'Канал HTTPS недоступен или время ожидания вышло. Создайте запасную комнату PeerJS.':'Связь прервалась или комната недоступна. Проверьте код и интернет. Создайте обычную комнату или обменяйтесь карточками.')
   }
   function connect(key,isHost){
     leave();verified=false;expected='';syncKey=null;notes=[];offline=false;me=myCard();host=isHost;other=null;phase='connect';nextMode=null
@@ -147,8 +175,9 @@ export function social(getProfile,myCard,show,save){
       return lobby()
     }
     if((host&&phase==='invite'&&m.type==='join')||(!host&&phase==='waiting'&&m.type==='welcome')){
-      if(m.version!==15)return friends('Обновите игру до версии 1.5 на обоих устройствах и создайте новую комнату.')
+      if(m.version!==15)return friends('Обновите игру до версии 1.6 на обоих устройствах и создайте новую комнату.')
       other=readCard(m.card)
+      if(other&&blocked(other.id))return friends('Этот номер гостя заблокирован.')
       if(!other||other.id===me.id)return friends('Для боя нужны два разных героя.')
       if(host){
         phase='confirm'
@@ -189,12 +218,13 @@ export function social(getProfile,myCard,show,save){
   function lobby(){
     phase='lobby';mine=null;theirs=null;finished=false
     const saved=remember(other,syncKey,verified)
+    post.badge()
     const boss=teamFight([me,other],'raid').mobs[0]
     profile('В комнате',other,'<div class="bossNote">'+boss.name+' · '+boss.hp+' HP</div>'+
       '<p class="note">'+(getProfile().raidDay===date()?'Сегодня награда уже получена.':'Первая победа над боссом за день даёт 25 монет каждому.')+' Дуэль без ставок. Зелья сохраняются.</p>'+
       choices()+'<p id="ready" role="status">Выберите одинаковый режим для старта.</p>'+
       '<div id="chatLog" aria-live="polite"></div><form class="copyBox" id="chat"><input aria-label="Сообщение" maxlength="140" placeholder="Написать другу…" required><button class="secondary">Отправить</button></form>'+
-      (saved?'':'<p>Карточку не удалось сохранить.</p>')+btn('friends','Выйти из комнаты'))
+      (saved?'':'<p>Карточку не удалось сохранить. Если ключ друга изменился, сначала отключите старую почту.</p>')+btn('friends','Выйти из комнаты'))
     $('#chatLog').textContent=notes.join('\n')
     $('#chat').onsubmit=e=>{
       e.preventDefault()
@@ -257,6 +287,7 @@ export function social(getProfile,myCard,show,save){
     if($('#syncState')&&other?.id===id)$('#syncState').textContent=text
   }
   function sync(id){
+    if(!id)post.sync()
     if(document.hidden||!navigator.onLine||!crypto.subtle){
       if(id)reportSync(id,'Нет связи. Откройте игру по HTTPS и проверьте интернет.')
       return
@@ -272,7 +303,7 @@ export function social(getProfile,myCard,show,save){
         const [,data]=await Promise.all([pipe.post(mine.id,mine,signal),pipe.get(target,signal)])
         const card=readCard(data)
         if(card?.id!==target||!list().some(r=>r.key===row.key&&r.auto))return
-        if(!remember(card))return reportSync(target,'Нет места для сохранения карточки.')
+        if(!remember(card,null,true))return reportSync(target,'Нет места для сохранения карточки.')
         reportSync(target,'Обновлено · '+new Date().toLocaleTimeString('ru'))
         if($('#enterRoom')&&$('#modal').open&&!$('#enterRoom input').value&&document.activeElement!==$('#enterRoom input'))friends()
         else if($('#modal').open&&$('[data-act=syncFriend]')&&other?.id===target)saved(0)
@@ -283,6 +314,21 @@ export function social(getProfile,myCard,show,save){
         if(jobs.get(row.key)===controller)jobs.delete(row.key)
       })
     }
+  }
+  function setBlock(value){
+    const rows=list(),row=rows.find(r=>r.card.id===selected)
+    if(!row)return friends()
+    row.blocked=value
+    row.auto=false
+    if(value&&row.mail)row.mail={owner:row.mail.owner,erasing:true}
+    if(!persist(rows))return friends('Не удалось сохранить изменение.')
+    jobs.get(row.key)?.abort()
+    post.badge()
+    if(row.mail)post.sync()
+    returnToCard()
+  }
+  function blockFriend(){
+    show('Заблокировать игрока?','<p>Этот номер гостя не сможет подключиться к вам. Удалим переписку на этом устройстве и вашу отправку с сервера. Уже полученные другом копии сохранятся. После разблокировки почту можно включить заново.</p>'+btn('confirmBlock','Заблокировать',true)+btn('backToFriend','Отмена'))
   }
   function syncFriend(){
     const rows=list(),r=rows.find(r=>r.card.id===other.id)
@@ -296,11 +342,10 @@ export function social(getProfile,myCard,show,save){
   window.addEventListener('online',()=>sync())
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
   window.addEventListener('pagehide',()=>{for(const job of jobs.values())job.abort()})
-  const returnToCard=()=>saved(list().findIndex(r=>r.card.id===selected))
-  return {leave,sync,actions:{syncFriend,syncNow:()=>sync(other.id),visit:()=>visit(other,show),backToFriend:returnToCard,
+  return {leave,sync,changed:post.changed,actions:{...cloud.actions,...post.actions,blockFriend,confirmBlock:()=>setBlock(true),unblockFriend:()=>setBlock(false),retryErase:post.sync,syncFriend,syncNow:()=>sync(other.id),visit:()=>visit(other,show),backToFriend:returnToCard,
     shareRoom:()=>navigator.share({text:$('#share').value}).catch(()=>{}),friends:()=>{friends();sync()},friend:i=>saved(list().findIndex(r=>r.card.id===showing[i])),cardCode:cards,previewCard:preview,copyCode:copy,
-    forget:()=>{jobs.get(list().find(r=>r.card.id===other.id)?.key)?.abort();persist(list().filter(r=>r.card.id!==other.id));friends()},
-    storeCard:()=>remember(other)?saved(0):friends('Не удалось сохранить карточку.'),
+    forget:()=>{if(list().find(r=>r.card.id===other.id)?.mail)return post.stopPost();jobs.get(list().find(r=>r.card.id===other.id)?.key)?.abort();persist(list().filter(r=>r.card.id!==other.id));post.badge();friends()},
+    storeCard:()=>remember(other)?saved(0):friends('Не удалось сохранить карточку. Карточку с почтой можно обновить только по защищённому соединению.'),
     createRoom:()=>connect(secret(),true),directRoom:()=>connect(roomKey(),true),
     acceptFriend,
     raid:()=>choose('raid'),duel:()=>choose('duel'),trainingAgain:returnToCard,

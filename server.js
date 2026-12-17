@@ -1,10 +1,14 @@
 import http from 'node:http'
 import https from 'node:https'
-import {readFileSync,createReadStream,statSync,existsSync} from 'node:fs'
+import {mkdirSync,readFileSync,createReadStream,statSync,existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {networkInterfaces} from 'node:os'
 import {randomBytes} from 'node:crypto'
 
+import {handle as mail} from './mail/worker/index.js'
+import {localDB} from './mail/local.js'
+
+let mailbox
 const root=fileURLToPath(new URL('./public/',import.meta.url))
 const types={html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',wasm:'application/wasm',ttf:'font/ttf',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'}
 const addresses=()=>Object.values(networkInterfaces()).flat().filter(i=>i.family==='IPv4'&&!i.internal&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address)).map(i=>i.address)
@@ -24,6 +28,17 @@ export async function serve(req,res){
   const respond=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))}
   try{
     const path=new URL(req.url,'http://localhost').pathname
+    if(path==='/v1/mail'){
+      const origin=(req.socket.encrypted?'https://':'http://')+req.headers.host
+      if(req.method!=='POST'||req.headers.origin!==origin)return respond({},403)
+      if(!mailbox){
+        mkdirSync(new URL('./.local/',import.meta.url),{recursive:true})
+        mailbox=localDB(fileURLToPath(new URL('./.local/mail.sqlite',import.meta.url)))
+      }
+      const request=new Request(origin+path,{method:req.method,headers:req.headers,body:req,duplex:'half'})
+      const response=await mail(request,mailbox,origin)
+      return respond(await response.json(),response.status)
+    }
     if(path==='/pair'){
       if(req.method!=='POST'||req.headers['content-type']!=='application/json')return respond({},403)
       if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return respond({},403)

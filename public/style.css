@@ -382,3 +382,16 @@ video,#bones{position:absolute;inset:0;width:100%;height:100%;object-fit:contain
   .zones{gap:4px}
 }
 @media(max-width:355px){#paths button{font-size:10px}.zones button,.departments button{font-size:11px}}
+#mailDot{position:absolute;background:#fbc75f;border:2px solid #211830;border-radius:50%;width:12px;height:12px;right:-5px;top:17%}
+#mailState,#mailWarning,#letters small{display:block;color:#cfc4ef;line-height:1.45;margin-top:6px}
+#mailWarning:empty{display:none}
+#mailWarning{color:#ffb4a1}
+#letters{margin-top:16px;min-height:130px;max-height:37dvh;overflow:auto;background:#111121;color:#d9d4eb;border-radius:14px;padding:13px;line-height:1.4;overflow-wrap:anywhere}
+#letters div{width:fit-content;max-width:92%;margin-bottom:10px;padding:10px 13px;color:white;border-radius:14px 14px 14px 3px;background:#302d49}
+#letters .outgoing{margin-left:auto;background:#553699;border-radius:14px 14px 3px 14px}
+#letters small{font-size:12px;color:#e3daf8}
+#compose button{min-height:46px;font-size:15px}
+#compose input{font-size:16px}
+#issue progress{accent-color:#b693ff;width:100%;height:13px}
+#restoreKey,#inviteCode input{font-size:15px;letter-spacing:.02em;color:#ffdb88;font-family:monospace}
+#restoreForm input,#grant input{font-size:16px;min-width:0}
