@@ -1,6 +1,6 @@
 import {charge,sky} from './starlight.js'
 export const exercises=[
-  {name:'Отжимания',gain:[2,0,0],hint:'Телефон сбоку у пола. В кадре должны быть руки, таз, колени и стопы. Держите ноги прямыми весь повтор.',start:'Примите упор на руках',move:'Согните руки и опустите корпус',back:'Вернитесь в упор'},
+  {name:'Отжимания',gain:[2,0,0],hint:'Телефон строго сбоку, чуть выше пола. Покажите кисти и стопы. Замрите в прямой планке на полсекунды.',start:'Примите упор на руках',move:'Согните руки и опустите корпус',back:'Вернитесь в упор'},
   {name:'Приседания',gain:[0,2,0],hint:'Поставьте телефон на уровне таза, лучше сбоку или под углом. Оставьте в кадре плечи, колени и стопы.',start:'Встаньте прямо',move:'Присядьте',back:'Вернитесь в стойку'},
   {name:'Пресс',gain:[0,0,2],hint:'Подъёмы корпуса. Поставьте телефон сбоку у пола. Лягте на спину и согните колени. Оставьте плечи, таз и стопы в кадре.',start:'Лягте на спину, согните ноги',move:'Поднимите корпус',back:'Опустите корпус'},
   {name:'Подтягивания',gain:[3,2,0],hint:'Камера спереди или со спины. Оставьте в кадре перекладину, руки, плечи и таз. Начните с виса.',start:'Повисните на прямых руках',move:'Подтянитесь',back:'Вернитесь в вис'},
@@ -114,24 +114,59 @@ function visible(raw,j){
   return v&&v.x>=0&&v.x<=1&&v.y>=0&&v.y<=1?v.visibility??1:0
 }
 
-// One clearly visible leg is sufficient in a side view. Don't let a
-// confidently bent second leg pass for a full push-up.
-function legCheck(raw,w,h,easy){
+// A trouser fold can move the detected knee without moving either end of
+// the leg. Compare that offset to a stable side-on plank, in leg lengths.
+function legCheck(raw,w,h,counter,t){
+  const {easy,soft,phase,plank}=counter
+  const adaptive=soft&&!easy
   const legs=[]
+  let bridge=false
+  const point=j=>({x:raw[j].x*w,y:raw[j].y*h})
   for(const s of [0,1]){
-    const ids=[23+s,25+s,27+s]
-    const q=Math.min(...ids.map(j=>visible(raw,j)))
-    if(q<.34)continue
-    const [hip,knee,ankle]=ids.map(j=>({x:raw[j].x*w,y:raw[j].y*h}))
+    const ends=Math.min(visible(raw,23+s),visible(raw,27+s))
+    if(ends<(adaptive ? .28:.34))continue
+    const hip=point(23+s),ankle=point(27+s),length=dist(hip,ankle)
+    const q=Math.min(ends,visible(raw,25+s))
+    const ref=phase?plank[s]:null
+    const fixed=ref&&dist(ankle,ref.ankle)<ref.length*.15&&
+      length>ref.length*.86&&length<ref.length*1.14
+    const shoulder=visible(raw,11+s)>.27?point(11+s):null
+    const aligned=shoulder&&angle(shoulder,hip,ankle)>149&&
+      length>dist(shoulder,hip)*.96&&Math.abs(ankle.x-hip.x)>length*.71
+    if(q<(adaptive ? .22:.34)){
+      // A brief gap may preserve the descent, never the finish or setup.
+      if(adaptive&&fixed&&aligned&&t-ref.seen<420)bridge=true
+      continue
+    }
+    const knee=point(25+s)
     const a=angle(hip,knee,ankle)
-    if(Number.isFinite(a)&&Math.min(dist(hip,knee),dist(knee,ankle))>Math.min(w,h)*.055)
-      legs.push({q,a})
+    if(!Number.isFinite(a)||Math.min(dist(hip,knee),dist(knee,ankle))<Math.min(w,h)*.055)continue
+    const raised=knee.y-ankle.y>.15*length
+    const offset=((knee.y-hip.y)*(ankle.x-hip.x)-(knee.x-hip.x)*(ankle.y-hip.y))/(length*length)
+    const stance=ref?fixed&&Math.abs(offset-ref.offset)<.10:knee.y<ankle.y-.035*length
+    const supported=adaptive&&aligned&&stance&&!raised&&a>=138
+    legs.push({s,q,a,ankle,length,offset,raised,supported,fixed})
   }
-  if(!legs.length)return 'missing'
   legs.sort((a,b)=>b.q-a.q)
-  const reliable=legs.filter(l=>l.q>=legs[0].q-.22)
-  if(easy)return legs[0].a<=145?'':'straight'
-  return reliable.some(l=>l.a<154)?'bent':''
+  const best=legs[0]
+  if(!best)return bridge?{bridge}:{problem:'missing'}
+  if(easy)return best.a<=145?{}:{problem:'straight',clear:true}
+  const reliable=legs.filter(l=>l.q>=best.q-.22)
+  const bent=reliable.filter(l=>l.a<154&&!l.supported)
+  if(bent.length){
+    const clear=!soft||bent.some(l=>l.a<135&&l.raised&&!l.fixed&&l.q>=.34)
+    return {problem:'bent',clear}
+  }
+  if(adaptive)for(const leg of reliable){
+    const {s,ankle,length,offset}=leg
+    if(!phase){
+      const last=plank[s]
+      const stable=last&&t-last.seen<250&&dist(last.ankle,ankle)<.09*length
+      plank[s]={ankle,length,offset:stable ? .7*last.offset+.3*offset:offset,seen:t}
+    }
+    else if(plank[s])plank[s].seen=t
+  }
+  return {}
 }
 
 // Use the bar as a fixed reference. Never use face points or assume
@@ -197,7 +232,7 @@ function warmup(raw,p,w,h,i){
   return {base,peak,travel,anchor,L,flex:0,body:top.y,joint:anchor.y,quality}
 }
 
-export function readPose(raw,w,h,i,side,ref){
+export function readPose(raw,w,h,i,side,ref,soft=false){
   if(!raw?.length)return null
   const p=raw.map(v=>({...v,x:v.x*w,y:v.y*h}))
   if(i>=4)return side===1?null:warmup(raw,p,w,h,i)
@@ -213,7 +248,8 @@ export function readPose(raw,w,h,i,side,ref){
   if(hidden&&(!ref||ref.s!==s))return null
   const elbowLost=i===0&&visible(raw,13+s)<min
   if(elbowLost&&(!ref||hidden))return null
-  if(ids[i].some(j=>!(hidden&&j===support)&&!(elbowLost&&j===13)&&visible(raw,j+s)<min))return null
+  const hipMin=i===0&&soft ? .28:min
+  if(ids[i].some(j=>!(hidden&&j===support)&&!(elbowLost&&j===13)&&visible(raw,j+s)<(j===23?hipMin:min)))return null
   if(hidden)p[support+s]=ref.anchor
   const [a,e,r,b,k,f]=[11,13,15,23,25,27].map(j=>p[j+s])
   const L=dist(a,b)
@@ -297,7 +333,7 @@ export class Counter{
   constructor(i,soft=true,easy=false){this.i=i;this.soft=soft;this.easy=easy;this.reset()}
   reset(){
     this.refs=[];this.smooth=[];this.baselines=[];this.phase=0;this.last=null
-    this.badLeg=null;this.pending=null;this.start=0;this.depth=0;this.peakAt=0
+    this.plank=[];this.badLeg=null;this.pending=null;this.start=0;this.depth=0;this.peakAt=0
   }
   // Confirm transitions on multiple observations, irrespective of frame rate.
   confirm(t,ms){
@@ -310,19 +346,25 @@ export class Counter{
     const i=this.i,ex=exercises[i]
     if((this.last!==null&&t-this.last>650)||(this.phase===2&&t-this.peakAt>12000))this.reset()
     const result=(hint,rep=false,tracking=true)=>({hint,rep,phase:this.phase,tracking,depth:this.depth})
+    let bridge=false
     if(i===0&&raw?.length){
-      const problem=legCheck(raw,w,h,this.easy)
-      if(problem){
-        if(problem!=='missing'){
-          if(this.phase&&this.badLeg===null)this.badLeg=t
-          else if(!this.phase||t-this.badLeg>=45)this.reset()
-        }
+      const leg=legCheck(raw,w,h,this,t)
+      bridge=!!leg.bridge
+      if(leg.problem){
         this.pending=null
-        return result({missing:'Покажите колени и стопы сбоку',straight:'Согните ноги в коленях',bent:'Выпрямите ноги для обычных отжиманий'}[problem],false,false)
+        if(leg.problem==='missing')return result('Покажите таз, колени и стопы сбоку',false,false)
+        this.badLeg??=t
+        // Two frames suffice for a lifted foot. A knee-only jump is much
+        // more ambiguous, so wait for persistent evidence before resetting.
+        const confirmed=t-this.badLeg>=(leg.clear?45:240)
+        if(confirmed||!this.phase)this.reset()
+        if(!confirmed&&this.phase)return result('Уточняю положение ног',false,false)
+        return result(leg.problem==='straight'?'Согните ноги в коленях':
+          leg.clear?'Выпрямите ноги для обычных отжиманий':'Неясно положение коленей. Покажите ноги строго сбоку',false,false)
       }
+      if(!bridge)this.badLeg=null
     }
-    if(i===0&&raw?.length)this.badLeg=null
-    const frames=[0,1].map(s=>readPose(raw,w,h,i,s,this.refs[s]))
+    const frames=[0,1].map(s=>readPose(raw,w,h,i,s,this.refs[s],this.soft))
     if(!this.phase){
       for(const [s,m] of frames.entries()){
         if(!m?.base){this.baselines[s]=null;continue}
@@ -333,8 +375,8 @@ export class Counter{
         if(b.n>=3&&t-b.since>=280)this.refs[s]={...b.ref,supportSeen:t}
       }
       if(!this.refs.some(Boolean)){
-        if(!frames.some(Boolean))return result(lostHints[i],false,false)
-        return result(frames.some(m=>m?.base)?'Задержитесь на мгновение':ex.start)
+        if(!frames.some(Boolean))return result(i===0?'Покажите плечо, локоть и кисть с одной стороны':lostHints[i],false,false)
+        return result(frames.some(m=>m?.base)?(i===0?'Замрите, запоминаю упор':'Задержитесь на мгновение'):ex.start)
       }
       this.start=t;this.phase=1;this.last=t
       return result(ex.move)
@@ -384,7 +426,7 @@ export class Counter{
     if((i===0||i===2)&&this.phase===1&&up&&!down&&t-this.start>700){
       for(const [s,m] of frames.entries())if(m?.base&&!this.refs[s]&&m.quality>.45)this.refs[s]={...m,supportSeen:t}
     }
-    const match=this.phase===1?down&&!up:up&&!down
+    const match=this.phase===1?down&&!up:up&&!down&&!bridge
     this.depth=Math.max(...reliable.map(v=>v.depth))
     if(!match)this.pending=null
     else if(this.phase===1&&t-this.start>=110&&this.confirm(t,38)){
@@ -401,6 +443,7 @@ export class Counter{
       this.reset()
       return result(ex.start)
     }
+    if(bridge&&this.phase===2&&up)return result('Задержитесь в упоре, проверяю колени',false,false)
     if(i===0&&this.phase===2&&t-this.peakAt>800)return result('Поднимитесь и выпрямите руки')
     if(i===0&&this.phase===1&&this.depth>.45&&this.depth<1)return result('Ещё немного вниз')
     return result(this.phase===1?ex.move:ex.back)

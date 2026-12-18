@@ -61,7 +61,7 @@ function setCacheState(message){
 const state={skin:0,zone:0,paused:matchMedia('(prefers-reduced-motion: reduce)').matches,burst:0}
 let p=initial(),sound=true,index=0,count=0,session,hint='',facing='user',mode='',remote=null,noticeTimer,before
 let returning=false
-const version='2.4'
+const version='2.4.1'
 const profileKey='repquest-v1'
 let soft=true,easy=false,guestId='',explained=false,persistent=false,readError=false
 function loadGuest(saved){
@@ -275,7 +275,7 @@ function guest(){
 function modes(){
   return '<h3>Подсчёт повторов</h3><div class="modes" role="group" aria-label="Режим подсчёта">'+
     ['Мягкий','Строгий'].map((name,i)=>'<button data-act="sensitivity" data-id="'+i+'" aria-pressed="'+(soft===(i===0))+'">'+name+'</button>').join('')+
-    '</div><p class="note">Мягкий режим допускает меньшую амплитуду. Положение ног проверяется всегда. Вариант отжиманий выбирайте в разделе «Занятия».</p>'
+    '</div><p class="note">В мягком режиме допустима меньшая амплитуда. При обычных отжиманиях он сверяет колени с исходной планкой и положением стоп. В строгом режиме угол коленей проверяется жёстче. Вариант с колен выбирается отдельно в «Занятиях».</p>'
 }
 function settings(){
   const light=document.documentElement.dataset.theme==='light'
@@ -284,11 +284,9 @@ function settings(){
     '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><button class="secondary" data-act="walletGuide">Ресурсы и обмен</button><button class="secondary" data-act="news">Что нового</button><p class="note">RepQuest '+version+' · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function news(){
-  show('RepQuest '+version+' · Что нового','<div class="lore"><b>Море с изнанки</b><p>6 новых глав и 30 этажей башни. В битвах с хранителями выбирай учёбу или упражнение.</p></div>'+
-    '<p><b>Дом → Площадь.</b> Спасённые жители дают поручения. Смены в шахте теперь можно закрывать уроками.</p>'+
-    '<p><b>Лавка и дом.</b> Новые товары и отделка. За сундуки и смены дают меньше монет. Накопления сохранены.</p>'+
-    '<p><b>Призыв.</b> 12 новых героев и питомцев. Шанс 5★ теперь 1%, гарантия до 50 попыток. Можно выбрать приоритет.</p>'+
-    '<p><b>Занятия.</b> Три новые разминки и обновлённый счётчик. Светлая тема стала спокойнее.</p>'+
+  show('RepQuest '+version+' · Что нового','<div class="lore"><b>Отжимания в свободной одежде</b><p>Мягкий режим сверяет положение коленей с тазом и стопами. Короткий скачок точки колена больше не сбрасывает попытку сразу.</p></div>'+
+    '<p>Поставь телефон строго сбоку. В начале подхода замри в прямой планке на полсекунды. Оставь кисти и стопы в кадре.</p>'+
+    '<p>Режим подсчёта можно выбрать в настройках. Для отжиманий с колен по-прежнему есть отдельный вариант.</p>'+
     '<button data-act="close" class="primary">Понятно</button>')
 }
 function welcomeUpdate(){

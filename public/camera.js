@@ -10,7 +10,7 @@ async function load(){
 }
 const video=document.querySelector('video'),canvas=document.querySelector('#bones'),c=canvas.getContext('2d')
 let overlay=[]
-function draw(points,ready,t){
+function draw(points,ready,t,index){
   const w=video.videoWidth,h=video.videoHeight
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;overlay=[]}
   c.clearRect(0,0,w,h)
@@ -18,11 +18,20 @@ function draw(points,ready,t){
   // interpolated points back to the counter.
   overlay=Array.from({length:33},(_,j)=>{
     const point=points?.[j],old=overlay[j]
-    if(!point||point.visibility<.36||point.x<0||point.x>1||point.y<0||point.y>1)return old&&t-old.t<170?old:null
+    const leg=index===0&&j>=23&&j<=28
+    if(!point||point.visibility<(leg ? .28:.36)||point.x<0||point.x>1||point.y<0||point.y>1)return old&&t-old.t<170?old:null
     if(!old||t-old.t>170)return {...point,t}
     const d=Math.hypot((point.x-old.x)*w,(point.y-old.y)*h)
     if(d>Math.min(w,h)*.28&&t-old.t<125)return old
-    const a=1-Math.exp(-(t-old.t)/78)
+    // Hold isolated knee spikes for a couple of frames, not a genuine
+    // movement of the whole leg. This is display-only smoothing.
+    const knee=leg&&(j===25||j===26)
+    if(knee&&t-old.t<145&&d>Math.min(w,h)*.10){
+      const stable=[j-2,j+2].every(k=>overlay[k]&&points[k]&&
+        Math.hypot((points[k].x-overlay[k].x)*w,(points[k].y-overlay[k].y)*h)<d*.4)
+      if(stable)return old
+    }
+    const a=1-Math.exp(-(t-old.t)/(knee?105:78))
     return {x:old.x+a*(point.x-old.x),y:old.y+a*(point.y-old.y),t}
   })
   c.strokeStyle=ready?'#52f0b5':'#ffd05b';c.lineWidth=Math.max(3,w/195)
@@ -93,7 +102,7 @@ export async function startCamera(index,facing,report,soft=true,easy=false){
         const points=model.detectForVideo(video,t).landmarks[0]
         const status=counter.step(points,video.videoWidth,video.videoHeight,t)
         interval=Math.max(50,Math.min(110,(performance.now()-t)*1.25))
-        draw(points,status.phase!==0&&status.tracking,t)
+        draw(points,status.phase!==0&&status.tracking,t,index)
         report(status.hint,status.rep,null,status)
       }catch(e){console.error(e);fail('Ошибка обработки видео. Попробуйте перезапустить игру в другом браузере.');return}
     }

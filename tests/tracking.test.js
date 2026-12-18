@@ -166,3 +166,50 @@ test('Локоть перекрыт внизу, видны сгибание до
     assert.equal(s.count(),observed?1:0)
   }
 })
+
+test('Свободная одежда · смещение колена при прямой линии корпуса на обеих сторонах',()=>{
+  for(const soft of [true,false])for(const side of [0,1]){
+    const s=set(0,soft)
+    for(const u of [0,.5,1,.5,0,.7,0])s.feed(u,8,(p,j)=>{
+      p[25].y+=(23+Math.sin(j)*1.5)/250
+      if(side)for(const id of [11,13,15,23,25,27]){
+        p[id+1]={...p[id],x:1-p[id].x};p[id].visibility=0
+      }
+    })
+    assert.equal(s.count(),soft?2:0)
+  }
+})
+test('Короткий скачок только колена не сбрасывает повтор, устойчивый сгиб сбрасывает',()=>{
+  for(const frames of [3,7]){
+    const s=set(0)
+    s.feed(0);s.feed(.75)
+    s.feed(.75,frames,p=>p[25].y+=.17)
+    s.feed(0)
+    assert.equal(s.count(),frames===3?1:0)
+  }
+})
+test('Краткая потеря колена при стабильной стопе допускает спуск, но не старт и не зачёт',()=>{
+  const s=set(0),hide=p=>{p[25].visibility=0}
+  assert.equal(s.feed(0,8,hide).phase,0)
+  s.feed(0)
+  assert.equal(s.feed(.65,4,hide).phase,2)
+  s.feed(0,2,hide);assert.equal(s.count(),0)
+  s.feed(0);assert.equal(s.count(),1)
+  s.feed(.65,18,hide);s.feed(0)
+  assert.equal(s.count(),1)
+})
+test('Мягкий режим видит частично закрытый таз, но не принимает укороченную опору на колени',()=>{
+  const s=set(0)
+  for(const u of [0,.7,0])s.feed(u,8,p=>{p[23].visibility=.31;p[25].visibility=.27})
+  assert.equal(s.count(),1)
+  for(const u of [0,.8,0])s.feed(u,8,p=>Object.assign(p,illustration(0,u,true)))
+  assert.equal(s.count(),1)
+})
+test('Согнутая вторая нога не скрывается за прямой первой',()=>{
+  const s=set(0)
+  for(const u of [0,.7,0])s.feed(u,8,p=>{
+    const bent=illustration(0,u,true)
+    for(const j of [11,23,25,27])p[j+1]={...bent[j]}
+  })
+  assert.equal(s.count(),0)
+})
