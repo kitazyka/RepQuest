@@ -54,6 +54,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
     }
     const f=state.fight
     $('#zone').textContent='Локация '+String(Math.ceil(f.wave/3)).padStart(2,'0')+' · '+((f.wave-1)%3+1)+'/3'
+    Array.from($('#routeMarks').children).forEach((el,i)=>el.classList.toggle('filled',i<=(f.wave-1)%3))
     $('#area').textContent=route[Math.floor((f.wave-19)/3)]?.[0]||({4:'Замок Тео',5:'Зал рукописей',6:'Тронный зал'})[Math.ceil(f.wave/3)]||areas[f.zone]
     const gear=state.gear
     $('#equipment').innerHTML='Снаряжение <span class="slots">'+slot(gear.weapon)+slot(gear.helm)+slot(gear.cloak)+slot(gear.ring)+'</span>'

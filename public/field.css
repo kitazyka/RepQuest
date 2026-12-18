@@ -1,0 +1,173 @@
+/* Field journal. Shared baselines for the camp, route and shop counters. */
+:root{--ink:#101528;--night:#171f36;--rule:#36445e;--mist:#bbccdf;--leaf:#8ce9c7;--honey:#ffcf77}
+body{background:#0d1222;color:#f7f5ea}
+header,nav{background:#11182b}
+canvas{image-rendering:pixelated}
+.panel,dialog{background:var(--night);border-color:var(--rule);border-radius:10px;box-shadow:0 3px #090e1b}
+dialog{padding:18px;max-width:calc(100vw - 20px)}
+#modal>.row:first-child{gap:10px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+#modalTitle{font-size:clamp(18px,5vw,22px);line-height:1.2}
+#modal>.row .square{flex:none;min-height:40px;width:40px}
+#modal .note,#content p{line-height:1.45}
+:is(.row,.grow,.panel,.practice,.dashboard>*,.marketList>*){min-width:0}
+#content,#content button{overflow-wrap:anywhere}
+button.primary,#modal:has(.portal) .primary,#modal:has(.dates) .primary{
+  background:var(--leaf);border:1px solid #caffdc;color:#102835;box-shadow:inset 0 -3px #65caab,0 3px #1f685f;border-radius:7px
+}
+#constellation{gap:0;background:#171f36;border:1px solid var(--rule);border-radius:9px;padding:4px 0;margin-bottom:12px}
+#constellation button:nth-child(n){background:none;border:none;min-height:46px;box-shadow:none;border-radius:0}
+#constellation button+button:nth-child(n){border-left:1px solid var(--rule)}
+#constellation button:before,#constellation button:not(.fresh):after{display:none}
+#constellation button:hover,#paths button:hover{background:#ffffff09}
+#constellation button>span{line-height:1.1}
+#constellation button b{font-variant-numeric:tabular-nums;margin-top:1px}
+#constellation #miniCast{width:44px}
+.dashboard{gap:16px;align-items:start}
+.stage{align-self:stretch;border-color:#516383;background:var(--night)}
+.world{min-height:270px;aspect-ratio:2.5;flex:1}
+.world:after{background:linear-gradient(145deg,#10102e99,transparent 36%);pointer-events:none}
+.world .location{width:fit-content;padding:17px 18px 0;text-shadow:0 2px #19142f,1px 0 #19142f,-1px 0 #19142f}
+.location small{color:#ffdc91;letter-spacing:.3px}
+.world .location h1{line-height:1.12;margin-top:4px}
+#routeMarks{display:flex;gap:4px;margin-top:7px}
+#routeMarks i{width:22px;height:5px;border:1px solid #161d38;background:#23223b}
+#routeMarks .filled{background:var(--honey)}
+.world #pause{height:40px;width:40px;min-height:40px;border-radius:7px;background:#151932b8;border:1px solid #ffffff50}
+.stage .path{padding:12px 16px;min-height:72px;gap:12px;border-top:2px solid #485067}
+#fight{min-width:108px;min-height:44px;background:var(--honey);border-radius:6px;box-shadow:inset 0 -3px #eda85c,0 3px #ac5a39;color:#291c31;flex-shrink:0}
+#fight:disabled{background:var(--rule);color:#e4e6f4;box-shadow:none;opacity:1}
+#waveHint{color:var(--mist);line-height:1.35;margin-top:3px}
+#paths{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0;background:#11192d;border:0;border-top:1px solid var(--rule)}
+.stage #paths button{display:flex;flex-direction:column;white-space:normal;min-width:0;gap:6px;min-height:66px;color:#dfeafa;font-weight:600;font-size:13px;line-height:1.12;padding:5px 1px}
+#paths canvas{width:24px;height:24px}
+#paths button span{max-width:100%}
+.dashboard .panel.practice{padding:0}
+.practice>section{padding:14px 18px 18px}
+#disciplines{display:grid;grid-template-columns:1fr .75fr 1.16fr;background:#10172b;border-bottom:1px solid var(--rule)}
+#disciplines button{min-height:48px;color:var(--mist);font:clamp(12px,3.35vw,15px) var(--head);gap:5px}
+#disciplines button[aria-pressed=true]{color:var(--leaf);background:var(--night);box-shadow:inset 0 -3px var(--leaf)}
+#trailCount{font:700 12px system-ui;color:var(--honey)}
+.practice .row h2{font-size:18px}
+.practice .row button{font-size:14px;min-height:36px;color:var(--mist);gap:5px}
+.practice .row button svg{width:17px}
+.modes{margin:8px 0 0;background:#0f1629;padding:3px;border-radius:7px}
+.modes button[aria-pressed=true]{background:#354867;color:#fff}
+.modes button{min-height:40px;border-radius:5px;padding:7px 2px}
+#choices{gap:8px;margin:12px 0}
+.training .choice,#drills button{border:1px solid var(--rule);border-radius:8px;background:#212d47;line-height:1.25;min-width:0}
+.training .choice[aria-pressed=true]{background:#19393f;border-color:var(--leaf);box-shadow:inset 0 -2px var(--leaf)}
+.choice svg{right:5px;top:5px;width:14px;height:14px;padding:2px}
+#variants{margin:0 0 12px}
+#variants small{color:#ffdb9c}
+#start{min-height:48px}
+.academy{background:none}
+#drills{gap:9px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#drills button{overflow-wrap:anywhere}
+#trail .row{gap:8px;align-items:baseline}
+#trail .row b{color:var(--leaf);font-size:13px}
+#grove{width:100%;margin:12px 0 4px;display:block;border-radius:5px}
+.waypoint{display:flex;width:100%;min-height:54px;font-weight:600;border-bottom:1px solid var(--rule);text-align:left;gap:10px}
+.waypoint b{font:14px var(--head);display:grid;place-items:center;flex:none;width:26px;height:26px;border:1px solid #556581;border-radius:5px;color:var(--honey)}
+.waypoint.done b{background:#24514a;color:var(--leaf);border-color:var(--leaf)}
+.waypoint span{margin-left:auto;white-space:nowrap;color:var(--mist)}
+#trail p{margin:12px 0;font-size:14px;color:var(--mist);line-height:1.4}
+#stones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#stones button{background:#364276;min-height:62px;padding:5px 2px;font:18px var(--head);color:var(--honey);border:1px solid #617aba;border-radius:6px;box-shadow:inset 0 -3px #252449}
+#stones button.up{background:#ffe5a7;color:#36213b;font-size:15px;box-shadow:none}
+#stones button:disabled{opacity:1;background:#1f4946;color:var(--leaf);border-color:#63ba9b}
+#pairHint{min-height:3em;color:var(--honey)}
+.pairLine{display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);padding:10px;gap:8px}
+.pairLine b{color:var(--leaf)}
+.castGrid .missing canvas{opacity:1}
+.departments{gap:5px}
+.departments button{padding:4px 1px;min-height:42px;border-radius:5px;background:#202d48;border-color:var(--rule)}
+.departments button[aria-pressed=true]{background:#294853;color:var(--leaf);border-color:var(--leaf)}
+.marketList{display:grid;grid-template-columns:1fr;gap:8px}
+.marketList .merch{
+  display:grid;grid-template:"art title price" auto "art desc price" auto / 54px minmax(0,1fr) auto;
+  padding:13px 10px;gap:4px 10px;align-items:center;text-align:left;border-radius:7px;
+  background:#202a42;border-color:#394663
+}
+.marketList .merch.worn{background:#19343c;border-color:var(--leaf)}
+.marketList .merch canvas{grid-area:art;width:100%;margin:0}
+.marketList .merch strong{grid-area:title;align-self:end;font:15px/1.3 var(--head)}
+.marketList .merch p{grid-area:desc;align-self:start;margin:0;color:#d5dded;font-size:14px}
+.marketList .merch button{grid-area:price;background:#3c3240;color:#ffdd90;min-height:44px;min-width:64px;max-width:93px;margin:0;padding:6px;border-radius:6px;font-size:14px;line-height:1.25}
+.marketList .merch button:disabled{opacity:.79}
+.marketList .merch.worn button{background:#174743;color:#8effdb}
+@media(max-width:830px){
+  .dashboard{align-items:stretch;gap:12px}
+  .world{min-height:0;aspect-ratio:1.93;flex:auto}
+  .practice{order:1}
+  #constellation button:nth-child(n){min-height:45px}
+  .stage #paths button{font-size:clamp(10px,2.88vw,13px);min-height:60px}
+  .practice>section{padding:10px 12px 14px}
+  nav{padding-inline:1%}
+  nav button{min-width:0;font-size:clamp(10px,2.95vw,13px)}
+}
+@media(max-width:520px){
+  .world .location{padding:10px 12px 0;max-width:78%}
+  .world .location small{font-size:7px}
+  #routeMarks{margin-top:5px}
+  #routeMarks i{width:15px;height:4px}
+  #fight{min-width:85px}
+  .stage .path{padding:9px 12px;min-height:67px}
+  #disciplines button{min-height:44px}
+  .training .row,.academy .row{gap:5px}
+  .practice .row h2{font-size:16px}
+  .practice .buttons{gap:9px}
+  .practice .row button{font-size:12px}
+  .training .choice{padding:7px 2px;gap:2px;font-size:14px}
+  .training .choice canvas{width:54px}
+  .training .choice small{font-size:11px}
+  #choices{grid-template-columns:repeat(2,minmax(0,1fr));margin:9px 0}
+  #drills{grid-template-columns:1fr 1fr}
+  .training .lightSet .choice{font-size:12px;overflow-wrap:anywhere}
+  #constellation #miniCast{width:35px}
+}
+@media(max-width:400px){
+  dialog{padding:13px}
+  .marketList .merch{grid-template:"art title price" auto "art desc desc" auto / 46px minmax(0,1fr) auto;gap:4px 8px;padding:10px 8px}
+  .marketList .merch strong{align-self:center;font-size:14px}
+  .marketList .merch p{font-size:13px}
+  .marketList .merch button{font-size:13px}
+  .waypoint{font-size:13px;gap:6px}
+}
+@media(max-width:365px){
+  .practice .row button svg{display:none}
+  .practice>section{padding-inline:9px}
+  #constellation #miniCast{width:30px}
+  #disciplines button{font-size:11px}
+  .stage #paths button{font-size:10px}
+  .practice .choice{font-size:13px}
+  #variants button{font-size:12px}
+  .modes button{font-size:13px}
+  #trail .row b{font-size:11px}
+}
+.castGrid button{border-radius:7px;background:linear-gradient(transparent 51%,#11192e 51%),#25304d}
+.castGrid button canvas{width:100%;max-width:112px}
+.castGrid button.missing{background:linear-gradient(transparent 51%,#121a31 51%),#212940}
+.castGrid button:not(.missing){box-shadow:inset 0 3px var(--h)}
+@media(max-width:510px){
+  .marketList .merch canvas{align-self:start}
+  .world .location h1{max-width:66vw}
+}
+.waypoint.alt{font-size:13px;font-weight:400;color:#b1e6fe}
+#signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#signals button{position:relative;font-size:34px;background:#293957;border:2px solid #495c7d;border-radius:8px;min-height:84px;opacity:1;color:#e5eafa}
+#signals button small{position:absolute;left:8px;top:8px;font:13px var(--head)}
+#signals .lit,#signals button:enabled:active{color:#2e2140;background:#ffdd85;border-color:#fff8c4}
+#watch{min-height:2.9em}
+.recall{text-align:center;color:#ffdd85;font-size:26px;margin:12px auto}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#answers button{margin:0;min-height:52px}
+.hero .buttons [data-act=about] svg{display:block}
+.gearRow,.goods,.friendRow,.bossNote,.chapter,.merit,.course{border-radius:7px}
+.goods{grid-template-columns:46px minmax(0,1fr) auto;align-items:center}
+.goods button,.gearRow button,.gearTabs button{min-height:42px}
+.gearTabs button{padding-inline:3px}
+#modal:has(.marketList) #content .note{font-size:14px}
+@media(min-width:831px){
+  .dashboard>.weekly{align-self:stretch}
+  .weekly .loot{flex:1}
+}

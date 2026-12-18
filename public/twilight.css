@@ -74,8 +74,8 @@ dialog{background:radial-gradient(ellipse at 80% 0,#223257,transparent 45%),#121
 .starTabs button{flex:1;background:#202c4c;min-height:40px;color:#b4c6df;border-radius:10px;font-weight:600}
 .starTabs button[aria-pressed=true]{background:#354a72;box-shadow:inset 0 0 0 1px #7cb4de;color:#ecffff}
 .portal{display:block;width:100%;margin:12px 0;border-radius:14px;border:1px solid #596293}
-.showcase{display:grid;grid-template-columns:46px 1fr 46px;justify-items:stretch;align-items:center;gap:5px}
-.showcase button.secondary{margin:0;font:28px system-ui;padding:0 5px}
+.summonSwitch{display:grid;grid-template-columns:46px 1fr 46px;justify-items:stretch;align-items:center;gap:5px}
+.summonSwitch button.secondary{margin:0;font:28px system-ui;padding:0 5px}
 #featured{text-align:center}
 .starLevel{letter-spacing:1px;font-size:15px;line-height:1.1}
 #featured b{display:block;font:19px var(--head);margin-top:3px}

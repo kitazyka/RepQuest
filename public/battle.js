@@ -191,7 +191,7 @@ function hit(f,a,b,damage,type){
   b.hp=Math.max(0,b.hp-damage)
   b.hit=.18
   a.swing=.26
-  f.fx.push({x:b.x,y:b.y,fromX:a.x,fromY:a.y,type,damage,life:.55})
+  f.fx.push({x:b.x,y:b.y,fromX:a.x,fromY:a.y,type,damage,life:.55,killed:b.hp===0})
 }
 function defend(s,raw){
   return Math.max(1,Math.round(raw*(1-s.weaken/100))-s.armor)

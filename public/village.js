@@ -78,7 +78,7 @@ export function village(state,get,show,save,refresh,launch,knees,navigate){
       '<p class="note">'+tip+'</p>'+
       (busy()?'<p class="warning">Покупки доступны между боями.</p>':'')+
       (locked?btn('house','Сначала нужен дом · ◉ 35'):'')+
-      '<div class="showcase">'+goods.map(([name,price,description,color],i)=>{
+      '<div class="marketList">'+goods.map(([name,price,description,color],i)=>{
         const bought=owned.includes(i),active=bought&&(key==='station'||p[key]===i)
         const disabled=busy()||locked||(!bought&&p.coins<price)||key==='station'&&bought
         return '<article style="--t:'+color+'" class="merch '+(active?'worn':'')+'">'+

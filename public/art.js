@@ -1,4 +1,7 @@
-import {costume,mask,petArt} from './costumes.js'
+import {sprite,wild,railwayMob} from './actors.js'
+import {panorama} from './field.js'
+import {impacts} from './impacts.js'
+import {costume,mask,regalia,petArt} from './costumes.js'
 import {palette} from './engine.js'
 function random(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -21,43 +24,54 @@ export function tools(c){
 const ink='#100e29'
 const steel={x:ink,w:'#fffbea',s:'#cde1ff',b:'#8599c7',v:'#506091',d:'#303564',g:'#ffcb56',o:'#d27535',y:'#ffed94',r:'#ff495a',p:'#af2451',m:'#691b48',t:'#38f2ff'}
 const helmet=[
-'      xxxxxxxx    ',
-'    xxwwwwwssbxx  ',
-'   xwwsssssbbbsbx ',
-'  xwsssssbbbswssbx',
-'  xwsssbbbbbswssbx',
-' xwsbbbvvvvbswssbx',
-' xsbbvvvdddbbssbbx',
-' xbbbbbbsssswwwwwx',
-' xsvvbbxxxxxxxxxxx',
-' xvgovbxxxttxxxttx',
-' xvoovbxxxxxxxxxxx',
-'  xvvdvbbsbsbsbsbx',
-'   xddvvbvbvbvbvx ',
-'    xxxddvvvvvxx  ',
-'       xxxxxxx    ']
+'      xxxxxxxxx   ',
+'    xxwwwwwssssxx ',
+'   xwwssbbbbbswwsx',
+'  xwsssbbvbbbswssx',
+' xwsbbbvvvvvbswssx',
+' xsbbvvvddvvbswbbx',
+' xbbvvbbbsssswwwwsx',
+' xbvbswwwwwwwwwwwsx',
+' xvgovbxxxxxxxxxxxx',
+' xvyyvbxxxttxxxttx ',
+' xvgovbxxxxxxxxxxx ',
+'  xdvdvbbsssssssbx ',
+'   xddvvbxbxbxbxvx ',
+'    xddvvxvxvxvxx  ',
+'     xxddvvvvvxx   ',
+'       xxxxxxx     ']
 function stamp(c,rows,x,y,p=steel){
   rows.forEach((row,j)=>[...row].forEach((ch,i)=>{
     if(p[ch]){c.fillStyle=p[ch];c.fillRect(x+i,y+j,1,1)}
   }))
 }
-export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=true){
+export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=true,wind=0){
+  sprite("hero",c,x,y,ctx=>paintHero(ctx,frame,skin,portrait,gear,swing,walking,wind))
+}
+function paintHero(c,frame,skin,portrait,gear,swing,walking,wind){
   const {box,line,disk}=tools(c)
   const style=costume(gear.look)
   let p={...steel,r:palette[skin]}
   if(style){p.s=style.light;p.b=style.shade;p.v=style.shade;p.g=style.light}
   p.p='rgb('+[1,3,5].map(i=>Math.floor(parseInt(p.r.slice(i,i+2),16)*.65)).join(',')+')'
-  const bob=portrait?0:[0,-1,-2,-1,0,-1,-2,-1][frame]
+  const bob=portrait?0:walking?[0,-1,-2,-1,0,-1,-2,-1][frame]:frame<4?0:-1
   if(gear.helm){p.s=gear.helm.color;p.b=gear.helm.rank===4?'#d18a20':'#716495'}
-  c.save();c.translate(x,y+bob)
+  if(style&&skin===0){p.r=style.light;p.p=style.shade}
+  const reach=swing>0?Math.round(Math.sin(swing/.26*Math.PI)*4):0
+  c.save();c.translate(reach-Math.round(wind*2),bob)
   // Scarf, plume, and trailing cape
-  for(let i=0;i<24;i++){
+  const cloakLength=style?[18,16,19,24,14,21,24,19,17,25,23,20][style.id]:24
+  for(let i=0;i<cloakLength;i++){
     const rise=Math.floor(Math.sin(i*.32-frame*.8)*1.5)
-    let top=-14+rise+(i>17?1:0),len=11-Math.floor(i/4)
-    if(i>19)len-=i-19
+    let top=-15+rise+(i>17?1:0),len=12-Math.floor(i/4)
+    if(i>cloakLength-7)len-=i-cloakLength+7
+    if(style&&[2,5,7,10].includes(style.id))top+=Math.floor(i*.24)
+    if(len<3)continue
     box(-3-i,top,len>0?1:0,len,ink)
     box(-3-i,top+1,1,len-2,p.p)
     box(-3-i,top+1,1,Math.max(1,len/3),p.r)
+    if(i>6&&i<21)box(-3-i,top+len-3,1,1,p.g)
+    if(i>10&&i<22)box(-3-i,top+2,1,1,p.w)
     if(gear.cloak){
       box(-3-i,top+len-2,1,2,gear.cloak.color)
       if(gear.cloak.kind===13)box(-3-i,top+len-4,1,1,'#ffcb56')
@@ -67,7 +81,7 @@ export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=t
   if(!portrait){
     for(let j=0;j<2;j++){
       const phase=(frame+j*4)*Math.PI/4
-      const foot=walking?Math.round(Math.cos(phase)*9):j?4:-5,lift=walking?Math.round(Math.max(0,Math.sin(phase))*5):0
+      const foot=walking?Math.round(Math.cos(phase)*9):j?5:-5-reach,lift=walking?Math.round(Math.max(0,Math.sin(phase))*5):bob
       const kx=Math.round(foot*.55+lift*.7)-3
       for(const [w,t] of [[6,ink],[4,j?p.b:p.v]]){
         let o=(6-w)/2
@@ -75,7 +89,7 @@ export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=t
         line(kx+o,-7-lift+o,foot-3+o,-6+o-lift,w,t)
       }
       box(foot-3,-4-lift,8,4,ink);box(foot-2,-4-lift,5,2,p.d)
-      box(foot-2,-5-lift,4,1,p.o)
+      box(foot-2,-5-lift,4,1,p.o);box(foot,-3-lift,3,1,p.s)
     }
   }
   stamp(c,['  xxxxxxxxx ',' xssbbswwwsx',' xbbvvbsssbx',' xvddvvbbvvx','  xggggoygx ','  xdddvvoox ','  xxxxxxxxx '],-6,-15,p)
@@ -84,10 +98,16 @@ export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=t
   if(!portrait){box(6+arm,-13,5,5,ink);box(7+arm,-12,3,2,p.b)}
   stamp(c,[' xxxxx ','xwsbsbx','xsbbvvx','xbvvvdx',' xdddx ','  xxx  '],-9-arm,-14,p)
   stamp(c,['  xxxxxxxxxxx ',' xrwwrrrrrrprx','xrrrpprrrpppx ',' xppppmmmmxx  ','  xxxxxxxx    '],-7,-18,p)
-  if(style)mask({box,line,disk},style,gear.helm,frame)
+  if(style){
+    regalia({box,line,disk},style,frame)
+    mask({box,line,disk},style,gear.helm,frame)
+  }
   else{
-    stamp(c,helmet,-7,-30,p)
-    if(!gear.helm)stamp(c,['    xxxxxxxxxx ','  xxrrwwrrrpppx',' xrrppppxxrrppx','xrrpxxxx  xgogx','xppx       xxx ','xpx            ','xx             '],-14,-35,p)
+    stamp(c,helmet,-8,-31,p)
+    if(!gear.helm){
+      stamp(c,['     xxxxxxxxxx ','   xxrrwwrrrpppx','  xrrrppprrrrppx',' xrrppxxxppxgogx','xpppxx   xxxxxx ','xpxx            ','xx              '],-15,-36,p)
+      box(-3,-32,4,2,p.g);box(-2,-32,2,1,p.y)
+    }
     else{
       const color=gear.helm.color
       if(gear.helm.kind===12){box(-8,-30,18,3,steel.g);disk(1,-32,4,color);box(0,-34,2,2,steel.w)}else{
@@ -100,12 +120,14 @@ export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=t
     }
   }
   if(gear.weapon&&!portrait){
-    c.save();c.translate(8,-10)
-    c.rotate(swing>0?(1-swing/.26)*1.6-.32:.15)
-    drawItem(c,gear.weapon,0,0)
+    const bow=[4,10].includes(gear.weapon.kind)
+    c.save();c.translate(9+arm+reach,-11-Math.round(3*wind))
+    const phase=1-swing/.26
+    c.rotate(bow?0:swing>0?phase<.33?-.65+phase*5:1.04-(phase-.33)*1.32:.15-wind*.82)
+    sprite('weapon',c,0,0,ctx=>drawItem(ctx,gear.weapon,0,0))
     c.restore()
     if(gear.ring)box(4,-11,3,3,gear.ring.color)
-    box(6,-12,5,4,ink);box(7,-12,3,3,p.s)
+    box(6+arm+reach,-13,6,6,ink);box(7+arm+reach,-12,4,3,p.s);box(7+arm+reach,-12,2,1,p.w)
   }
   c.restore()
 }
@@ -413,7 +435,7 @@ function oddity(c,m,z,t){
   const boss=m.kind===2,book=m.atlas
   const paper=m.hit?'#fff':'#fff1c8',color=m.hit?'#fff':['#fa655b','#56c4c9','#ffb14d'][z]
   const blink=Math.floor(t/180)%15===0
-  if(boss)c.scale(1.35,1.35)
+
   const eyes=(y)=>{
     box(-8,y-1,16,6,ink)
     for(const d of [-1,1])box(d*4-2,y+1,3,blink?1:3,'#fff590')
@@ -444,10 +466,18 @@ function oddity(c,m,z,t){
     for(let j=0;j<6;j++)disk((j-3)*4,-6+Math.sin(t*.01+j)*2,4,ink)
     disk(0,-11,9,ink);disk(0,-12,7,'#543999');box(-3,-17,4,2,paper);eyes(-11)
   }else if(z===0){
-    for(const d of [-1,1])box(5*d-3,-5,7,6,ink)
-    box(-8,-17,16,13,ink);box(-6,-16,12,12,paper)
-    disk(0,-16,8,ink,1.5);disk(0,-17,7,color,1.5);box(-5,-21,4,3,paper);box(4,-18,4,3,paper)
-    eyes(-11)
+    for(const d of [-1,1]){
+      const x=d*5-4,y=-6-(m.walk?Math.max(0,Math.round(d*3*Math.sin(t*.02))):0)
+      box(x,y,8,7,ink);box(x+1,y+1,6,4,'#844743');box(x+1,y+2,3,1,'#ffb44d')
+    }
+    box(-8,-16,16,12,ink);box(-7,-15,14,10,'#b45454');box(-6,-14,11,8,paper)
+    const cap=Math.round(Math.sin(t*.008))
+    disk(0,-18+cap,9,ink,1.52);disk(0,-18+cap,8,'#932d52',1.52)
+    disk(-1,-19+cap,7,color,1.49)
+    for(const [x,y,r] of [[-5,-23,2],[5,-20,2],[-9,-19,1],[2,-25,1]])disk(x,y+cap,r,paper)
+    box(-12,-16+cap,25,3,ink);box(-11,-16+cap,22,1,'#ff9b59')
+    for(const x of [-5,1])box(x,-12,2,blink?1:4,ink)
+    box(-3,-8,3,1,'#ae4243');box(-7,-8,2,1,color);box(4,-8,2,1,color)
   }else if(z===1){
     disk(10,-11,7,ink);disk(10,-11,4,color)
     line(-8,-8,-16,-18,5,ink);disk(0,-10,11,ink);disk(0,-10,9,color)
@@ -459,12 +489,12 @@ function oddity(c,m,z,t){
     for(const x of [-9,-6,5,8])box(x,-14,2,3,paper)
   }
 }
-function creature(c,m,z,t){
+function creature(c,m,z,t,stop){
   const {box,disk,line}=tools(c),kind=m.kind
   const tints=[['#87ed73','#c69bff','#c28055'],['#ff8270','#91f2ff','#669ee8'],['#b580fb','#ff6086','#e64b85']][z]
   const color=m.hit?'#fff':tints[kind]
   const eye=z===2?'#ffde5c':'#fff4bf'
-  const wing=Math.round(Math.sin(t*.014)*4)
+
   c.save();c.scale(-m.face,1)
   if(m.vault){
     const glow=m.awake?'#ff646c':'#70fff2'
@@ -497,49 +527,14 @@ function creature(c,m,z,t){
     c.restore();return
   }
   if(m.atlas||m.odd){oddity(c,m,z,t);c.restore();return}
-  if(kind===2){
-    c.scale(1.35,1.35)
-    if(m.name==='Владыка демонов'){
-      for(const d of [-1,1]){
-        line(7*d,-20,17*d,-31,4,ink);line(7*d,-20,17*d,-31,2,eye)
-        for(let i=0;i<8;i++)line(d*10,-10-i,d*(20-i),-22+2*i,2,'#9b2861')
-      }
-    }
+  if(stop>=0){railwayMob({box,disk,line},m,stop,t);c.restore();return}
+  wild({box,disk,line},m,z,t)
+  if(m.name==='Владыка демонов'){
     for(const d of [-1,1]){
-      line(9*d-2,-14,14*d,-25,4,ink);line(9*d-1,-14,14*d+1,-25,2,color)
-      box(d*12-3,-12,7,11,ink);box(d*12-2,-11,5,7,color)
+      line(7*d,-25,19*d,-39,4,ink);line(7*d,-25,19*d,-39,2,eye)
+      for(let j=0;j<4;j++)box(d*(20+j),-13-j*5,2,3,'#ff9944')
     }
-    box(-11,-20,22,20,ink);box(-9,-19,18,16,color)
-    for(let j=-7;j<9;j+=4)box(j,-17,2,14,'#29134055')
-    box(-10,-23,20,5,ink);box(-8,-22,16,4,eye)
-    box(-6,-26,3,4,eye);box(3,-26,3,4,eye)
-  }else if(kind===1||z===2){
-    for(const d of [-1,1]){
-      line(5*d,-10,d*15,-14+wing,4,ink);line(6*d,-10,d*15,-13+wing,2,color)
-      box(d*13,-11+wing,3,5,ink)
-    }
-    disk(0,-10,10,ink);disk(0,-11,8,color)
-    if(z===2&&kind===1){
-      disk(-1,-11,6,ink);disk(-1,-11,4,eye);box(-2,-14,2,7,ink)
-      c.restore();return
-    }
-    box(-7,-22,3,7,ink);box(4,-22,3,7,ink)
-  }else{
-    if(z===1){
-      for(const d of [-1,1]){
-        disk(13*d,-11,5,ink);disk(13*d,-12,4,color)
-        box(d*13,-16,2,4,ink);box(11*d,-4,4,4,ink)
-      }
-    }else{
-      box(-1,-22,2,8,ink);disk(-4,-22,2,color,1.6);disk(2,-24,2,'#d7f564',1.4)
-    }
-    disk(0,-8,9,ink,1.25);box(-11,-7,23,7,ink)
-    disk(0,-9,7,color,1.28);box(-9,-8,19,5,color)
-    box(-5,-14,4,2,'#f0ffd7')
   }
-  box(-8,-11,13,5,ink)
-  box(-6,-10,3,2,eye);box(0,-10,3,2,eye)
-  if(kind===2){box(-7,-11,3,1,ink);box(1,-11,3,1,ink)}
   c.restore()
 }
 const companions=[
@@ -566,7 +561,7 @@ export function animate(canvas,state,onTick){
   function draw(t){
     if(!canvas.isConnected||state.arena&&!canvas.closest('dialog[open]'))return
     requestAnimationFrame(draw)
-    if(t-prev<40)return
+    if(t-prev<(state.fight?.outcome==='running'?16:32))return
     const dt=Math.min(100,t-prev);prev=t
     if(!canvas.offsetWidth||document.hidden||document.querySelector('#workout[open]'))return
     if(!state.arena&&document.querySelector('#modal[open]')&&bg)return
@@ -581,10 +576,21 @@ export function animate(canvas,state,onTick){
     const atlas=f.wave>=37&&f.wave<=54?Math.floor((f.wave-37)/3):-1
     const scene=atlas>=0?12+atlas:stop>=0?6+stop:z+(interior?3:0)
     if(!bg||w!==canvas.width||oldZone!==scene){
-      canvas.width=w;canvas.height=128;oldZone=scene;bg=atlas>=0?paperWorld(w,atlas):stop>=0?railway(w,stop):interior?keep(w,z):field(w,z)
+      canvas.width=w;canvas.height=128;oldZone=scene;bg=atlas>=0?paperWorld(w,atlas):stop>=0?railway(w,stop):interior?keep(w,z):panorama(w,z,tools,f.wave)
+    }
+    if(f.players&&f.outcome!=='running'&&!state.paused){
+      f.fx=f.fx.filter(e=>(e.life-=dt/1000)>0)
+      for(const v of [...f.players,...f.mobs]){v.hit=0;v.swing=0;v.walk=false}
     }
     c.drawImage(bg,0,0)
     const {box,disk,line}=tools(c)
+    if(!interior&&stop<0&&atlas<0){
+      for(let j=0;j<8;j++){
+        const x=(w+j*61-(clock*.009)%w)%w,y=15+((clock*.018+j*17)%94)+Math.sin(clock*.005+j)*4
+        box(x,y,2,1,z===1?'#def6ff':'#ffb181')
+        box(x+Math.sign(Math.sin(clock*.008+j)),y+1,1,1,z===1?'white':'#ec6563')
+      }
+    }
     const X=x=>Math.round(x*w/230)
     if(f.outcome==='won'&&!f.players){
       const x=X(f.hero.x>151?f.hero.x-46:f.hero.x+42)
@@ -609,13 +615,16 @@ export function animate(canvas,state,onTick){
       box(a,b,1,1,'#fff792');box(a-1,b-1,3,3,'#ffdb5522')
     }
     const units=[...(f.players||[f.hero]),...f.mobs].filter(v=>v.hp>0).sort((a,b)=>a.y-b.y)
+    const bars=[]
     for(const v of units){
       const hero=v===f.hero||v.seat===1,x=X(v.x),y=Math.round(v.y)
-      const flying=!hero&&(v.kind===1||z===2&&v.kind!==2)
-      const height=hero?42:v.kind===2?43:32
+      const flying=!hero&&!v.odd&&(v.kind===1||z===2&&v.kind!==2)
+      const height=hero?44:v.kind===2?48:v.odd?33:z===0&&stop<0?29:36
       disk(x,y,3,'#110d30a8',3.8)
       c.save()
-      c.translate(x+Math.round((v.swing||0)*20*v.face),y+(flying?-5:0)+Math.floor(Math.sin(clock*.005+v.x)*1.5))
+      const wind=f.outcome==='running'&&!v.walk&&v.cool>0&&v.cool<.15?1-v.cool/.15:0
+      const recoil=v.hit?Math.sin(v.hit*Math.PI/.18)*4:0
+      c.translate(x+Math.round(((v.swing||0)*16-recoil-wind*2)*v.face),y+(flying?-4+Math.round(Math.sin(clock*.006+v.x)*3):0))
       if(v.shield){
         disk(0,-16,21,'#ffd47242')
         box(-10,-height-2,20,2,'#ffde72')
@@ -630,29 +639,25 @@ export function animate(canvas,state,onTick){
         const companion=(v.gear||state.gear)?.look?.pet
         if(companion!=null)petArt(c,tools,companion,-28,perks.fox?-18:-3,clock,.85)
         if(v.hit)c.globalAlpha=.6
-        knight(c,0,0,Math.floor(clock/(v.walk?85:180))%8,v.skin??state.skin,false,v.gear||state.gear,v.swing,v.walk)
-      }else creature(c,v,z,clock)
+        knight(c,0,0,Math.floor(clock/(v.walk?85:180))%8,v.skin??state.skin,false,v.gear||state.gear,v.swing,v.walk,wind)
+      }else sprite('mob',c,0,0,ctx=>creature(ctx,v,z,clock,stop),v.atlas&&v.kind===2?1.35:1)
       c.restore()
-      box(x-13,y-height,26,4,ink)
-      box(x-12,y-height+1,Math.ceil(24*v.hp/v.max),2,v.seat===1?'#73cbff':hero?'#59f7aa':'#ff5166')
-    }
-    for(const e of f.fx){
-      const x=X(e.x),y=e.y-12
-      const magic=e.type==='spell'||e.type==='pulse'
-      const color=e.type==='ward'?'#ffde72':e.type==='fire'?'#ff793b':e.type==='frost'?'#5cffff':e.type==='heal'?'#61ff8b':e.type==='bolt'?'#e1a2ff':magic?'#8cf8ff':e.type==='enemy'?'#ff868b':'#ffed97'
-      if(e.life>.3){
-        if(e.type==='bolt')line(x+6,0,x,y,3,color)
-        if(magic||e.type==='enemy'||e.type==='arrow')line(X(e.fromX),e.fromY-12,x,y,1,color)
-        for(let i=0;i<8;i++){
-          const r=(.56-e.life)*63
-          box(x+Math.cos(i*2.35)*r,y+Math.sin(i*2.35)*r,2,2,color)
-        }
-        if(!magic)line(x-8,y+7,x+7,y-9,2,'white')
+      // Keep adjacent health bars off the silhouettes in other lanes.
+      let top=y-height
+      const overlaps=(x,y)=>bars.some(b=>Math.abs(x-b.x)<27&&Math.abs(y-b.top)<5)||
+        units.some(other=>other!==v&&Math.abs(x-X(other.x))<23&&y<other.y+2&&y>other.y-(other.kind===2?40:other.kind===0?26:36))
+      let bx=x
+      for(const [dx,dy] of [[0,0],[16,0],[-16,0],[0,6],[24,0],[-24,0],[0,-7],[0,-13]]){
+        if(x+dx<14||x+dx>w-14||top+dy<1||overlaps(x+dx,top+dy))continue
+        bx=x+dx;top+=dy;break
       }
-      c.font='bold 10px monospace';c.lineWidth=2;c.strokeStyle=ink;c.fillStyle=color
-      const msg=e.type==='frost'?'❄':e.type==='ward'?'◆'+e.damage:(e.type==='heal'?'+':'−')+e.damage+(e.type==='crit'?'!':'')
-      c.strokeText(msg,x-6,y-12-(.55-e.life)*27);c.fillText(msg,x-6,y-12-(.55-e.life)*27)
+      bars.push({x:bx,top,hp:v.hp/v.max,color:v.seat===1?'#73cbff':hero?'#59f7aa':'#ff5166'})
     }
+    for(const b of bars){
+      box(b.x-13,b.top,26,4,ink)
+      box(b.x-12,b.top+1,Math.ceil(24*b.hp),2,b.color)
+    }
+    impacts(c,{box,disk,line},f.fx,X,w)
   }
   requestAnimationFrame(draw)
 }

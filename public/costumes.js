@@ -1,3 +1,4 @@
+import {sprite} from './actors.js'
 import {cast} from './starlight.js'
 const ink='#120f2c',white='#fffae5',gold='#ffd370'
 export function costume(look){
@@ -6,15 +7,66 @@ export function costume(look){
   const [light,shade,hair]=[[hero.light,hero.shade,hero.hair],['#acf4f9','#4178b5','#e8f4ff'],['#ffb998','#983c77','#432355']][look.dye||0]
   return {light,shade,hair,id:hero.id}
 }
+// Shoulder pieces and trailing effects distinguish matching dye sets.
+export function regalia({box,line,disk},{id,light,shade},frame){
+  const y=-13+Math.round(Math.sin(frame*.78))
+  if(id===0||id===3){
+    for(let i=0;i<3;i++){
+      const x=-12-i*3
+      line(-7,-9,x,-21+i,2,ink);line(-7,-10,x,-21+i,1,gold)
+      box(x-1,-23+i,3,4,i===1?white:light)
+    }
+  }else if(id===1){
+    for(let j=0;j<14;j++){
+      const x=-10-j,h=y+3-Math.floor(j*j*.05),r=Math.floor(3*Math.sin(j/4))+2
+      box(x,h-r,1,2*r+1,ink);box(x,h-r+1,1,2*r-1,j<9?light:white)
+    }
+  }else if(id===2||id===5||id===7||id===10){
+    for(let i=0;i<8;i++){
+      box(-6-i*.43,-11+i,13+i,1,ink);box(-5-i*.43,-11+i,11+i,1,i===6?gold:shade)
+      box(1+i*.5,-11+i,2,1,light)
+    }
+    if(id===5){
+      box(-10,-16,6,4,gold);box(-9,-16,5,2,white)
+      for(const x of [-9,-7,-5])box(x,-13,1,3,gold)
+    }else{
+      disk(15,y-4,4,ink);disk(15,y-4,3,shade);disk(14,y-5,2,light)
+      box(14,y-7,1,5,white);box(12,y-5,5,1,white)
+    }
+  }else if(id===11||id===6){
+    for(let i=0;i<12;i++){
+      const h=y-Math.floor(i*.86)
+      box(-10-i,h,1,10-i%5,ink);box(-10-i,h+1,1,7-i%5,shade);box(-10-i,h,1,1,light)
+    }
+  }else{
+    disk(-8,-11,6,ink);disk(-8,-11,5,id===9?gold:light);disk(-8,-11,4,shade)
+    box(-10,-12,5,2,light);box(-9,-14,2,6,light);box(-9,-12,2,2,white)
+  }
+}
 export function mask({box,disk,line},style,helm,frame){
   const {light,shade,hair,id}=style
   const jewel=helm?.color||gold,skin=['#ffc18a','#de906f','#ffd5a7','#b66a55'][id%4]
   // Face framed by two locks of hair. Different headpieces retain the helmet gem.
-  box(-8,-30,18,14,ink);box(-6,-31,14,16,ink)
-  box(-7,-29,16,11,hair);box(-5,-26,13,9,skin);box(-4,-18,11,2,skin)
-  box(-7,-30,15,4,hair);box(-6,-28,5,5,hair);box(-2,-27,4,3,hair)
-  for(const x of [-2,5]){box(x,-23,2,4,ink);box(x,-23,1,1,white);box(x,-18,2,1,'#da7b7c')}
-  box(1,-17,2,1,'#a75567');box(-7,-28,2,9,hair)
+  const blush=['#e78a72','#bf6259','#ff9e80','#884455'][id%4]
+  // Rounded jaw, side-swept fringe, contrasting iris and individual hair tufts.
+  for(let n=0;n<17;n++){
+    const r=[4,7,9,10,10,10,10,10,10,10,10,9,9,8,7,5,3][n]
+    box(1-r,n-32,r*2,1,ink)
+    if(n&&n<16)box(2-r,n-32,r*2-2,1,n>13?blush:n<6?hair:skin)
+  }
+  box(-7,-28,3,11,hair);box(8,-28,2,6,hair)
+  for(let i=0;i<5;i++){
+    const x=-6+3*i,h=([6,4,3,2,4][i]+(id+i)%2)
+    box(x,-29,3,h+1,blush);box(x,-29,3,h,hair)
+    if(i<3)box(x,-30,2,1,'#ffffff77')
+  }
+  for(const x of [-3,4]){
+    box(x,-23,4,1,ink)
+    if(frame===7){box(x,-21,3,1,ink);continue}
+    box(x,-22,3,4,ink);box(x+1,-20,2,2,shade);box(x+2,-19,1,1,light)
+    box(x,-22,1,1,white);box(x,-18,2,1,blush)
+  }
+  box(1,-18,2,1,'#a75567');box(-7,-22,2,2,jewel)
   if([0,2,5,7,8,10].includes(id)){
     box(-10,-25,4,13,ink);box(-9,-25,3,11,hair);box(-9,-17,4,2,light)
     box(-11,-15,4,5,hair);box(-9,-25,1,7,white+'80')
@@ -30,7 +82,7 @@ export function mask({box,disk,line},style,helm,frame){
   if(id===1||id===6||id===11){
     for(const d of [-1,1])for(let n=0;n<9;n++){
       const x=d*(6+Math.floor(n/2)),w=5-Math.floor(n/2)
-      box(x-w/2-1,-29-n,w+2,3,ink);box(x-w/2,-29-n,w,2,id===11?gold:light)
+      box(x-w/2-1,-29-n,w+2,3,ink);box(x-w/2,-29-n,w,2,id===11?gold:id===1?'#ffb969':light)
       if(n<5)box(x-1,-29-n,2,2,shade)
     }
     if(id!==1){box(-6,-20,15,5,ink);box(-3,-20,10,2,shade);box(1,-18,3,2,light)}
@@ -76,10 +128,15 @@ export function mask({box,disk,line},style,helm,frame){
 export function petArt(c,tools,id,x,y,time=0,scale=1){
   const it=cast[id]
   if(!it?.kind)return
-  c.save();c.translate(Math.round(x),Math.round(y+Math.sin(time*.006)*1.5));c.scale(scale,scale)
+  sprite('pet',c,x,y+Math.sin(time*.006)*1.5,ctx=>paintPet(ctx,tools,it,id,time),scale)
+}
+function paintPet(c,tools,it,id,time){
   const {box,disk,line}=tools(c),a=it.light,b=it.shade,n=id-12
   const wing=Math.round(Math.sin(time*.013)*3)
-  function ball(x,y,r,colour){disk(x,y,r,ink);disk(x,y-1,r-1,colour)}
+  function ball(x,y,r,colour){
+    disk(x,y,r,ink);disk(x,y,r-1,b);disk(x,y-1,r-2,colour)
+    if(r>4)box(x-r+3,y-r+2,3,1,white)
+  }
   function eyes(y=-7){for(const x of [-3,2]){box(x,y,2,3,ink);box(x,y,1,1,white)}}
   if(n===0||n===2){
     for(let i=0;i<4;i++)ball(i*4-6,-3,3,b)
@@ -90,7 +147,7 @@ export function petArt(c,tools,id,x,y,time=0,scale=1){
     for(const d of [-1,1])box(d*3-2,-4,5,4,ink)
     box(-5,-12,10,9,ink);box(-4,-12,8,8,white)
     disk(0,-11,6,ink,1.55);disk(0,-12,5,a,1.6);box(-4,-14,3,2,white);box(2,-12,3,2,white)
-    box(-4,-9,8,5,white);eyes(-8)
+    box(-4,-9,8,5,white);eyes(-8);box(-4,-3,3,2,b);box(2,-3,3,2,b)
   }else if(n===3){
     ball(6,-8,5,b);line(-4,-6,-10,-12,3,ink);box(-10,-12,3,2,a);ball(0,-6,7,a)
     box(-5,-14,11,2,gold);box(-1,-16,3,2,gold);eyes(-8)
@@ -116,9 +173,10 @@ export function petArt(c,tools,id,x,y,time=0,scale=1){
     ball(0,-8,7,b);disk(0,-10,5,a)
     if(n===11){for(const d of [-1,1]){disk(3*d,-10,3,white);disk(3*d,-10,1,ink)}box(-1,-8,2,2,gold)}
     else{eyes(-11);box(-2,-7,4,2,n===9?gold:white)}
-    if(n===8)box(-4,-5,9,1,ink)
+    if(n===8){box(-4,-5,9,1,ink);box(-3,-3,7,1,gold)}
+    if(n===6){box(-3,-7,1,2,white);box(2,-7,1,2,white)}
+    if(n===11)for(const x of [-3,0,3])box(x,-5,1,2,white)
     if(n===9)box(-1,-16,2,4,gold)
     if(n===7)box(-4,-6,8,3,white)
   }
-  c.restore()
 }

@@ -1,3 +1,5 @@
+import {trails} from './trails.js'
+import {pathIcons} from './field.js'
 import {observatory} from './observatory.js'
 import {cast,extra,sky} from './starlight.js'
 import {learning} from './learning.js'
@@ -91,6 +93,7 @@ const party=social(()=>p,()=>heroCard(p,guestId),show,()=>{save();drawProfile()}
 const town=village(state,()=>p,show,save,drawProfile,i=>{
   index=i;save();drawProfile();close();train()
 },v=>{if(typeof v==='boolean')easy=v;return easy},action=>actions[action](0))
+const trail=trails(()=>p,show,save,drawProfile)
 const stars=observatory(()=>p,show,save,drawProfile,state)
 const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close,path)
 save()
@@ -152,7 +155,7 @@ function drawProfile(){
   $('#dot').hidden=remote||!(p.prize||p.chests||quests(p).some(([,v,t],i)=>v>=t&&!p.claimed.includes(i)))
   $('#variants').hidden=!!remote||index!==0
   document.querySelectorAll('#variants button').forEach((el,i)=>el.setAttribute('aria-pressed',String(Boolean(i)===easy)))
-  $('#academy').hidden=!!remote
+  trail.redraw(remote)
   academy.redraw();school.redraw()
   const light=(remote?remote.index:index)>=4
   $('#choices').classList.toggle('lightSet',light)
@@ -220,7 +223,7 @@ function modes(){
 }
 function settings(){
   show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button><button class="secondary" data-act="backups">Резервная копия</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 2.0 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 2.1 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
   show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><p>В «Званиях» можно забрать ежедневный сундук за пять повторов и пять верных ответов. Уроки русского, математики, логики и грамматики дают по очку за верный ответ. Английский даёт очки за верные ответы, включая 2 маны за собранную фразу. За каждое очко английского начисляется 5 XP. Разминка даёт 0,5 очка за повтор.</p><h3>Один повтор</h3>'+
@@ -376,7 +379,7 @@ const actions={
     await request.userChoice
     if(modal.open)installGuide()
   },
-  ...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
+  ...trail.actions,...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
   home:()=>{close();scrollTo({top:0,behavior:'smooth'})},close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{
@@ -421,12 +424,13 @@ document.addEventListener('click',e=>{
 })
 modal.oncancel=e=>{e.preventDefault();close()}
 workout.oncancel=e=>{e.preventDefault();stop()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(p.exam||$('#seconds'))path.interrupt();stop()}else {path.warning();if(!remote){stars.checkIn();stars.redraw()}}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(p.exam||$('#seconds'))path.interrupt();stop()}else {path.warning();if(!remote){stars.checkIn();stars.redraw();trail.redraw(false)}}})
 window.addEventListener('pageshow',path.warning)
 window.addEventListener('pagehide',()=>{if(p.exam||$('#seconds'))path.interrupt();party.leave();stop();disconnect()})
 $('#choices').innerHTML=exercises.map((ex,i)=>'<button data-act="choose" class="choice" data-id="'+i+'" style="--c:'+(i===3?'#bd9cff':colors[i%4])+'" title="'+gain(i)+'">'+icon('Check')+art(i)+ex.name+'<small>'+(i===3?'Сила +3 · Выносл. +2':gain(i))+'</small></button>').join('')
 $('#drills').innerHTML=drills.map(([title,gain],i)=>'<button data-act="drill" data-id="'+i+'" style="--c:'+colors[i]+'"><span class="flashcard">'+['Aa','A_','Яа','A B'][i]+'</span><b>'+title+'</b><small>'+gain+'</small></button>').join('')
 decorate(document)
+pathIcons($('#paths'))
 if(pages){
   $('#pair').setAttribute('aria-label','Установить игру на телефон')
   connectionUI()

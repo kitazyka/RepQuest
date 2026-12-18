@@ -73,7 +73,7 @@ export function observatory(get,show,save,refresh,state){
     const s=sky(get()),pity=s.pity[kind]
     focus=kind?21:9
     show('Звёздный призыв',wallets(s)+tabs(kind,'summon')+board+
-      '<div class="showcase">'+btn('cycleStar','‹',-1)+'<div id="featured"></div>'+btn('cycleStar','›',1)+'</div>'+
+      '<div class="summonSwitch">'+btn('cycleStar','‹',-1)+'<div id="featured"></div>'+btn('cycleStar','›',1)+'</div>'+
       '<div class="pity"><span>До 4★ или выше · '+(5-pity[0])+'</span><b>До 5★ · '+(20-pity[1])+'</b></div>'+
       '<progress class="wishing" value="'+pity[1]+'" max="20"></progress>'+summonButtons(s)+
       '<div class="starLinks">'+btn('oddsStar','Шансы')+btn('album','Коллекция',kind)+btn('historyStar','История')+'</div>'+
