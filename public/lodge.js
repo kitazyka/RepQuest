@@ -137,7 +137,7 @@ export function explore(p,show,commit,guest=false,busy=()=>false,navigate){
     '<div class="houseBar"><b id="roomName"></b><strong id="homeWallet"></strong></div>'+
     '<canvas id="interior" class="walk" width="256" height="216" tabindex="0" aria-label="Комната. Нажмите на пол или предмет. Стрелки или WASD для движения, пробел для действия."></canvas>'+
     '<div id="homeHint" role="status"></div><div class="houseActions"><button id="interact" class="primary"></button><button id="changeRoom" class="secondary"></button></div>'+
-    (guest?btn('backToFriend','К карточке друга'):'<div class="duo">'+btn('decorateHouse','Обстановка')+btn('stations','Магазин станков')+'</div>')+
+    (guest?btn('backToFriend','К карточке друга'):'<div class="houseMenu">'+btn('decorateHouse','Мебель')+btn('stations','Станки')+btn('themes','Отделка')+'</div>')+
     '<p class="note">Коснись пола или предмета. На ПК можно бегать стрелками или WASD, пробел — действие.</p>')
   if(guest)$('#hostName').textContent=p.name
   const canvas=$('#interior'),c=canvas.getContext('2d'),gear=equipment(p)

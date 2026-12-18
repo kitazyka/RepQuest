@@ -10,7 +10,11 @@ const btn=(a,t,i='',primary=false,disabled=false)=>'<button data-act="'+a+'" dat
 const scene='<canvas id="interior" width="188" height="112"></canvas>'
 const wallet=p=>'<div class="wallet"><strong>◉ '+p.coins+' монет</strong><span>✦ '+p.shards+' оск.</span></div>'
 export function departments(tab){
-  return '<div class="departments">'+['shop','runes','supplies','house','charms','pets','stations','themes'].map((a,i)=>'<button data-act="'+a+'" aria-pressed="'+(i===tab)+'">'+['Лавка','Руны','Бонусы','Дом','Обереги','Питомцы','Станки','Стиль'][i]+'</button>').join('')+'</div>'
+  const home=[3,6,7].includes(tab)
+  const tabs=home?[[3,'decorateHouse','Мебель'],[6,'stations','Станки'],[7,'themes','Отделка']]:
+    [[0,'shop','Лавка'],[1,'runes','Руны'],[2,'supplies','Бонусы'],[4,'charms','Обереги'],[5,'pets','Питомцы']]
+  return '<div class="departments '+(home?'houseMenu':'shopMenu')+'">'+
+    tabs.map(([i,a,label])=>'<button data-act="'+a+'" aria-pressed="'+(i===tab)+'">'+label+'</button>').join('')+'</div>'
 }
 export function visit(card,show){
   if(!card.house)return
@@ -87,7 +91,7 @@ export function village(state,get,show,save,refresh,launch,knees,navigate){
           '<button data-act="trade" data-id="'+i+'" '+(disabled?'disabled':'')+'>'+
           (active?key==='station'?'Установлено':'✓ Снять':bought?'Выбрать':'◉ '+price)+'</button></article>'
       }).join('')+'</div>'+
-      (p.house?btn('house','Войти в дом'):'')+btn('mine','За монетами в шахту'))
+      (p.house&&tab>=2?btn('house','Войти в дом'):'')+(tab<2?btn('mine','За монетами в шахту'):''))
     document.querySelectorAll('[data-sprite]').forEach(el=>souvenir(el,tab,+el.dataset.sprite))
     if(selected!=null)$('#modal').scrollTop=selected
   }

@@ -1,5 +1,5 @@
-const cacheName='repquest-v16'
-const files=['./','index.html','app.js','example.js','engine.js','camera.js','art.js','pair.js','icons.js','style.css','twilight.css','field.css','roster.js','roster.css','field.js','trails.js','actors.js','impacts.js','observatory.js','starlight.js','costumes.js','portal.js','battle.js','interiors.js','estate.js','village.js','relay.js','campaign.js','journey.js','lessons.js','friends.js','social.js','dungeon.js','vault.js','mail.js','post.js','access.js','backup.js','lodge.js','market.js','sprites.js','study.js','learning.js','topics.js','vendor/peerjs.min.js','adventure.js',
+const cacheName='repquest-v17'
+const files=['./','index.html','app.js','example.js','engine.js','camera.js','art.js','pair.js','icons.js','style.css','twilight.css','field.css','roster.js','roster.css','sections.css','appearance.js','scholar.js','field.js','trails.js','actors.js','impacts.js','observatory.js','starlight.js','costumes.js','portal.js','battle.js','interiors.js','estate.js','village.js','relay.js','campaign.js','journey.js','lessons.js','friends.js','social.js','dungeon.js','vault.js','mail.js','post.js','access.js','backup.js','lodge.js','market.js','sprites.js','study.js','learning.js','topics.js','vendor/peerjs.min.js','adventure.js',
   'manifest.webmanifest','logo.svg','icon192.png','icon512.png','fonts/pixel.ttf','fonts/russo.ttf',
   'vendor/qr.js','vendor/vision_bundle.mjs','vendor/pose.task',
   ...['vision_wasm_internal','vision_wasm_nosimd_internal'].flatMap(x=>['js','wasm'].map(ext=>'vendor/wasm/'+x+'.'+ext))]

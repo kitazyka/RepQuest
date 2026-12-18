@@ -71,13 +71,15 @@ function grove(canvas,total,n){
 }
 export function trails(get,show,save,refresh){
   let selected=0
+  try{selected=localStorage.getItem('rq-discipline')==='1'?1:0}catch{}
   const el=id=>document.getElementById(id)
   function redraw(remote){
     const tab=remote?0:selected
     el('disciplines').hidden=!!remote
     ;[document.querySelector('.training'),el('academy'),el('trail')].forEach((panel,i)=>{
       panel.hidden=i!==tab
-      el('disciplines').children[i].setAttribute('aria-pressed',String(i===tab))
+      if(i<2)el('disciplines').children[i].setAttribute('aria-pressed',String(i===tab))
+      else el('trailLink').hidden=!!remote||tab===2
     })
     const {scores,n,total,reward,paid}=trailStatus(get())
     el('trailCount').textContent=paid?'✓':n+'/3'
@@ -204,5 +206,10 @@ export function trails(get,show,save,refresh){
         '<button class="primary" data-act="close">К тропе</button>')
     }
   }
-  return {redraw,actions:{discipline:i=>{selected=i;redraw(false)},pairs,patrol,plant:()=>{if(claimTrail(get()))save();refresh()}}}
+  return {redraw,actions:{discipline:i=>{
+    selected=i
+    if(i<2)try{localStorage.setItem('rq-discipline',String(i))}catch{}
+    redraw(false)
+    window.scrollTo(0,0)
+  },pairs,patrol,plant:()=>{if(claimTrail(get()))save();refresh()}}}
 }

@@ -12,16 +12,19 @@
 <link rel="stylesheet" href="twilight.css">
 <link rel="stylesheet" href="field.css">
 <link rel="stylesheet" href="roster.css">
+<link rel="stylesheet" href="sections.css">
+<script src="appearance.js"></script>
 <script defer src="vendor/peerjs.min.js"></script>
 <script defer src="vendor/qr.js"></script>
 <script type="module" src="app.js"></script>
 </head>
-<body>
+<body data-screen="home">
 <header><div class="wrap top">
 <button class="brand" data-act="home"><img src="logo.svg" alt="">Rep<span>Quest</span></button>
-<nav>
-<button class="active" data-act="home"><i data-icon="Gamepad2"></i>Приключение</button>
-<button data-act="quests"><i data-icon="ScrollText"></i>Задания<b id="dot" hidden></b></button>
+<nav aria-label="Основные разделы">
+<button class="active" data-act="home"><i data-icon="Gamepad2"></i>Бой</button>
+<button data-act="practice"><i data-icon="Dumbbell"></i>Занятия</button>
+<button data-act="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z"/></svg>Дом</button>
 <button data-act="inventory"><i data-icon="Backpack"></i>Инвентарь</button>
 <button data-act="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2M16 4q6 4 0 8m2 3q4 1 4 6"/></svg>Друзья<b id="mailDot" aria-label="Новое письмо" hidden></b></button>
 </nav>
@@ -45,7 +48,7 @@
 <strong id="waveLabel"></strong>
 <div id="waveHint"></div></div>
 <button class="battleButton" data-act="fight" id="fight">В бой</button></div>
-<div id="paths"><button data-act="journal"><i data-icon="ScrollText"></i><span id="journalLabel">Сюжет</span></button><button data-act="tower"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3v6l2 2-2 10h14l-2-10 2-2V3h-3v3h-3V3h-2v3H8V3zM7 11h10M12 16v5"/></svg><span id="towerLabel">Башня</span></button><button data-act="mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21 18 6M8 3Q19 3 21 16L8 3Z"/></svg><span id="mineLabel">Шахта</span></button><button data-act="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z"/></svg>Дом</button><button data-act="book"><b>Aa</b>Учебник</button></div>
+<div id="paths"><button data-act="journal"><i data-icon="ScrollText"></i><span id="journalLabel">Сюжет</span></button><button data-act="tower"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3v6l2 2-2 10h14l-2-10 2-2V3h-3v3h-3V3h-2v3H8V3zM7 11h10M12 16v5"/></svg><span id="towerLabel">Башня</span></button><button data-act="mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21 18 6M8 3Q19 3 21 16L8 3Z"/></svg><span id="mineLabel">Шахта</span></button><button data-act="quests"><i data-icon="ScrollText"></i>Задания<b id="dot" hidden></b></button></div>
 </section>
 <section class="panel hero">
 <div class="row"><h2>Герой</h2><div class="buttons"><button data-act="guest" id="guest"><i data-icon="Smartphone"></i>Гость</button><button data-act="about" aria-label="О характеристиках"><i data-icon="CircleHelp"></i></button></div></div>
@@ -56,9 +59,8 @@
 <div id="stats"></div><button id="equipment" data-act="inventory" aria-label="Открыть инвентарь"></button></section>
 <section class="panel practice">
 <div id="disciplines" role="group" aria-label="Занятия">
-<button data-act="discipline" data-id="0" aria-pressed="true">Тренировка</button>
+<button data-act="discipline" data-id="0" aria-pressed="true">Физические</button>
 <button data-act="discipline" data-id="1" aria-pressed="false">Учёба</button>
-<button data-act="discipline" data-id="2" aria-pressed="false">Тропа дня <b id="trailCount"></b></button>
 </div>
 <section class="training">
 <div class="row"><h2>Упражнения</h2><div class="buttons"><button data-act="example"><i data-icon="Play"></i>Пример</button><button data-act="history"><i data-icon="History"></i>История</button></div></div>
@@ -80,16 +82,11 @@
 <button data-act="subjects" data-id="2"><b>∑</b>Математика<small></small></button>
 <button data-act="subjects" data-id="3"><b>◇</b>Логика<small></small></button>
 </div>
+<button id="scholar" data-act="scholar"><canvas width="42" height="38" id="owl"></canvas><span><b>Совёнок дня</b><small id="lessonGoal"></small><span id="feathers"></span></span><strong>›</strong></button>
 <button id="merits" data-act="merits"></button>
 </section>
 <section id="trail" hidden></section>
-</section>
-<section class="panel weekly">
-<div class="row"><h2>Сундук недели</h2><button data-act="quests" aria-label="Все задания"><i data-icon="ChevronRight"></i></button></div>
-<button class="loot" data-act="quests" aria-label="Награды"><span>✦</span><canvas data-pixel="chest"></canvas><span>✧</span></button>
-<div class="row"><strong>Любые повторы</strong><span id="goal"></span></div>
-<div class="track"><div id="weekly"></div></div>
-<div id="deadline"></div>
+<button id="trailLink" data-act="discipline" data-id="2"><i data-icon="MapPin"></i>Тропа дня <b id="trailCount"></b><span>›</span></button>
 </section>
 </div>
 </main>

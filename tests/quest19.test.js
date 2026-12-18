@@ -103,9 +103,10 @@ test('Каждая тема имеет правило и пример, вари�
       assert.equal(retry.task,q.task)
       assert.equal(solve(p,retry,q.answer),true)
       const after=progress(p)
-      assert.equal(after.stats[(k+1)%4],before.stats[(k+1)%4]+1)
+      const gain=p.school.daily%3===0?2:1
+      assert.equal(after.stats[(k+1)%4],before.stats[(k+1)%4]+gain)
       const bonus=Math.floor(after.stats[1]/20)-Math.floor(before.stats[1]/20)
-      assert.equal(after.xp,before.xp+5+20*bonus)
+      assert.equal(after.xp,before.xp+5*gain+20*bonus)
       assert.equal(solve(p,retry,q.answer),undefined)
     }
     assert.equal(p.school.topics[key].known.length,t.size)

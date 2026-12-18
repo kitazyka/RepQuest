@@ -1,0 +1,158 @@
+/* One destination at a time. The PC workout viewer keeps its combined layout. */
+body:not(.viewer)[data-screen="home"] .practice,
+body:not(.viewer)[data-screen="practice"] :is(.stage,.hero,#constellation),
+body:not(.viewer):is([data-screen="inventory"],[data-screen="house"],[data-screen="friends"]) main,
+body.viewer nav{display:none}
+body[data-screen="practice"]:not(.viewer) .dashboard{display:block;max-width:710px;margin:auto}
+body.viewer .practice{grid-column:1/-1}
+body.viewer .top{justify-content:space-between}
+#modal.sectionPage[open]{
+  position:relative;inset:auto;display:block;margin:16px auto;width:min(600px,94%);max-width:94%;
+  max-height:calc(100dvh - 118px);overscroll-behavior:contain;scroll-padding-bottom:16px
+}
+#modal.sectionPage>.row:first-child{padding-bottom:8px}
+#modal.sectionPage:has(.walk){width:min(580px,94%)}
+#paths{grid-template-columns:repeat(4,minmax(0,1fr))}
+#paths button{position:relative}
+#paths #dot{top:10px;right:calc(50% - 19px)}
+#disciplines{grid-template-columns:1fr 1fr}
+#disciplines button{font-size:15px;min-height:51px}
+#trailLink{display:flex;width:100%;padding:14px 18px;font:14px var(--head);gap:10px;color:var(--mist);border-top:1px solid var(--rule)}
+#trailLink span{margin-left:auto;font-size:21px}
+#trailLink b{font:600 14px system-ui;color:var(--honey)}
+.paletteChoice{margin-bottom:16px}
+.paletteChoice button{font-size:16px;min-height:46px}
+.houseMenu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.houseMenu button.secondary{margin-top:8px;font-size:14px}
+.shopMenu{display:flex;flex-wrap:wrap}
+.shopMenu button{flex:1 1 17%;font-size:13px;padding:3px}
+#scholar{display:flex;text-align:left;width:100%;align-items:center;gap:12px;padding:10px 14px 10px 8px;
+  margin-top:14px;background:#1a3445;border:1px solid #41626b;border-radius:9px}
+#scholar>span{flex:1;min-width:0}
+#scholar b,.owlStory b{display:block;color:var(--honey);font:16px var(--head)}
+#scholar small{display:block;color:var(--mist);font-size:13px;margin:3px 0}
+#scholar strong{font:22px var(--head);color:var(--leaf)}
+#owl{width:63px}
+#feathers{display:flex;gap:5px;margin-top:8px}
+#feathers i{height:5px;background:#476077;flex:1;border-radius:2px}
+#feathers i.lit{background:var(--leaf)}
+.owlStory,.scholarStep{display:flex;align-items:center;gap:14px;padding:14px 6px;border-bottom:1px solid var(--rule)}
+#bookOwl{width:92px}
+.owlStory b{font-size:22px;margin-top:5px}
+.scholarStep strong{margin-left:auto}
+.scholarStep b{width:18px}
+.owlPrize{display:block;padding:8px 4px;color:var(--honey);margin-top:6px}
+#content .lessonExtra{display:block;margin-top:6px}
+@media(min-width:831px){
+  nav{gap:clamp(10px,1.55vw,24px)}
+  nav button{gap:5px}
+  .dashboard>.stage{min-width:0}
+  .practice>section{padding:18px 22px 22px}
+  .practice .row h2{font-size:21px}
+  #modal.sectionPage .packTabs button{min-height:52px}
+}
+@media(max-width:1180px){#pair span{display:none}}
+@media(max-width:830px){
+  #modal.sectionPage[open]{margin:10px auto 0;padding:14px;max-height:calc(100dvh - 152px - env(safe-area-inset-bottom))}
+  nav{display:grid;grid-template-columns:1fr 1.16fr 1fr 1.25fr 1fr;gap:0;align-items:center}
+  nav button{height:65px;font-size:clamp(10px,2.95vw,13px)}
+  nav button svg{width:22px;height:22px}
+  #mailDot{right:18%;top:9px}
+  #disciplines button{font-size:14px}
+  #trailLink{padding:11px 14px}
+  .shopMenu button{font-size:clamp(11px,3vw,13px);padding:3px 1px}
+  .shopMenu button:nth-child(4),.shopMenu button:last-child{flex-grow:1.55}
+}
+@media(max-width:365px){
+  #modal.sectionPage[open]{padding:10px}
+  #disciplines button{font-size:13px}
+  #scholar{gap:6px}
+  #owl{width:51px}
+  .houseMenu button.secondary{font-size:12px}
+  .shopMenu button{flex-basis:28%}
+}
+@media(max-height:500px){
+  #modal.sectionPage[open]{max-height:calc(100dvh - 136px - env(safe-area-inset-bottom));margin-top:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #scholar:hover #owl{transform:translateY(-2px)}
+}
+
+/* Light palette: warm paper, blue-black ink, malachite controls. Preserve the
+   actual pixel-art colours, the camera overlays and the white scene labels. */
+:root[data-theme=light]{
+  color-scheme:light;--text:#202e40;--paper:#fffdf7;--fog:#f2f4ee;--sea:#d8f1e7;
+  --line:#d4dcd7;--muted:#526474;--leaf:#116258;--mist:#495e6d;--rule:var(--line);
+  --honey:#87500c;--glint:#925612;--purple:#11665f;--panel:var(--paper);--edge:var(--line);--night:var(--paper)
+}
+[data-theme=light] body{color:var(--text);background:radial-gradient(#d5d9c977 .8px,transparent 1px) 0 0/14px 14px,#f3f0e5}
+[data-theme=light] :is(header,nav){background:#fffaf0;border-color:#d4d9ce}
+[data-theme=light] button:hover{color:var(--text);filter:brightness(.97)}
+[data-theme=light] :is(.panel,dialog,#modal.sectionPage){color:var(--text);background:var(--paper);border-color:#ccd5cd;box-shadow:0 3px #dce0d4}
+[data-theme=light] dialog::backdrop{background:#263f4566}
+[data-theme=light] :is(.panel h2,.panel h3,#modalTitle,.panel #waveLabel,#content h3,.brand,#content summary,#phase){color:var(--text)}
+[data-theme=light] nav .active{color:#08665d}
+[data-theme=light] nav .active:after{background:#16867b}
+[data-theme=light] nav button.active svg{filter:none}
+[data-theme=light] :is(dialog p,dialog li,#content .note,#content p.packHelp,#content p.packEmpty,.studyBar,.stat,.reward small,.row span,.row span b,.hero .buttons button,#live p,#coach,#homeHint,#waveHint){color:var(--mist)}
+[data-theme=light] :is(#constellation,#paths,#disciplines,.modes,.packTabs,.sheetStats,.changes,.track,.steps span){background:var(--fog);border-color:var(--line)}
+[data-theme=light] #constellation{background:var(--paper)}
+[data-theme=light] #constellation button>span,[data-theme=light] .stage #paths button{color:#263849}
+[data-theme=light] :is(#constellation b,.gold,.bossNote,#battleText,#studyToday,.houseBar strong,.contract strong,.ore b,.starLevel,.merit b,.milestones b,.studyTask small,.gift b,.samples button b,#content .owlPrize){color:#8e5013}
+[data-theme=light] #constellation #sparkBalance{color:#11685f}
+[data-theme=light] #constellation #albumCount{color:#7052a5}
+[data-theme=light] .location{color:#fff}
+[data-theme=light] #pause,[data-theme=light] .preview .square{color:white;background:#161c32c9}
+[data-theme=light] .stage .path{border-color:var(--line)}
+[data-theme=light] #fight{background:#ffcb6f;color:#392318}
+[data-theme=light] #fight:disabled{background:#e5e9e7;color:#4f6269}
+[data-theme=light] :is(.secondary,.square,.modes button,.gearTabs button,.departments button,.zones button,.samples button,.houseMenu button,.roomList span,.packTabs button,.starTabs button,.packTools button,.tiles button,.translations button,dialog input,dialog select,#restoreKey,#inviteCode input,#grammar,.duo button,.ranks button){
+  background:#f0f3f4;color:#344a60;border-color:#cdd9de
+}
+[data-theme=light] :is(.modes button,.gearTabs button,.departments button,.zones button,.samples button,.packTabs button,.starTabs button,.ranks button,#disciplines button)[aria-pressed=true]{
+  background:var(--sea);color:#075b50;border-color:#3e9784;box-shadow:inset 0 -2px #168271
+}
+[data-theme=light] #disciplines button{color:var(--mist)}
+[data-theme=light] :is(#store,.wallet,.balance,.goods button,#merits,.merch button){background:#fff0cd;color:#794610;border-color:#e4c990}
+[data-theme=light] #pair svg,[data-theme=light] :is(.link,#equipment,.name button,.gearRow button,.wonWord,.paid,.right,.gain,.talent span,#content .changes .gain,.lessonExtra,.starCash,#vaultAction,.partner,#syncState){color:#12655b}
+[data-theme=light] :is(button.primary,#modal:has(.portal) .primary,#modal:has(.dates) .primary){background:#176e64;border-color:#11574b;color:white;box-shadow:inset 0 -2px #11574b,0 3px #0f5147}
+[data-theme=light] :is(.choice,#drills button,#subjects button,.course,.merit,.lore,.vocab,.question,.chapter,.reward,.feedbackCard,.studyTask,#placed,.gearRow,.goods,.friendRow,.together,.bossNote,.gift,.vaultDoor,.vaultMap li,.shopBanner,.loadout,.partySheet,.member,.merch,.pairSlots button,.packSources button,.itemBenefit,.ore,.displayName,.rate,.dates div,.milestones,#chatLog:not(:empty),#letters div,.effects){
+  background:#f1f5f6;color:var(--text);border-color:#d1dbde
+}
+[data-theme=light] :is(.feedbackCard small,#subjects small,.course small,.merit small,.gearRow small,.goods small,.friendRow small,.together small,.loadout div,.memberNote,.leader small,.pairSlots small,.packSources small,.pity,.rate small,.milestones,.month span,.dates>small,.vaultMap small,.gift small,.vaultDoor small,.shopBanner small,.contract small,.guest-card small,#letters small,#mailState,.marketList .merch p,.lore p,.ranks small){color:var(--mist)}
+[data-theme=light] :is(.training .choice[aria-pressed=true],.translations .right,.goods.equipped,.member.chosen,.marketList .merch.worn,.marketList .merch.worn button,.vaultMap .cleared,.dates .kept,.steps .cleared,#letters .outgoing,.chosen .take,.always,#scholar,.leader,.packSources button:first-child){
+  background:#ddf2e7;border-color:#459584;color:#145a50;box-shadow:none
+}
+[data-theme=light] :is(#grammar,.memberNote b,#subjects button:last-child b,.leader small:last-child,.packSources button:first-child strong,.pairSlots button:first-child small,.shopBanner b,.dates .kept small,.dates .current small){color:#0d6258}
+[data-theme=light] .dates .current{background:#ffdf91;border-color:#e2af4e}
+[data-theme=light] :is(#scholar b,#scholar strong,.owlStory b,.scholarStep.paid){color:#125f54}
+[data-theme=light] #feathers i{background:#aecdc2}
+[data-theme=light] #feathers i.lit{background:#10796c}
+[data-theme=light] :is(.leader strong,.inspectMember strong,.sheetStats b,.changes b,#content h3.packSection,.talent b,#content .packTools button,.marketList .merch strong){color:#23374c}
+[data-theme=light] :is(.gearRow strong,.marketList .merch strong,.choice small,#drills small,.stat b,.inspectMember small,.offer b,.ranks button,.miniStats span,.studyBar b){
+  color:color-mix(in srgb,var(--c,var(--tier,var(--t,#176663))) 44%,#142134) !important
+}
+[data-theme=light] :is(.memberNote small,.pairSlots button:last-child small,.packSection b,#variants small,.packSources strong,#content .packTools button[data-act=shop],#content .packTools button[data-act=catalog],.chapter span,.lore b,.vocab b){color:var(--honey)}
+[data-theme=light] .take{background:#d6e8ed;color:#1b465b;border-color:#a4bfca}
+[data-theme=light] :is(.take.dust,.course b,#subjects b,#subjects button:nth-child(2) b,#subjects button:last-child b){background:#e7e1f3;border-color:#cec2e9;color:#583c8a}
+[data-theme=light] .starCash span+span{color:#684395}
+[data-theme=light] .castGrid button{color:#fffbea}
+[data-theme=light] #featured small{color:#116258}
+[data-theme=light] #featured .starLevel,[data-theme=light] .displayName .starLevel{color:#91601a!important}
+[data-theme=light] :is(#roomError,#content .warning,.missWord,.cost,.changes .cost,#mailWarning,.warning){color:#a03936}
+[data-theme=light] .translations .wrong{background:#ffe5df;color:#8e3932;border-color:#cf7066}
+[data-theme=light] #avatar{background:#cee8e0;border-color:#82b5a5}
+[data-theme=light] .waypoint.done b{background:#c9ecdc}
+[data-theme=light] .waypoint.alt{color:#185e83}
+[data-theme=light] #signals button{background:#e1e9f4;color:#344c6e}
+[data-theme=light] #signals .lit,[data-theme=light] #signals button:enabled:active{background:#ffca66;color:#412d24}
+[data-theme=light] #pairHint{color:var(--honey)}
+[data-theme=light] .camp{color:#ffdc91}
+[data-theme=light] .pulls .secondary small{color:#175764}
+[data-theme=light] .slot{background:#23314c}
+[data-theme=light] .track #experience{background:#177e70}
+[data-theme=light] :is(.steps .current,.vaultMap .here){color:#754214;background:#ffedc5}
+[data-theme=light] .fighters,[data-theme=light] .fighters b:last-child{color:#234962}
+[data-theme=light] #modal:has(.portal) .secondary{color:#25445a}
+[data-theme=light] .steps span:not(.cleared):not(.current){color:#536578}
+[data-theme=light] #content :is(h3[style*="color"],[data-act="relics"][style],.note span[style*="color"]){color:#425974!important}

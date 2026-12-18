@@ -1,3 +1,4 @@
+import {lessonBonus,bonusLine,owlPanel,owlGuide} from './scholar.js'
 import {charge} from './starlight.js'
 import {progress,sum} from './engine.js'
 import {mix,lessons} from './lessons.js'
@@ -24,7 +25,7 @@ export function register(p,k){
   const data=p.school??={wins:[oldScore(p),0,0,0],topics:{},day:'',daily:0}
   if(data.day!==today()){data.day=today();data.daily=0}
   data.daily++;data.wins[k]++
-  charge(p,'lessons')
+  return lessonBonus(p,data.daily,charge(p,'lessons'))
 }
 export function validSchool(data){
   if(data===undefined)return true
@@ -37,11 +38,13 @@ export function validSchool(data){
         (v.retry==null||nat(v.retry)&&v.retry<size)
     })
 }
+const dailyAnswers=(p,day)=>p.school?.day===day?p.school.daily:0
+export const nextBonus=p=>Number(dailyAnswers(p,today())%3===2)
 export function challenge(p){
   const day=today()
   const midnight=new Date().setHours(0,0,0,0)
   const reps=sum(p.history.filter(h=>h.session>=midnight&&h.session<=Date.now()).map(h=>h.count))
-  const answers=p.school?.day===day?p.school.daily:0
+  const answers=dailyAnswers(p,day)
   return {reps,answers,paid:p.school?.paid===day,ready:reps>=5&&answers>=5}
 }
 export function balanceChest(p){
@@ -68,9 +71,9 @@ export function solve(p,q,choice){
   if(!p.school)p.school={wins:[oldScore(p),0,0,0],topics:{},day:'',daily:0}
   const data=p.school.topics[q.key]??={cursor:0,known:[]}
   if(correct){
-    register(p,q.k)
+    q.bonus=register(p,q.k)
     const s=p.study??={points:[0,0,0,0],recent:[],today:0}
-    s.points[(q.k+1)%4]++
+    s.points[(q.k+1)%4]+=1+q.bonus.stat
     if(q.k===0){
       if(s.day!==today()){s.day=today();s.today=0}
       s.today++
@@ -90,6 +93,7 @@ function badge(p,k){
 export function learning(get,show,save,refresh){
   function redraw(){
     const p=get(),a=standing(p,0),c=challenge(p)
+    owlPanel(p,c.answers)
     $('#englishRank').textContent='Ур. '+a.level+' · '+a.title
     $('#merits').textContent=c.ready&&!c.paid?'Забрать сундук за баланс':'Звания и сундук за баланс'
     document.querySelectorAll('#subjects small').forEach((el,i)=>el.textContent='Ур. '+standing(p,i+1).level)
@@ -118,7 +122,7 @@ export function learning(get,show,save,refresh){
   function practiceTopic(id,n=1){
     const q=task(get(),id),{k}=q,t=courses[k][id%100]
     const before=standing(get(),k)
-    show(t.title,'<div class="studyBar"><b>Задание '+n+' / 3</b><span>+1 к '+gains[k]+'</span></div>'+
+    show(t.title,'<div class="studyBar"><b>Задание '+n+' / 3</b><span>+'+(1+nextBonus(get()))+' к '+gains[k]+'</span></div>'+
       '<div class="studyTask">'+q.task+'</div><div class="translations" id="quiz">'+q.options.map(a=>'<button>'+a+'</button>').join('')+'</div>'+
       '<details><summary>Посмотреть правило</summary><p>'+t.rule+'</p><p>'+t.example+'</p></details><div id="review" aria-live="polite"></div>')
     const buttons=[...document.querySelectorAll('#quiz button')]
@@ -133,7 +137,7 @@ export function learning(get,show,save,refresh){
       })
       const a=standing(get(),k),next=ok&&n===3
       $('#review').innerHTML='<div class="feedbackCard"><strong class="'+(ok?'wonWord':'missWord')+'">'+
-        (ok?'Верно! +1 к '+gains[k]:'Ответ · '+q.answer)+'</strong><p>'+q.why+'</p>'+
+        (ok?'Верно! +'+(1+q.bonus.stat)+' к '+gains[k]:'Ответ · '+q.answer)+'</strong>'+(ok?bonusLine(q.bonus):'')+'<p>'+q.why+'</p>'+
         (before.level<a.level?'<b>Уровень '+a.level+' · '+a.title+'</b>':'')+'</div>'+
         (next&&courses[k][id%100+1]?btn('topic','Новая тема · '+courses[k][id%100+1].title,id+1,true):'')+
         '<button id="nextQuiz" class="'+(next?'secondary':'primary')+'">'+(next?'Ещё три задания':ok?'Дальше':'Попробовать ещё раз')+'</button>'+btn('subjects','Все темы',k)
@@ -141,5 +145,5 @@ export function learning(get,show,save,refresh){
       $('#nextQuiz').scrollIntoView({block:'nearest'})
     })
   }
-  return {redraw,actions:{subjects,topic,practiceTopic,merits,balanceChest:()=>{if(balanceChest(get())){save();refresh()}merits()}}}
+  return {redraw,actions:{scholar:()=>owlGuide(get(),challenge(get()).answers,show),subjects,topic,practiceTopic,merits,balanceChest:()=>{if(balanceChest(get())){save();refresh()}merits()}}}
 }

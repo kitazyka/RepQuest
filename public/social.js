@@ -155,7 +155,7 @@ export function social(getProfile,myCard,show,save){
     if(phase==='battle'||phase==='result'){
       if($('#sessionNote'))$('#sessionNote').textContent='Соединение закрыто. Для нового боя создайте комнату.'
       if($('#again'))$('#again').hidden=true
-    }else friends(reason==='peer-unavailable'?'Комната не найдена. Проверьте код и версию 2.2 на обоих устройствах.':reason==='relay'?'Канал HTTPS недоступен или время ожидания вышло. Создайте запасную комнату PeerJS.':'Связь прервалась или комната недоступна. Проверьте код и интернет. Создайте обычную комнату или обменяйтесь карточками.')
+    }else friends(reason==='peer-unavailable'?'Комната не найдена. Проверьте код и версию 2.3 на обоих устройствах.':reason==='relay'?'Канал HTTPS недоступен или время ожидания вышло. Создайте запасную комнату PeerJS.':'Связь прервалась или комната недоступна. Проверьте код и интернет. Создайте обычную комнату или обменяйтесь карточками.')
   }
   function connect(key,isHost){
     leave();verified=false;expected='';syncKey=null;notes=[];offline=false;me=myCard();host=isHost;other=null;phase='connect';nextMode=null
@@ -199,7 +199,7 @@ export function social(getProfile,myCard,show,save){
       return lobby()
     }
     if((host&&phase==='invite'&&m.type==='join')||(!host&&phase==='waiting'&&m.type==='welcome')){
-      if(m.version!==18)return friends('Обновите игру до версии 2.2 на обоих устройствах и создайте новую комнату.')
+      if(m.version!==18)return friends('Обновите игру до версии 2.3 на обоих устройствах и создайте новую комнату.')
       other=readCard(m.card)
       if(other&&blocked(other.id))return friends('Этот номер гостя заблокирован.')
       if(!other||other.id===me.id)return friends('Для боя нужны два разных героя.')

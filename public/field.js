@@ -121,10 +121,9 @@ export function pathIcons(paths){
  ['  xxxxxxxx  ',' xwwwwwwwgx ',' xgxppppxgx ',' xgxwwwgxgx ','  xpppppgx  ','  xpgggpgx  ','  xpppppgx  ','  xpggppgx  ',' xxxxxxxgx  ',' xwwwwwggx  ',' xggggggx   ','  xxxxxx    '],
  ['xx xx xx xx ','xbxbbxbbxbx ','xbwwwwwwwbx ',' xbbbbbbbx  ',' xggbbbbdx  ',' xggbdbbdx  ',' xbbbdggdx  ',' xbbbdggdx  ',' xbbxxbbdx  ',' xbxggxbdx  ','xxbxggxbxxx ','xdddddddddx '],
  ['    xxxx    ','   xwwwwxx  ','    xbbwwxx ','     xggxwx ','    xgogxbx ','   xgox xbx ','  xgox   xx ',' xgox  x    ','xgox  xcx   ','xox  xcccx  ','xx   xbbbx  ','      xxx   '],
- ['     xx  xx ','    xrrxxgx ','   xrrrrox  ','  xrrrroorx ',' xrrrooooorx','xoooooooooox',' xwppppppgx ',' xpbbpggpgx ',' xpbbpoxpgx ',' xppppoxpgx ',' xggggooggx ','  xxxxxxxx  '],
- ['            ',' xxxxx xxxx ',' xwwwgxwwwxx','xbppppxpppgx','xbpggpxpgggx','xbppppxpppgx','xbpggpxpgggx','xbppppxpppgx','xbggggxggggx','xddddddddddx',' xxxxxxxxxx ','            ']
+ ['  xxxxxxxx  ',' xxwwwwwwxx ',' xwggggggwx ','xwgoooooogwx','xggxxxxxxggx','xxxxgwwgxxxx','xooxgwwgxoox','xgoxxggxxogx','xggooxxooggx',' xgoooooogx ',' xxxxxxxxxx ','            ']
  ]
- const palette={x:ink,b:'#9fb5ee',d:'#585b94',r:'#ff7968',g:'#ecb25c',p:'#ffdf9a',w:'#fff4da',o:'#b65643',c:'#62e5db'}
+ const palette={x:ink,b:'#9fb5ee',d:'#585b94',g:'#ecb25c',p:'#ffdf9a',w:'#fff4da',o:'#b65643',c:'#62e5db'}
  paths.querySelectorAll('button').forEach((btn,i)=>{
    btn.querySelector('svg,b')?.remove()
    const cv=document.createElement('canvas');cv.width=cv.height=12

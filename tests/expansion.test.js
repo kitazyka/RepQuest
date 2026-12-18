@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {Counter,progress,initial,earn} from '../public/engine.js'
 import {illustration} from '../public/example.js'
 import {build,ensureGear,encounter,tick,loot} from '../public/battle.js'
+import {sky} from '../public/starlight.js'
+import {nextBonus} from '../public/learning.js'
 import {lesson,mark} from '../public/study.js'
 import {lessons} from '../public/lessons.js'
 import {purchase,collections,dailyUse} from '../public/market.js'
@@ -31,8 +33,8 @@ test('Четыре урока дают очки ровно один раз и н
     assert.equal(mark(p,wrong,'').correct,false)
     assert.equal(p.words[wrong.card.id].wins,0)
   }
-  assert.deepEqual(progress(p).stats,[1,1,1,2])
-  assert.equal(progress(p).xp,25)
+  assert.deepEqual(progress(p).stats,[1,1,2,2])
+  assert.equal(progress(p).xp,30)
   assert.equal(p.study.today,4)
   assert.deepEqual(p.totals,[0,0,0,0])
   assert.deepEqual(p.weekly,[0,0,0,0])
@@ -188,4 +190,30 @@ test('Перенос очков, комнаты и спутника через �
   assert.deepEqual(decodeCard(encodeCard(card)),card)
   assert.equal(readCard({...card,interior:{pet:9}}),null)
   assert.equal(validSnapshot({...p,index:6,count:1,weekCount:1,hint:'',running:true}),true)
+})
+
+test('Совёнок награждает за учёбу без камеры и обнуляет только дневной прогресс',()=>{
+  const p=hero(0),start=sky(p).sparks
+  for(let n=1;n<=16;n++){
+    if(n===3)mark(p,lesson(p,0),'')
+    const q=lesson(p,0)
+    assert.equal(nextBonus(p),Number(n%3===0))
+    mark(p,q,q.answer)
+    assert.equal(mark(p,q,q.answer),null)
+    assert.equal(p.school.daily,n)
+    assert.equal(p.study.points[0],n+Math.floor(n/3))
+    assert.equal(p.coins,n>=3?6:0)
+    assert.equal(p.chests,n>=10?1:0)
+    assert.equal(sky(p).sparks-start,Math.floor(n/3)+(n>=6?5:0)+(n>=15?10:0))
+  }
+  p.school.day='2000-01-01'
+  for(let i=0;i<3;i++){
+    const q=lesson(p,3)
+    mark(p,q,q.answer)
+  }
+  assert.equal(p.school.daily,3)
+  assert.equal(p.school.wins[0],19)
+  assert.equal(p.study.points[3],7)
+  assert.equal(p.coins,12)
+  assert.deepEqual(p.history,[])
 })

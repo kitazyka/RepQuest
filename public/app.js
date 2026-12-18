@@ -112,11 +112,52 @@ function gain(i){
 function ratio(n,total,unit=''){
   return '<b>'+num(n)+'</b> / '+total+unit
 }
+// The last play or practice screen stays underneath the three full-page sections.
+let baseScreen='home'
+try{if(localStorage.getItem('rq-screen')==='practice')baseScreen='practice'}catch{}
+function screen(name){
+  document.body.dataset.screen=name
+  for(const button of document.querySelectorAll('nav button')){
+    const current=name===button.dataset.act
+    button.classList.toggle('active',current)
+    if(current)button.setAttribute('aria-current','page')
+    else button.removeAttribute('aria-current')
+  }
+}
+function navigate(name){
+  if(modal.open)close()
+  if(modal.open)return
+  if(name==='practice'||name==='home'){
+    baseScreen=name
+    try{localStorage.setItem('rq-screen',name)}catch{}
+    screen(name)
+  }else{
+    modal.classList.add('sectionPage')
+    screen(name)
+    actions[name]()
+    if(!modal.open)restoreScreen()
+  }
+  scrollTo(0,0)
+}
+function restoreScreen(){
+  modal.classList.remove('sectionPage')
+  screen(baseScreen)
+}
+function theme(i){
+  const light=i===1
+  document.documentElement.dataset.theme=light?'light':'dark'
+  $('meta[name=theme-color]').content=light?'#fffaf0':'#0a1525'
+  try{localStorage.setItem('rq-theme',light?'light':'dark')}catch{notify('Тема сохранится только до закрытия игры')}
+  document.querySelectorAll('[data-act=theme]').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+}
 function show(title,html){
   $('#modalTitle').textContent=title
   content.innerHTML=html
   decorate(content)
-  if(!modal.open)modal.showModal()
+  if(!modal.open){
+    if(modal.classList.contains('sectionPage'))modal.show()
+    else modal.showModal()
+  }
   modal.scrollTop=0
 }
 function close(){
@@ -124,6 +165,7 @@ function close(){
   party.leave()
   if(mode==='waiting')disconnect()
   modal.close()
+  restoreScreen()
 }
 function drawProfile(){
   rollover(p);prepare(p)
@@ -148,10 +190,7 @@ function drawProfile(){
   pixel($('#avatar'),'avatar',data.skin,state.gear)
   $('#stats').innerHTML=stats.map((v,i)=>'<div class="stat" style="--c:'+colors[i]+'">'+art(['sword','heart','bolt','gem'][i])+names[i]+'<b>'+num(v)+'</b></div>').join('')
   decorate($('#stats'))
-  const n=remote?remote.weekCount:sum(p.weekly)
-  $('#weekly').style.width=Math.min(n*2,100)+'%'
-  $('#goal').innerHTML=ratio(Math.min(n,50),50)
-  $('#deadline').innerHTML=n>=50?(remote?'Задание выполнено':p.claimed.includes(0)?'Награда получена':'<button data-act="claim" data-id="0">Открыть сундук</button>'):icon('Clock3')+'До понедельника, 00:00'
+  if(remote)$('#live p').textContent=(remote.running?remote.hint:'Выберите упражнение на телефоне')+' · За неделю '+remote.weekCount
   $('#dot').hidden=remote||!(p.prize||p.chests||quests(p).some(([,v,t],i)=>v>=t&&!p.claimed.includes(i)))
   $('#variants').hidden=!!remote||index!==0
   document.querySelectorAll('#variants button').forEach((el,i)=>el.setAttribute('aria-pressed',String(Boolean(i)===easy)))
@@ -219,14 +258,16 @@ function guest(){
 function modes(){
   return '<h3>Подсчёт повторов</h3><div class="modes" role="group" aria-label="Режим подсчёта">'+
     ['Мягкий','Строгий'].map((name,i)=>'<button data-act="sensitivity" data-id="'+i+'" aria-pressed="'+(soft===(i===0))+'">'+name+'</button>').join('')+
-    '</div><p class="note">Мягкий режим допускает меньшую амплитуду. Положение ног проверяется всегда. Вариант отжиманий выбирайте на главном экране.</p>'
+    '</div><p class="note">Мягкий режим допускает меньшую амплитуду. Положение ног проверяется всегда. Вариант отжиманий выбирайте в разделе «Занятия».</p>'
 }
 function settings(){
-  show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button><button class="secondary" data-act="backups">Резервная копия</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 2.2 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+  const light=document.documentElement.dataset.theme==='light'
+  show('Настройки','<h3>Оформление</h3><div class="modes paletteChoice" role="group" aria-label="Тема">'+
+    ['☾ Тёмная','☀ Светлая'].map((title,i)=>'<button data-act="theme" data-id="'+i+'" aria-pressed="'+(Boolean(i)===light)+'">'+title+'</button>').join('')+'</div>'+(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button><button class="secondary" data-act="backups">Резервная копия</button>'+modes())+
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 2.3 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
-  show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><p>В инвентаре выберите героя и питомцев. Их бонусы работают в бою и не меняют очки тренировок.</p><p>В «Званиях» можно забрать ежедневный сундук за пять повторов и пять верных ответов. Уроки русского, математики, логики и грамматики дают по очку за верный ответ. Английский даёт очки за верные ответы, включая 2 маны за собранную фразу. За каждое очко английского начисляется 5 XP. Разминка даёт 0,5 очка за повтор.</p><h3>Один повтор</h3>'+
+  show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><p>В инвентаре выберите героя и питомцев. Их бонусы работают в бою и не меняют очки тренировок.</p><p>Каждый третий верный ответ за день даёт дополнительное очко характеристики. За 3, 6, 10 и 15 ответов совёнок приносит награды.</p><p>В «Званиях» можно забрать ежедневный сундук за пять повторов и пять верных ответов. Уроки русского, математики, логики и грамматики дают по очку за верный ответ. Английский даёт очки за верные ответы, включая 2 маны за собранную фразу. За каждое очко английского начисляется 5 XP. Разминка даёт 0,5 очка за повтор.</p><h3>Один повтор</h3>'+
     exercises.map((ex,i)=>'<p>'+ex.name+' — '+(i===0?'+2 к силе, с колен +0,25':gain(i))+'</p>').join('')+
     '<p>Каждые 5 повторов дают 1 ману. Каждая единица силы, выносливости или ловкости приносит 5 XP. За 100 XP герой получает уровень.</p><h3>Умения героя</h3>'+
     '<p>Рывок — за каждые 20 силы герой пробегает ещё 10 м.</p><p>Второе дыхание — за каждые 20 выносливости герой получает ещё 20 XP.</p><p>Искра — каждые 20 ловкости дают ещё 2 маны.</p>'+
@@ -298,6 +339,7 @@ function snapshot(){
 }
 function connectionUI(){
   $('#pair').innerHTML=icon(mode?'Link2':'Smartphone')+'<span>'+(pages?'Установить игру':mode?'Соединение':'Подключить телефон')+'</span>'
+  document.body.classList.toggle('viewer',!!remote)
   $('#live').hidden=!remote
   if(remote){
     $('#live').innerHTML='<div class="row"><b></b><button data-act="disconnect">Отключить</button></div><p></p>'
@@ -380,7 +422,7 @@ const actions={
     if(modal.open)installGuide()
   },
   ...trail.actions,...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
-  home:()=>{close();scrollTo({top:0,behavior:'smooth'})},close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
+  home:()=>navigate('home'),practice:()=>navigate('practice'),theme,close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{
     const i=remote?remote.index:index
@@ -420,7 +462,19 @@ document.addEventListener('click',e=>{
   if(!b||b.disabled)return
   const action=b.dataset.act
   if(remote&&['roster','packInspect','packPet','packWear','calendar','summon','album','house','mine','friends','shop','journal','book','tower','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
+  if(b.closest('nav')||b.classList.contains('brand')){
+    if(!remote)navigate(action)
+    return
+  }
+  if(modal.classList.contains('sectionPage')&&b.closest('header')){
+    close()
+    if(modal.open)return
+  }
+  if(!modal.open&&['inventory','house','friends'].includes(action))return navigate(action)
   actions[action](Number(b.dataset.id))
+})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&modal.open&&modal.classList.contains('sectionPage')){e.preventDefault();close()}
 })
 modal.oncancel=e=>{e.preventDefault();close()}
 workout.oncancel=e=>{e.preventDefault();stop()}
@@ -431,6 +485,7 @@ $('#choices').innerHTML=exercises.map((ex,i)=>'<button data-act="choose" class="
 $('#drills').innerHTML=drills.map(([title,gain],i)=>'<button data-act="drill" data-id="'+i+'" style="--c:'+colors[i]+'"><span class="flashcard">'+['Aa','A_','Яа','A B'][i]+'</span><b>'+title+'</b><small>'+gain+'</small></button>').join('')
 decorate(document)
 pathIcons($('#paths'))
+restoreScreen()
 if(pages){
   $('#pair').setAttribute('aria-label','Установить игру на телефон')
   connectionUI()
