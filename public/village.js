@@ -1,7 +1,8 @@
+import {subjects,squareActions} from './square.js'
 import {collections,purchase as trade} from './market.js'
 import {souvenir} from './sprites.js'
 import {explore} from './lodge.js'
-import {decor,zones,roomPrice,unlockHouse,furnish,runes,tools,learn,upgrade,mineState,newJob,wage,contracts} from './estate.js'
+import {decor,zones,roomPrice,unlockHouse,furnish,runes,tools,learn,upgrade,mineState,newJob,studyJob,wage,contracts} from './estate.js'
 import {landscape,glyph} from './interiors.js'
 import {exercises} from './engine.js'
 
@@ -105,22 +106,27 @@ export function village(state,get,show,save,refresh,launch,knees,navigate){
     const j=m.job||newJob(p)
     save()
     const paid=j.paid
-    const desc=exercises[j.index].name+(j.index===0&&knees()?' с колен':'')
+    const study=j.index>=3
+    const desc=study?subjects[j.index-3]:exercises[j.index].name+(j.index===0&&knees()?' с колен':'')
     const summary=paid?'Добыто · +'+j.wage+' монет'+(j.shards?' · +'+j.shards+' оск.':''):desc+' · '+j.count+' / '+j.goal
     show('Кристальная шахта',scene+
       '<div class="houseBar"><b>'+['Бирюзовая жила','Аметистовая жила','Золотая жила'][j.tier]+'</b><strong>◉ '+p.coins+'</strong></div>'+
       '<div class="ore"><div class="row"><strong>'+summary+'</strong>'+(paid?'':'<b>+◉ '+wage(p,j)+'</b>')+'</div><div class="track"><div style="width:'+100*j.count/j.goal+'%"></div></div></div>'+
       (paid?btn('nextJob','Новая жила','',true)+btn('house','Обустроить дом'):
         (j.index===0?btn('mineMode',knees()?'Перейти на обычные':'Перейти на отжимания с колен'):'')+
-        btn('dig',j.count?'Продолжить с камерой':'Начать с камерой','',true)+
-        (j.count?'':btn('swapJob','Другое упражнение'))+
-        '<p class="note">Засчитываются повторы с камеры. Можно разбить задание на подходы. Монеты поступят автоматически, характеристики растут как обычно.</p>')+
+        btn('dig',study?'К уроку · '+desc:j.count?'Продолжить с камерой':'Начать с камерой','',true)+
+        (j.count?'':btn('swapJob',study?'Взять физическую смену':'Другое упражнение')+
+        '<h3>Или смена за учёбу</h3><div class="mineSubjects">'+subjects.map((s,k)=>btn('schoolShift',s,k)).join('')+'</div>')+
+        '<p class="note">'+(study?'Засчитываются верные ответы по выбранному предмету.':'Засчитываются повторы с камеры.')+' Смену можно разбить на подходы. Награда поступит автоматически.</p>')+
       '<h3>Испытания шахты</h3>'+contracts(m).map(([name,n,total,reward,period])=>
         '<div class="contract"><div><b>'+name+'</b><small>'+Math.min(total,n)+' / '+total+' '+period+'</small></div><strong>'+(n>=total?'✓ ':'')+'✦ '+reward+'</strong></div>').join('')+
         '<p class="note">Сегодня отработано смен · '+m.done+'. Всего · '+m.total+'. Осколки можно обменять в башне.</p>'+btn('tower','В башню'))
     landscape($('#interior'),p,{job:j,paused:state.paused})
   }
   return {
+    ...squareActions(get,show,commit,launch,navigate),
+    square:()=>get().house?explore(get(),show,commit,false,busy,navigate,true):house(),
+    schoolShift:i=>{studyJob(get(),i);mine()},
     house,decorateHouse,mine,trade:buySpecial,charms:()=>showcase(0),pets:()=>showcase(1),stations:()=>showcase(2),themes:()=>showcase(3),runes:()=>catalog(true),supplies:()=>catalog(false),
     learn:i=>purchase(i,true),upgrade:i=>purchase(i,false),
     unlock:()=>{if(!busy()&&unlockHouse(get()))commit();house()},
@@ -133,6 +139,7 @@ export function village(state,get,show,save,refresh,launch,knees,navigate){
       const job=get().mine.job
       if(job.paid)return mine()
       job.active=true
+      if(job.index>=3){commit();return navigate(job.index===3?'drill':'subjects',job.index-3)}
       launch(job.index)
     }
   }

@@ -1,4 +1,4 @@
-import {charge} from './starlight.js'
+import {charge,sky} from './starlight.js'
 export const exercises=[
   {name:'Отжимания',gain:[2,0,0],hint:'Телефон сбоку у пола. В кадре должны быть руки, таз, колени и стопы. Держите ноги прямыми весь повтор.',start:'Примите упор на руках',move:'Согните руки и опустите корпус',back:'Вернитесь в упор'},
   {name:'Приседания',gain:[0,2,0],hint:'Поставьте телефон на уровне таза, лучше сбоку или под углом. Оставьте в кадре плечи, колени и стопы.',start:'Встаньте прямо',move:'Присядьте',back:'Вернитесь в стойку'},
@@ -6,7 +6,10 @@ export const exercises=[
   {name:'Подтягивания',gain:[3,2,0],hint:'Камера спереди или со спины. Оставьте в кадре перекладину, руки, плечи и таз. Начните с виса.',start:'Повисните на прямых руках',move:'Подтянитесь',back:'Вернитесь в вис'},
   {name:'Сгибания рук',gain:[.5,0,0],hint:'Лицом к камере. Опустите руки, согните оба локтя, подведите кисти к плечам и опустите.',start:'Руки вниз, локти у корпуса',move:'Кисти к плечам',back:'Разогните локти'},
   {name:'Шаг на месте',gain:[0,.5,0],hint:'Покажитесь в полный рост спереди. Поднимите одно колено и верните стопу на пол. Чередуйте ноги.',start:'Обе стопы на полу',move:'Поднимите одно колено',back:'Опустите ногу'},
-  {name:'Руки в стороны',gain:[0,0,.5],hint:'Лицом к камере. Поднимите обе руки в стороны до плеч и опустите. Кисти должны оставаться в кадре.',start:'Опустите руки вдоль тела',move:'Руки в стороны до плеч',back:'Опустите обе руки'}
+  {name:'Руки в стороны',gain:[0,0,.5],hint:'Лицом к камере. Поднимите обе руки в стороны до плеч и опустите. Кисти должны оставаться в кадре.',start:'Опустите руки вдоль тела',move:'Руки в стороны до плеч',back:'Опустите обе руки'},
+  {name:'Руки вверх',gain:[.5,0,0],hint:'Встаньте лицом к камере, оставьте место над головой. Поднимите прямые руки через стороны и опустите.',start:'Встаньте прямо, руки вниз',move:'Поднимите обе руки вверх',back:'Руки вниз'},
+  {name:'Наклоны',gain:[0,0,.5],hint:'Лицом к камере. Держите таз на месте. Плавно наклонитесь вбок в комфортных пределах и выпрямитесь.',start:'Выпрямитесь',move:'Наклонитесь в сторону',back:'Вернитесь в центр'},
+  {name:'Шаг вбок',gain:[0,.5,0],hint:'Встаньте лицом к камере, ноги вместе. Шагните одной ногой в сторону, затем приставьте её обратно.',start:'Поставьте ноги вместе',move:'Сделайте шаг вбок',back:'Верните стопу к опорной ноге'}
 ]
 export function instruction(i,easy){
   return i===0&&easy?'Телефон сбоку у пола. Встаньте на колени, согните ноги. Оставьте в кадре руки, таз, колени и стопы.':exercises[i].hint
@@ -20,10 +23,17 @@ export function week(date=new Date()){
   d.setDate(d.getDate()-(d.getDay()+6)%7)
   return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')
 }
-export const initial=()=>({name:'Странник',totals:[0,0,0,0],weekly:[0,0,0,0],week:week(),claimed:[],chests:0,inventory:[0],skin:0,history:[]})
+export const initial=()=>({name:'Странник',totals:[0,0,0,0],weekly:[0,0,0,0],weekStudy:[0,0,0,0],week:week(),claimed:[],chests:0,inventory:[0],skin:0,history:[]})
 export const sum=a=>a.reduce((n,x)=>n+x,0)
 export function quests(p){
-  return [['Сундук недели',sum(p.weekly),50,'Любые повторы'],['Разминка',sum(p.weekly),10,'Любые повторы'],['Мастер на все руки',Math.min(3,p.weekly.filter(x=>x>=3).length),3,'По 3 повтора в разных упражнениях']]
+  const reps=sum(p.weekly),study=sum(p.weekStudy||[])
+  return [['Недельный поход',reps+study,180,'Повторы и верные ответы · +30 искр'],
+    ['В хорошем темпе',reps+study,45,'Повторы и верные ответы · +10 искр'],
+    ['Мастер на все руки',[...p.weekly,...(p.weekStudy||[])].filter(x=>x>=12).length,3,'По 12 в трёх упражнениях или предметах · +20 искр'],
+    ['Ученик недели',study,105,'Верные ответы · +20 искр']]
+}
+function weeklyPrize(p,i){
+  sky(p).sparks+=[30,10,20,20][i]
 }
 export function progress(p){
   const stats=names.slice(0,3).map((_,j)=>sum(p.totals.map((v,i)=>exercises[i].gain[j]*v)))
@@ -36,9 +46,18 @@ export function progress(p){
   return {stats,xp,level:1+Math.floor(xp/100),zone:Math.floor(distance/200),distance}
 }
 export function rollover(p){
+  if(!p.weekStudy){
+    // Bank unclaimed rewards earned under the old goals before upgrading.
+    const reps=sum(p.weekly)
+    const oldGoals=[reps>=50,reps>=10,p.weekly.filter(x=>x>=3).length>=3]
+    oldGoals.forEach((met,i)=>{
+      if(met&&!p.claimed.includes(i))p.chests++
+    })
+    p.weekStudy=[0,0,0,0]
+  }
   if(p.week===week())return
-  quests(p).forEach(([,n,t],i)=>{if(n>=t&&!p.claimed.includes(i))p.chests++})
-  p.week=week();p.claimed=[];p.weekly=[0,0,0,0]
+  quests(p).forEach(([,n,t],i)=>{if(n>=t&&!p.claimed.includes(i)){p.chests++;weeklyPrize(p,i)}})
+  p.week=week();p.claimed=[];p.weekStudy=[0,0,0,0];p.weekly=[0,0,0,0]
 }
 export function earn(p,i,session,easy=false){
   rollover(p)
@@ -61,7 +80,7 @@ export function openChest(p,idx,random=Math.random){
   }else{
     const q=quests(p)[idx]
     if(!q||q[1]<q[2]||p.claimed.includes(idx))return
-    p.claimed.push(idx)
+    p.claimed.push(idx);weeklyPrize(p,idx)
   }
   const pool=skins.map((_,i)=>i).filter(i=>!p.inventory.includes(i))
   if(pool.length){
@@ -80,13 +99,14 @@ function angle(a,b,c){
 }
 // All distances are in image pixels. Compare displacements against the
 // *initial* torso length, so bending forward doesn't look like a shorter rep.
-const ids=[[11,13,15,23],[11,23,25,27],[11,23,25,27]]
+const ids=[[11,13,15,23],[11,23,25,27],[11,23,25]]
 const lostHints=[
   'Покажите сбоку руки, таз, колени и стопы',
   'Отойдите, чтобы были видны таз, колени и стопы',
   'Покажите сбоку плечи, таз и ноги',
   'Покажите плечи, руки и таз спереди или со спины',
-  'Покажите обе руки и таз спереди','Отойдите до видимости обеих стоп','В кадре нужны обе руки целиком'
+  'Покажите обе руки и таз спереди','Отойдите до видимости обеих стоп','В кадре нужны обе руки целиком',
+  'Отойдите, чтобы руки помещались над головой','Покажите плечи и таз спереди','Отойдите до видимости обеих стоп'
 ]
 const clamp=x=>Math.max(0,Math.min(1,x))
 function visible(raw,j){
@@ -143,12 +163,20 @@ function pullup(raw,p,w,h,ref){
 // Frontal warm-ups use the torso as a stable reference. One excursion and
 // a verified return are required, even if the person switches leading legs.
 function warmup(raw,p,w,h,i){
-  const joints=i===5?[11,12,23,24,25,26,27,28]:[11,12,13,14,15,16,23,24]
+  const joints=i===8?[11,12,23,24]:i===5||i===9?[11,12,23,24,25,26,27,28]:[11,12,13,14,15,16,23,24]
   const quality=Math.min(...joints.map(j=>visible(raw,j)))
   if(quality<.38)return null
   const mid=j=>({x:(p[j].x+p[j+1].x)/2,y:(p[j].y+p[j+1].y)/2})
   const anchor=mid(23),top=mid(11),L=dist(anchor,top)
   if(L<Math.min(w,h)*.11||anchor.y-top.y<.8*L||dist(p[11],p[12])<.28*L)return null
+  if(i===8||i===9){
+    const shift=Math.abs(top.x-anchor.x)/L
+    const width=Math.abs(p[27].x-p[28].x)/L
+    const level=Math.abs(p[27].y-p[28].y)<.28*L
+    const base=i===8?shift<.11:level&&width<.55
+    const peak=i===8?shift>.29&&Math.abs(p[11].y-p[12].y)>.10*L:level&&width>1.02&&shift<.27
+    return {base,peak,travel:i===8?shift:width,anchor,L,flex:0,body:top.y,joint:anchor.y,quality}
+  }
   const sides=[0,1].map(s=>{
     const [a,e,r,b,k,f]=[11,13,15,23,25,27].map(j=>p[j+s])
     if(i===5)return {y:(k.y-b.y)/L,foot:(f.y-b.y)/L}
@@ -162,7 +190,7 @@ function warmup(raw,p,w,h,i){
     travel=low.y-high.y
   }else{
     base=sides.every(v=>v.hand>.65&&v.bend>135&&v.span<.54)
-    peak=i===4?sides.every(v=>v.hand<.33&&v.elbow>.25&&v.bend<98&&v.span<.48):
+    peak=i===7?sides.every(v=>v.hand<-.58&&v.elbow<-.20&&v.bend>125):i===4?sides.every(v=>v.hand<.33&&v.elbow>.25&&v.bend<98&&v.span<.48):
       sides.every(v=>Math.abs(v.hand)<.32&&v.span>.67&&v.bend>126&&Math.abs(v.elbow)<.35)
     travel=-Math.max(...sides.map(v=>v.hand))
   }
@@ -178,7 +206,7 @@ export function readPose(raw,w,h,i,side,ref){
     return Math.min(...ids[i].map(j=>visible(raw,j+s)))
   }
   const s=side??(quality(0)>=quality(1)?0:1)
-  const min=ref ? .28 : .4
+  const min=i===2?(ref ? .21:.32):ref ? .28 : .4
   // Only infer a temporarily hidden support from an established baseline.
   const support=i===0?15:i===1?27:null
   const hidden=support!==null&&visible(raw,support+s)<min
@@ -198,7 +226,7 @@ export function readPose(raw,w,h,i,side,ref){
     // Kneeling and standard push-ups share the same upper-body motion.
     if(Math.abs(vertical)>.79||r.y<a.y-.12*L)return null
     if(!elbowLost&&(dist(a,e)<.12*L||dist(e,r)<.12*L))return null
-    base=!elbowLost&&elbow>=136&&r.y-a.y>.35*L
+    base=!elbowLost&&elbow>=132&&r.y-a.y>.35*L
     peak=elbow<=132
     anchor=r;flex=elbow;body=a.y;joint=b.y
   }else if(i===1){
@@ -207,18 +235,29 @@ export function readPose(raw,w,h,i,side,ref){
     peak=knee<=137
     anchor=f;flex=knee;body=b.y;joint=k.y
   }else{
-    if(f.y>b.y+.55*L||k.y>b.y-.06*L||knee>155)return null
-    base=Math.abs(vertical)<.34;peak=vertical>.59&&angle(a,b,k)<85
-    travel=vertical;anchor=b
+    // The ankle often disappears behind the other leg in a side view.
+    if(k.y>b.y-.025*L||dist(k,b)<.26*L||visible(raw,27+s)>.5&&(f.y>b.y+.75*L||knee>165))return null
+    base=Math.abs(vertical)<.42
+    peak=vertical>.42&&angle(a,b,k)<112
+    travel=vertical;anchor=b;body=a.y;joint=k.y;flex=angle(a,b,k)
   }
   if(!Number.isFinite(flex+travel))return null
   return {base,peak,travel,anchor,L,s,flex,body,joint,hidden,elbowLost,quality:quality(s)}
 }
 
 function motion(i,m,ref,soft){
-  if(i>=2){
+  if(i===2){
+    const delta=m.travel-ref.travel,goal=soft ? .275:.41
+    const lift=(ref.body-m.body)/ref.L
+    const planted=dist(m.anchor,ref.anchor)<.34*ref.L
+    const curl=ref.flex-m.flex
+    return {down:planted&&delta>=goal&&lift>=goal*.72&&curl>12&&
+      (soft?m.travel>.32&&m.flex<120:m.peak&&m.travel>.56&&m.flex<92),
+      up:planted&&m.base&&Math.abs(delta)<.16&&Math.abs(lift)<.23,depth:clamp(delta/goal)}
+  }
+  if(i>2){
     const delta=m.travel-ref.travel
-    const target=i===2 ? .37 : i===5 ? .3 : i>=4 ? .45 : .29
+    const target=i===8 ? .22 : i===5 ? .3 : i>=4 ? .45 : .29
     return {down:m.peak&&delta>=target,up:m.base&&Math.abs(delta)<.34,depth:clamp(delta/target)}
   }
   const squat=i===1
@@ -229,12 +268,12 @@ function motion(i,m,ref,soft){
   const drop=Math.min(shift,shift-.65*supportShift)
   const bend=ref.flex-m.flex
   const thigh=shift-(m.joint-ref.joint)/ref.L
-  const target=squat ? (soft ? .29 : .43) : (soft ? .145 : .23)
-  const minBend=soft?21:34
-  const bent=bend>=minBend&&m.flex<=(soft?138:121)
+  const target=squat ? (soft ? .29 : .43) : (soft ? .135 : .23)
+  const minBend=soft&&!squat?18:soft?21:34
+  const bent=bend>=minBend&&m.flex<=(soft&&!squat?145:soft?138:121)
   // Oblique views can compress the elbow angle change. Require the hip to
   // follow the shoulder, and actual flexion relative to this person's plank.
-  const coupled=!squat&&soft&&drop>.215&&bend>=18&&m.flex<153&&
+  const coupled=!squat&&soft&&drop>.20&&bend>=15&&m.flex<156&&
     m.joint-ref.joint>.065*ref.L&&Math.abs(supportShift)<.2
   const frontal=squat&&thigh>=(soft ? .34 : .49)&&drop>=(soft ? .41 : .55)
   const down=drop>=target&&(bent||frontal||coupled)
@@ -304,14 +343,14 @@ export class Counter{
     for(const [s,m] of frames.entries()){
       const ref=this.refs[s]
       if(!ref||!m)continue
-      if(m.hidden&&t-ref.supportSeen>500)continue
+      if(m.hidden&&t-ref.supportSeen>(i===0&&this.soft?850:500))continue
       if(dist(m.anchor,ref.anchor)>ref.L*.48||Math.abs(m.L/ref.L-1)>.48)continue
       // When the arm overlaps the torso at the bottom, require an observed
       // bend on the way down and simultaneous shoulder and hip displacement.
       if(m.elbowLost){
-        if(!this.soft||ref.bendAt==null||t-ref.bendAt>380)continue
-        const low=m.body-ref.body>.29*ref.L&&m.joint-ref.joint>.09*ref.L&&
-          m.body-m.anchor.y-(ref.body-ref.anchor.y)>.26*ref.L
+        if(!this.soft||ref.bendAt==null||t-ref.bendAt>550)continue
+        const low=m.body-ref.body>.245*ref.L&&m.joint-ref.joint>.07*ref.L&&
+          m.body-m.anchor.y-(ref.body-ref.anchor.y)>.22*ref.L
         signals.push({down:low,up:false,depth:low?1:this.depth,q:0})
         continue
       }
@@ -342,7 +381,7 @@ export class Counter{
     const reliable=signals.filter(v=>v.q>=best.q-.2)
     const down=reliable.some(v=>v.down)
     const up=reliable.some(v=>v.up)
-    if(i===0&&this.phase===1&&up&&!down&&t-this.start>700){
+    if((i===0||i===2)&&this.phase===1&&up&&!down&&t-this.start>700){
       for(const [s,m] of frames.entries())if(m?.base&&!this.refs[s]&&m.quality>.45)this.refs[s]={...m,supportSeen:t}
     }
     const match=this.phase===1?down&&!up:up&&!down
@@ -352,7 +391,7 @@ export class Counter{
       this.phase=2;this.peakAt=t;this.depth=1
     }else if(this.phase===2&&t-this.peakAt>=100&&this.confirm(t,48)){
       if(t-this.start>=420){
-        if(i===0)for(const [s,m] of frames.entries()){
+        if(i===0||i===2)for(const [s,m] of frames.entries()){
           const ref=this.refs[s]
           if(m?.base&&ref&&motion(i,m,ref,this.soft).up)this.refs[s]={...blend(ref,m,.5),supportSeen:t}
         }

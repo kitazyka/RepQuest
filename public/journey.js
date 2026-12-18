@@ -7,7 +7,7 @@ import {animate,equipmentIcon} from './art.js'
 const $=s=>document.querySelector(s)
 const btn=(a,t,id='',main=false)=>'<button data-act="'+a+'" data-id="'+id+'" class="'+(main?'primary':'secondary')+'">'+t+'</button>'
 function portrait(i){
-  i=[0,1,2,3,4,5,0,6,4,7,8,8,0,9,10,9,11,10][i]
+  i=[0,1,2,3,4,5,0,6,4,7,8,8,0,9,10,9,11,10,0,9,4,2,2,5][i]
   const c=$('#speaker').getContext('2d')
   const box=(x,y,w,h,t)=>{c.fillStyle=t;c.fillRect(x,y,w,h)}
   const dark='#171331',gold='#ffd46d',hair=['#e65e40','#eef3ff','#5362a9','#de8b38','#9b6ee2','#582761','#4a3041','#f5e1b5','#7f483f','#efa451','#68324a','#fb94a8'][i]
@@ -67,8 +67,9 @@ export function journey(state,get,show,save,refresh,close){
     const p=get()
     prepare(p)
     show('Летопись','<div class="lore"><b>I · Похищенный рассвет</b><p>Владыка демонов спрятал солнце в башне. Странник идёт по следам пропавшей почты. Побеждайте боссов, чтобы найти свидетелей и вернуть миру утро.</p></div>'+
+      (p.story.length<unlocked(p)?btn('scene','Читать · '+chapters[p.story.length][0],p.story.length,true):'')+
       (p.story.length?btn('mail',p.paidDay===daily()?'Мира вернётся завтра':'Забрать письмо Миры · '+delivery(p)):'')+
-      chapters.map(([title],i)=>(i===6?'<div class="lore"><b>II · Поезд без завтра</b><p>Мира семнадцать раз приносит одно и то же письмо. На вокзале без часов уже свистит паровоз.</p></div>':i===12?'<div class="lore"><b>III · Город на полях</b><p>Кто-то стирает дома, улицы и даже слова. На поиски пропавшего города вы отправитесь с бумажным мальчиком.</p></div>':'')+'<button class="chapter" data-act="scene" data-id="'+i+'" '+(i>p.story.length||i>=unlocked(p)?'disabled':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+title+'<small>'+(i<p.story.length?'✓':i===p.story.length&&i<unlocked(p)?'Читать':'Босс '+(i*3+3))+'</small></button>').join('')+
+      chapters.map(([title],i)=>(i===6?'<div class="lore"><b>II · Поезд без завтра</b><p>Мира семнадцать раз приносит одно и то же письмо. На вокзале без часов уже свистит паровоз.</p></div>':i===12?'<div class="lore"><b>III · Город на полях</b><p>Кто-то стирает дома, улицы и даже слова. На поиски пропавшего города вы отправитесь с бумажным мальчиком.</p></div>':i===18?'<div class="lore"><b>IV · Море с изнанки</b><p>За переправой зажёгся второй маяк. Кому он светит?</p></div>':'')+'<button class="chapter" data-act="scene" data-id="'+i+'" '+(i>p.story.length||i>=unlocked(p)?'disabled':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+title+'<small>'+(i<p.story.length?'✓':i===p.story.length&&i<unlocked(p)?'Читать':'Босс '+(i*3+3))+'</small></button>').join('')+
       (p.story.length===chapters.length?'<p>Переправа открыта. Каждый день Мира приносит '+delivery(p)+'. Впереди свободные странствия с новыми печатями.</p>':'')+btn('book','Учебник · '+Object.keys(p.words).length+' / '+lessons.length))
   }
   function scene(i){
@@ -76,10 +77,10 @@ export function journey(state,get,show,save,refresh,close){
     if(i>p.story.length||i>=unlocked(p))return journal()
     chapter=i
     const [title,who,intro,line,a,b]=chapters[i]
-    const ending=i===11?'<p class="note">Выбор сохранится. Почтовая линия добавит к ежедневному письму 1 чертёж, горная аптека — 1 зелье жизни.</p>':i===17?'<p class="note">Постоянный бонус за баланс дня. Школа даёт +1 чертёж, ярмарка +15 монет.</p>':''
+    const ending=i===23?'<p class="note">Ежедневное письмо Миры навсегда получит +2 искры за второй огонь или +1 осколок за мост.</p>':i===11?'<p class="note">Выбор сохранится. Почтовая линия добавит к ежедневному письму 1 чертёж, горная аптека — 1 зелье жизни.</p>':i===17?'<p class="note">Постоянный бонус за баланс дня. Школа даёт +1 чертёж, ярмарка +15 монет.</p>':''
     show(title,banner+'<p class="note">'+memory(p,i)+' '+intro+'</p><div class="lore"><b>'+who+'</b><p>'+line+'</p></div>'+
       (p.story[i]===undefined?ending+btn('respond',a[0],0)+btn('respond',b[0],1):
-      '<p>Вы · '+[a,b][p.story[i]][0]+'</p><p>'+[a,b][p.story[i]][1]+'</p>'+(i+1<unlocked(p)?btn('scene','Дальше · '+chapters[i+1][0],i+1,true):'')+btn('journal','В летопись')))
+      '<p>Вы · '+[a,b][p.story[i]][0]+'</p><p>'+[a,b][p.story[i]][1]+'</p>'+(i+1<unlocked(p)?btn('scene','Дальше · '+chapters[i+1][0],i+1,true):'')+(i<6&&p.house?btn('square','На площадь · новое поручение'):'')+btn('journal','В летопись')))
     portrait(i)
   }
   function book(){
@@ -161,10 +162,10 @@ export function journey(state,get,show,save,refresh,close){
     const p=get()
     prepare(p);save()
     const n=p.tower.cleared
-    const f=n<12?towerFight(p):null
+    const f=n<30?towerFight(p):null
     const active=state.fight.outcome==='running'
-    show('Башня эха','<div class="wallet"><b>Пройдено '+n+' / 12</b><span>✦ '+p.shards+' оск.</span></div>'+
-      '<div class="steps">'+Array.from({length:12},(_,i)=>'<span class="'+(i<n?'cleared':i===n?'current':'')+'">'+(i%3===2?'♛ ':'')+(i+1)+'</span>').join('')+'</div>'+
+    show('Башня эха','<div class="wallet"><b>Пройдено '+n+' / 30</b><span>✦ '+p.shards+' оск.</span></div>'+
+      '<div class="steps">'+Array.from({length:30},(_,i)=>'<span class="'+(i<n?'cleared':i===n?'current':'')+'">'+(i%3===2?'♛ ':'')+(i+1)+'</span>').join('')+'</div>'+
       (f?'<div class="lore"><b>Этаж '+f.floor+' · '+f.mobs[0].name+'</b><p>'+f.blessing+'</p></div>'+
         (active?'<p>Сначала завершите бой в сюжете.</p>':btn('ascend','Штурм этажа '+f.floor,0,true)):'<p>Вершина взята! Новые испытания откроются в понедельник.</p>')+
       '<p class="note">Каждый понедельник этажи и усиления меняются. Монеты и осколки остаются. Этаж даёт 1 осколок, босс — '+(p.gadgets.includes(3)?4:3)+'. Зелья здесь не расходуются.</p>'+btn('relics','Обменять осколки'))
@@ -172,10 +173,10 @@ export function journey(state,get,show,save,refresh,close){
   function ascend(){
     const p=get()
     prepare(p)
-    if(p.tower.cleared>=12||state.fight.outcome==='running')return tower()
+    if(p.tower.cleared>=30||state.fight.outcome==='running')return tower()
     const f=towerFight(p)
     f.outcome='running'
-    show('Башня · '+f.floor+' / 12','<canvas id="arena"></canvas><p class="note">'+f.blessing+'</p><div id="floorResult"></div>')
+    show('Башня · '+f.floor+' / 30','<canvas id="arena"></canvas><p class="note">'+f.blessing+'</p><div id="floorResult"></div>')
     const result=$('#floorResult')
     animate($('#arena'),{fight:f,arena:true,gear:equipment(p),skin:p.skin},dt=>{
       if(f.outcome!=='running')return

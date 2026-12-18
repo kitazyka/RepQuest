@@ -65,7 +65,10 @@ test('Игровой баланс и защита от повторного от
   assert.equal(before.xp,175)
   assert.equal(before.level,2)
   assert.equal(p.history.length,2)
+  assert.equal(openChest(p,1),undefined)
+  p.weekStudy[0]=35
   assert.equal(openChest(p,1,()=>0),1)
+  assert.equal(p.sky.sparks,65)
   assert.equal(openChest(p,1),undefined)
   assert.deepEqual(progress(p),before)
 })

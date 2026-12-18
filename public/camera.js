@@ -18,16 +18,18 @@ function draw(points,ready,t){
   // interpolated points back to the counter.
   overlay=Array.from({length:33},(_,j)=>{
     const point=points?.[j],old=overlay[j]
-    if(!point||point.visibility<.28)return old&&t-old.t<170?old:null
+    if(!point||point.visibility<.36||point.x<0||point.x>1||point.y<0||point.y>1)return old&&t-old.t<170?old:null
     if(!old||t-old.t>170)return {...point,t}
-    const a=1-Math.exp(-(t-old.t)/55)
+    const d=Math.hypot((point.x-old.x)*w,(point.y-old.y)*h)
+    if(d>Math.min(w,h)*.28&&t-old.t<125)return old
+    const a=1-Math.exp(-(t-old.t)/78)
     return {x:old.x+a*(point.x-old.x),y:old.y+a*(point.y-old.y),t}
   })
   c.strokeStyle=ready?'#52f0b5':'#ffd05b';c.lineWidth=Math.max(3,w/195)
   c.fillStyle='white'
   for(const [a,b] of edges){
     const p=overlay[a],q=overlay[b]
-    if(!p||!q)continue
+    if(!p||!q||Math.hypot((p.x-q.x)*w,(p.y-q.y)*h)>Math.min(w,h)*.64)continue
     c.globalAlpha=1-(t-Math.min(p.t,q.t))/170
     c.beginPath();c.moveTo(p.x*w,p.y*h);c.lineTo(q.x*w,q.y*h);c.stroke()
     for(const v of [p,q]){

@@ -23,7 +23,19 @@ const entries=[
   ['Пончик','Круглый кот-шмель. Взлетает только после завтрака.','#ffb74f','#ac5d45'],
   ['Коралл','Молодой дракончик. Репетирует грозный рык в пустых пещерах.','#ff8073','#b63268'],
   ['Ореол','Небесный кит. Плывёт за тобой по воздуху, как по воде.','#79eaff','#4c64d6'],
-  ['Пульсар','Звёздная сова. Хранит в крыльях частички ночного неба.','#eab5ff','#8d50d7']
+  ['Пульсар','Звёздная сова. Хранит в крыльях частички ночного неба.','#eab5ff','#8d50d7'],
+  ['Лада','Почтальон с воздушного причала. Разносит письма даже в туман.','#7adfd2','#30757c','#ee945b'],
+  ['Финн','Мастер воздушных змеев. Может поймать ветер в узел.','#ffa676','#a65365','#463469'],
+  ['Кира','Врач горной стражи. Узнаёт друзей по стуку сердца.','#ffd3e3','#ad4971','#7d3666'],
+  ['Бриг','Смотритель приливов. Носит на плече крошечный маяк.','#a2d4ff','#3a689a','#e4edf9'],
+  ['Эйра','Хранительница зимнего сада. Её цветы запоминают сны.','#d7ecff','#5476cb','#6ff6e2'],
+  ['Рун','Последний кузнец солнечной короны. Его молот будит вулканы.','#ffad61','#ba3b4e','#ffebbb'],
+  ['Клевер','Везучий заяц с острова травников.','#9ae3a3','#498064'],
+  ['Узелок','Оживший почтовый конверт. Любит объятия.','#ffcf9b','#ac6771'],
+  ['Маячок','Крошечный фонарь, который боится темноты.','#ffe284','#c77637'],
+  ['Пузырик','Рыбка в облаке речной воды.','#7ae7ed','#536aca'],
+  ['Вьюга','Белый олень из первого снега.','#beeeff','#638fd6'],
+  ['Закат','Маленькое солнце, не желающее спать.','#ffb54d','#ae4460']
 ]
 // The index is the existing collectible ID. Only the active pair contributes.
 const talents=[
@@ -50,17 +62,21 @@ const talents=[
   ['Медовый запас',{hp:16}],
   ['Пламя',{damage:3}],
   ['Прилив',{shield:12,hp:8}],
-  ['Звёздный взгляд',{haste:7,weaken:3}]
+  ['Звёздный взгляд',{haste:7,weaken:3}],
+  ['Курьер',{haste:5,damage:1}],['Пилот',{shield:9,hp:8}],['Лекарь',{hp:26,shield:8}],
+  ['Капитан прилива',{weaken:5,armor:1}],['Зимний сад',{shield:18,haste:9}],['Солнечный кузнец',{damage:6,armor:1}],
+  ['Прыжок',{haste:3}],['Печать',{hp:5,shield:3}],['Луч',{weaken:4}],['Волна',{hp:10,haste:3}],
+  ['Снежный след',{armor:2,shield:6}],['Солнечный круг',{damage:2,haste:5}]
 ]
 const effects={
   hp:n=>'+'+n+' HP',damage:n=>'+'+n+' к урону',armor:n=>'+'+n+' к броне',
   haste:n=>'+'+n+'% к частоте атак',shield:n=>'щит на '+n+'% HP',weaken:n=>'−'+n+'% к урону врага'
 }
 export const cast=entries.map(([name,story,light,shade,hair],id)=>{
-  const n=id%12,stars=n<5?3:n<9?4:5
+  const n=id%12,stars=id>=24?3+Math.floor(n%6/2):n<5?3:n<9?4:5
   const [role,bonus]=talents[id]
   const effect=Object.entries(bonus).map(([k,n])=>effects[k](n)).join(' · ')
-  return {name,story,light,shade,hair,id,stars,role,bonus,effect,kind:id<12?0:1,cost:[6,14,30][stars-3],dust:stars===3?1:stars===4?3:8}
+  return {name,story,light,shade,hair,id,stars,role,bonus,effect,kind:id<12||id>=24&&id<30?0:1,cost:[6,14,30][stars-3],dust:stars===3?1:stars===4?3:8}
 })
 export const perks=['за сундук','за заказ шахты','за этаж башни','в письме Миры']
 export function combatBonus(look){
@@ -109,7 +125,13 @@ export function charge(p,source){
   return amount
 }
 export function rate([low,rare]){
-  return rare>=19?[0,0,100]:low>=4?[0,95,5]:[70,25,5]
+  return rare>=49?[0,0,100]:low>=4?[0,99,1]:[79,20,1]
+}
+export function chance(s,it){
+  const n=cast.filter(v=>v.kind===it.kind&&v.stars===it.stars).length
+  const fav=cast[s.priority?.[it.kind]]
+  const extra=fav?.stars===it.stars ? .35:0
+  return rate(s.pity[it.kind])[it.stars-3]*(it===fav?1+extra:1)/(n+extra)
 }
 export function draw(p,kind,count,random=Math.random){
   const s=sky(p)
@@ -122,7 +144,8 @@ export function draw(p,kind,count,random=Math.random){
     pity[0]=stars===3?pity[0]+1:0
     pity[1]=stars===5?0:pity[1]+1
     const pool=cast.filter(it=>it.kind===kind&&it.stars===stars)
-    const it=pool[Math.floor(random()*pool.length)]
+    const fav=pool.find(it=>it.id===s.priority?.[kind])
+    const it=pool[Math.floor(random()*(pool.length+(fav ? .35:0)))]||fav
     const dust=s.owned.includes(it.id)?it.dust:0
     if(dust)s.dust+=dust
     else s.owned.push(it.id)
@@ -152,8 +175,8 @@ export function wearLook(p,id,dye=0){
 }
 const bounded=(n,max=1e9)=>Number.isSafeInteger(n)&&n>=0&&n<=max
 export function validLook(l){
-  return l==null||typeof l==='object'&&!Array.isArray(l)&&(l.hero==null||bounded(l.hero,11))&&
-    (l.pet==null||bounded(l.pet,23)&&l.pet>=12)&&(l.dye==null||bounded(l.dye,2))
+  return l==null||typeof l==='object'&&!Array.isArray(l)&&(l.hero==null||bounded(l.hero)&&cast[l.hero]?.kind===0)&&
+    (l.pet==null||bounded(l.pet)&&cast[l.pet]?.kind===1)&&(l.dye==null||bounded(l.dye,2))
 }
 export function cleanLook(l){
   return l?{hero:l.hero??null,dye:l.dye??0,pet:l.pet??null}:undefined
@@ -162,9 +185,10 @@ export function validSky(p){
   const s=p.sky
   if(!s)return s===undefined&&!p.look
   return validLook(p.look)&&[s.sparks,s.dust,s.streak,s.best,s.last,s.month].every(x=>bounded(x))&&
-    bounded(s.reps,1)&&bounded(s.lessons,2)&&Array.isArray(s.owned)&&s.owned.every(id=>bounded(id,23))&&new Set(s.owned).size===s.owned.length&&
+    bounded(s.reps,1)&&bounded(s.lessons,2)&&Array.isArray(s.owned)&&s.owned.every(id=>bounded(id,cast.length-1))&&new Set(s.owned).size===s.owned.length&&
     [p.look?.hero,p.look?.pet].every(id=>id==null||s.owned.includes(id))&&
     Array.isArray(s.days)&&s.days.length<=31&&s.days.every(n=>bounded(n,31)&&n>0)&&
-    Array.isArray(s.pity)&&s.pity.length===2&&s.pity.every(pair=>Array.isArray(pair)&&pair.length===2&&bounded(pair[0],4)&&bounded(pair[1],19))&&
+    Array.isArray(s.pity)&&s.pity.length===2&&s.pity.every(pair=>Array.isArray(pair)&&pair.length===2&&bounded(pair[0],4)&&bounded(pair[1],49))&&
+    (s.priority==null||Array.isArray(s.priority)&&s.priority.length===2&&s.priority.every((id,k)=>id===null||bounded(id)&&cast[id]?.kind===k))&&
     Array.isArray(s.history)&&s.history.length<=30&&s.history.every(r=>s.owned.includes(r?.id)&&bounded(r.dust,8))
 }

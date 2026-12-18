@@ -20,7 +20,13 @@ export const route=[
   ['Бюро карт','Чернильник','Самолётик','Инспектор полей'],
   ['Бумажная река','Бумажный краб','Мокрая марка','Корабль в бутылке'],
   ['Роща ошибок','Огрызок','Шальная скобка','Великий Ластик'],
-  ['Переправа Тима','Комок бумаги','Оживший рисунок','Белый лист']
+  ['Переправа Тима','Комок бумаги','Оживший рисунок','Белый лист'],
+  ['Солёный перрон','Сундук с жабрами','Краб-носильщик','Капитан без тени'],
+  ['Мёртвый штиль','Медуза','Чайка с веслом','Адмирал штиля'],
+  ['Рынок эха','Шёпот','Стеклянный угорь','Торговец именами'],
+  ['Молчаливый порт','Немая сирена','Призрак ноты','Пожиратель голосов'],
+  ['Зеркальный мол','Блик','Страж линзы','Отражение Ивора'],
+  ['Остров двух огней','Искра шторма','Соляной вихрь','Ложный маяк']
 ]
 export const grades=['D','C','B','A','S','S+','SS','SSS','X','Z']
 export const tints=['#bbc0ce','#61e28a','#62aaff','#ff6867','#ffcf43','#ff9843','#ec73ff','#b89cff','#67f6f9','#fffbdc']
@@ -105,7 +111,13 @@ export const stock=[
   ['Лучница Руна',100,'Раз в 2 секунды стреляет в цель. Урон растёт вместе с силой.'],
   ['Лис Искра',60,'Приносит ещё 5 монет из каждого сундука, даже с вещью.'],
   ['Зелье жизни',12,'В одиночном бою при HP ниже 40% восстанавливает 35% здоровья. Одно за бой.'],
-  ['Цепная молния',150,'Каждый четвёртый удар поражает всех врагов. Урон растёт вместе с маной.']
+  ['Цепная молния',150,'Каждый четвёртый удар поражает всех врагов. Урон растёт вместе с маной.'],
+  ['Линза охотника',135,'В начале каждого одиночного боя замедляет первый удар врагов на 0,7 с.'],
+  ['Знак лекаря',170,'В одиночных боях каждый шестой удар лечит на 4% максимального HP.'],
+  ['Щит часового',215,'Начинаешь бой с дополнительным щитом на 8% HP.'],
+  ['Клык великана',270,'Основная атака наносит боссам на 12% больше урона.'],
+  ['Фонарь шахтёра',185,'За первую полную смену каждого дня получаешь ещё 2 осколка для башни.'],
+  ['Полевой дневник',240,'После 12 верных ответов за день получаешь 1 чертёж для заказа вещи.']
 ]
 export function buy(p,id){
   if(!Number.isInteger(id)||!stock[id]||p.coins<stock[id][1]||p.perks.includes(id))return false
@@ -128,7 +140,7 @@ export function rankLoot(p,rank,random=Math.random){
   const item=pool[Math.floor(random()*pool.length)]
   if(item)p.gear.push(item.id)
   const premium=item?(p.gadgets?.includes(9)?6:0):(p.gadgets?.includes(5)?3:0)
-  const coins=premium+(p.pet===0?2:0)+bonus(p,6)+(p.perks.includes(1)?5:0)+(item?0:15+Math.floor(random()*16))
+  const coins=premium+(p.pet===0?2:0)+bonus(p,6)+(p.perks.includes(1)?5:0)+(item?0:5+Math.floor(random()*6))
   p.coins+=coins
   return {item,coins}
 }
@@ -144,13 +156,14 @@ export function build(p,stats=progress(p).stats){
   const kind=weapon.kind
   const magic=kind===1||kind===11
   const set=[helm,cloak,ring].filter(it=>it?.kind>=12).length
-  const shield=team.shield+(p.rune===2?20:0)+(set===3?15:0)
+  const shield=team.shield+(p.perks?.includes(6)?8:0)+(p.rune===2?20:0)+(set===3?15:0)
   const hp=90+team.hp+(p.charm===0?30:0)+8*bonus(p,2)+end*2+(helm?.power||0)*(helm?.kind===12?6:4)+(ring?.kind===14?(ring.rank+1)*8:0)
   const damage=team.damage+weapon.power+(p.charm===1?6:0)+bonus(p,0)+(ring?.kind===8?ring.rank+1:0)+(magic?8+mana*1.35+str*.18:
     kind===4||kind===10?8+agi*.47+str*.19:kind===7?5+agi*.28+str*.23:kind===6?8+str*.47+end*.15:9+str*.58)
   const speed=(kind===5?1.04:kind===9||kind===10 ? .92:kind===7 ? .49:.77)/((1+Math.min(1.7,agi*.014))*(1+.02*bonus(p,3))*(cloak?.kind===13?1.1:1)*(p.charm===2?1.18:1)*(p.pet===1?1.08:1)*(1+team.haste/100))
   const weaken=team.weaken+(cloak?.kind===13?Math.ceil(resistance[cloak.rank]*.7):cloak?resistance[cloak.rank]:0)
   return {kind,hp,set,shield,thorns:p.charm===3,phoenix:p.charm===5,dragon:p.pet===5,rune:p.rune??null,strongPotion:p.gadgets?.includes(2)??false,damage:Math.round(damage),speed,magic,armor:team.armor+(p.pet===4?3:0)+bonus(p,4)+(helm?.kind===2?helm.rank+1:0)+(set>=2?3:0),weaken,
+    healer:p.perks?.includes(5),giant:p.perks?.includes(7),
     arrow:p.perks?.includes(0)?Math.round(6+str*.18):0,
     fox:p.perks?.includes(1),bolt:p.perks?.includes(3)?Math.round(9+mana*.6):0,
     pulse:Math.round(5+mana*.7+weapon.power)}
@@ -165,10 +178,10 @@ export function encounter(p){
   if(stats.shield)hero.shield=Math.ceil(hero.max*stats.shield/100)
   const mobs=[[151,73],[190,96],[136,107]].map(([x,y],j)=>{
     const kind=boss&&j===0?2:(wave%3===1&&j===2?0:(j+zone)%2)
-    const hp=Math.round((15+wave*3.6+1.25*wave**1.4)*[1,.9,2.35][kind])
+    const hp=Math.round((17+wave*4.3+1.8*wave**1.43)*[1,.95,2.85][kind])
     return {...unit(x,y,hp),face:-1,kind,atlas:atlas?Math.floor((wave-37)/3)+1:0,odd:!atlas&&j===2&&wave%3===1,
-      name:!atlas&&j===2&&wave%3===1?['Гриб в сапогах','Краб-чайник','Глазастый сундук'][zone]:station?station[kind+1]:kind===2&&wave===18?'Владыка демонов':enemies[zone][kind],cool:.65+j*.17+(p.charm===4?1.5:0),
-      power:Math.ceil((3.5+wave*1.75)*[1,1.08,1.6][kind]),range:kind===1?52:24}
+      name:wave>54&&station?station[kind+1]:!atlas&&j===2&&wave%3===1?['Гриб в сапогах','Краб-чайник','Глазастый сундук'][zone]:station?station[kind+1]:kind===2&&wave===18?'Владыка демонов':enemies[zone][kind],cool:.65+j*.17+(p.perks?.includes(4) ? .7:0)+(p.charm===4?1.5:0),
+      power:Math.ceil((3.5+wave*2.13)*[1,1.08,1.6][kind]),range:kind===1?52:24}
   })
   return {wave,zone,boss,stats,hero,mobs,potion:p.potions>0,fx:[],elapsed:0,hits:0,outcome:'ready'}
 }
@@ -209,7 +222,7 @@ function attack(f,h,s,foes,dt){
     const strike=(v,d,type,source=h)=>hit(f,source,v,v.stats?defend(v.stats,d):d,type)
     const crit=special&&[0,5,7].includes(s.kind)
     const factor=opening?2:s.rune===4&&target.hp<target.max*.4?1.5:1
-    strike(target,Math.round(s.damage*factor)*(crit?s.kind===5?3:2:1),s.magic?'spell':s.kind===4||s.kind===10?'arrow':crit?'crit':'slash')
+    strike(target,Math.round(s.damage*factor*(s.giant&&target.kind===2?1.12:1))*(crit?s.kind===5?3:2:1),s.magic?'spell':s.kind===4||s.kind===10?'arrow':crit?'crit':'slash')
     if(s.kind===9)for(const m of foes.slice(1))strike(m,Math.ceil(s.damage*.4),'slash')
     if(s.kind===10&&h.hits%2===0&&target.hp)strike(target,s.damage,'arrow')
     if(s.kind===11&&special&&h.hp<h.max){
@@ -221,6 +234,10 @@ function attack(f,h,s,foes,dt){
     if(s.rune===1&&h.hits%4===0&&target.hp){
       target.frost=.6
       f.fx.push({x:target.x,y:target.y+10,type:'frost',life:.55})
+    }
+    if(!f.mode&&s.healer&&h.hits%6===0&&h.hp<h.max){
+      const amount=Math.min(h.max-h.hp,Math.ceil(h.max*.04))
+      h.hp+=amount;f.fx.push({x:h.x,y:h.y,damage:amount,type:'heal',life:.55})
     }
     if(s.rune===3&&h.hits%5===0&&h.hp>0&&h.hp<h.max){
       const amount=Math.min(h.max-h.hp,Math.ceil(h.max*.08))

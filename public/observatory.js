@@ -1,5 +1,5 @@
 import {roster,talent,comparison} from './roster.js'
-import {cast,sky,stamp,monthId,gift,login,rate,draw,wearLook,melt,exchangeDust} from './starlight.js'
+import {cast,sky,stamp,monthId,gift,login,rate,chance,draw,wearLook,melt,exchangeDust} from './starlight.js'
 import {flame,crystal,cameo,portal,halos} from './portal.js'
 const $=s=>document.querySelector(s)
 const btn=(a,t,id=0,primary=false,disabled=false)=>'<button class="'+(primary?'primary':'secondary')+'" data-act="'+a+'" data-id="'+id+'" '+(disabled?'disabled':'')+'>'+t+'</button>'
@@ -72,29 +72,42 @@ export function observatory(get,show,save,refresh,state){
   function summon(k){
     if(k===0||k===1)kind=k
     const s=sky(get()),pity=s.pity[kind]
-    focus=kind?21:9
+    focus=s.priority?.[kind]??(kind?21:9)
     show('Звёздный призыв',wallets(s)+tabs(kind,'summon')+board+
       '<div class="summonSwitch">'+btn('cycleStar','‹',-1)+'<div id="featured"></div>'+btn('cycleStar','›',1)+'</div>'+
-      '<div class="pity"><span>До 4★ или выше · '+(5-pity[0])+'</span><b>До 5★ · '+(20-pity[1])+'</b></div>'+
-      '<progress class="wishing" value="'+pity[1]+'" max="20"></progress>'+summonButtons(s)+
+      '<div id="priority"></div><div class="pity"><span>До 4★ или выше · '+(5-pity[0])+'</span><b>До 5★ · '+(50-pity[1])+'</b></div>'+
+      '<progress class="wishing" value="'+pity[1]+'" max="50"></progress>'+summonButtons(s)+
       '<div class="starLinks">'+btn('oddsStar','Шансы')+btn('album','Коллекция',kind)+btn('historyStar','История')+'</div>'+
       (get().stars?btn('meltStars','Обменять звёзды плаща ×'+get().stars+' на '+get().stars*2+' искр'):'')+
       btn('roster','Инвентарь · '+label(kind),kind)+
-      '<p class="note">Показан пример. Выпадет случайный '+(kind?'питомец':'герой')+' из 12. За дубликат дают пыль для обмена.</p>')
+      '<p class="note">Стрелки меняют только просмотр. Призыв случайный. Приоритет повышает шанс внутри редкости, без гарантии. За дубликат дают пыль для обмена.</p>')
     cycleStar(0)
   }
   function cycleStar(dir){
-    focus=kind*12+(focus+dir+12)%12
+    const pool=cast.filter(v=>v.kind===kind)
+    focus=pool[(pool.findIndex(v=>v.id===focus)+dir+pool.length)%pool.length].id
     const it=cast[focus]
     $('.portal').outerHTML=board
     $('#featured').innerHTML=stars(it)+'<b>'+it.name+'</b><small>'+it.effect+'</small>'
+    const s=sky(get()),fav=cast[s.priority?.[kind]]
+    $('#priority').innerHTML=btn('prefer',fav===it?'★ Снять приоритет':'☆ В приоритет · '+it.name,it.id)+
+      '<small>Случайный призыв · шанс '+chance(s,it).toLocaleString('ru',{maximumFractionDigits:2})+'%'+(fav&&fav!==it?' · ★ '+fav.name:'')+'</small>'
     scene(focus)
+  }
+  function prefer(id){
+    if(cast[id]?.kind!==kind)return
+    const s=sky(get())
+    s.priority??=[null,null]
+    s.priority[kind]=s.priority[kind]===id?null:id
+    save()
+    if($('#priority'))cycleStar(0)
+    else summon(kind)
   }
   function oddsStar(){
     const s=sky(get()),rates=rate(s.pity[kind])
     show('Правила призыва',wallets(s)+'<h3>'+label(kind)+' · ближайший призыв</h3>'+
-      [3,4,5].map((n,i)=>'<div class="rate"><span>'+stars({stars:n})+'</span><b>'+rates[i]+'%</b><small>Обычно '+[70,25,5][i]+'%</small></div>').join('')+
-      '<p>Внутри ранга шансы равны. За 4 попытки без 4★ и выше следующая даст 4★ (95%) или 5★ (5%). После 19 без 5★ следующая всегда 5★. Получение нужной редкости обнуляет соответствующий счётчик.</p>'+
+      [3,4,5].map((n,i)=>'<div class="rate"><span>'+stars({stars:n})+'</span><b>'+rates[i]+'%</b><small>Обычно '+[79,20,1][i]+'%</small></div>').join('')+
+      '<p>Сначала выпадает редкость. Внутри неё у выбранного героя или питомца вес 1,35 вместо 1. Приоритет сохраняется до смены. После 4 попыток без 4★ и выше следующая даст 4★ (99%) или 5★ (1%). После 49 без 5★ следующая всегда 5★. Получение нужной редкости обнуляет соответствующий счётчик.</p>'+
       '<p>У героев и питомцев отдельные гарантии. Набор ×5 — пять последовательных призывов. Повторы приносят 1, 3 или 8 пыли за 3★, 4★ или 5★. Обменяйте пыль на любого недостающего в коллекции.</p>'+
       '<h3>Как получать искры</h3><p>На старте +50. Затем за вход от 4 в день, за 2 повтора +1 ('+s.reps+'/2), за 3 верных ответа в уроках +1 ('+s.lessons+'/3). За первую победу на волне +3, на волне босса +6, за этаж башни +4, за недельную награду склепа +5.</p>'+btn('summon','К призыву',kind))
   }
@@ -133,7 +146,7 @@ export function observatory(get,show,save,refresh,state){
     if(k===0||k===1)kind=k
     const p=get(),s=sky(p)
     returnPage='album'
-    show('Коллекция · '+s.owned.length+'/24',wallets(s)+tabs(kind,'album')+
+    show('Коллекция · '+s.owned.length+'/'+cast.length,wallets(s)+tabs(kind,'album')+
       '<div class="packTools">'+btn('roster','В инвентарь',kind)+btn('summon','Призыв · 10 ✦',kind)+'</div><p class="packHelp">Нажми на карточку, чтобы увидеть бонусы. За пыль ✧ можно выбрать недостающего '+(kind?'питомца':'героя')+'.</p>'+
       faceCards(cast.filter(it=>it.kind===kind).map(({id,cost})=>{
         const owned=s.owned.includes(id),used=id===p.look?.[kind?'pet':'hero']
@@ -153,7 +166,7 @@ export function observatory(get,show,save,refresh,state){
       (kind?'<p class="packHelp">Можно взять вместе с питомцем из лавки.</p>':
         '<div class="modes starTabs">'+['Родной','Иней','Закат'].map((name,i)=>'<button data-act="starDye" data-id="'+i+'" aria-pressed="'+(dye===i)+'">'+name+'</button>').join('')+'</div><p class="note">Расцветка меняет только внешность. Бонус героя работает во всех боях.</p>')+
       (!owned?'<p class="packHelp">Случайный '+(kind?'питомец':'герой')+' за 10 искр. Для точного выбора нужно '+it.cost+' пыли. Пыль дают за дубликаты.</p>'+
-        btn('summon','Призыв · '+label(kind),kind,true)+btn('dustTrade','Получить за '+it.cost+' пыли',id,false,s.dust<it.cost):
+        btn('prefer',s.priority?.[kind]===id?'★ Снять приоритет':'☆ В приоритет · '+it.name,id)+btn('summon','Призыв · '+label(kind),kind,true)+btn('dustTrade','Получить за '+it.cost+' пыли',id,false,s.dust<it.cost):
         state.fight.outcome==='running'?'<p>Смена доступна после боя.</p>':
         btn('starWear',wearing?(kind?'Отпустить отдыхать':'Вернуть Странника'):kind?'Взять с собой':active?'Сменить расцветку':'Выбрать героя',id,true))+
       btn('roster','В инвентарь · '+label(kind),kind)+
@@ -169,7 +182,7 @@ export function observatory(get,show,save,refresh,state){
     save();refresh();inspectStar(id)
   }
   const pack=roster(state,get,show,save,refresh,id=>{returnPage='roster';inspectStar(id)})
-  return {checkIn,redraw,actions:{...pack,calendar,summon,album,inspectStar:id=>inspectStar(id),cycleStar,starWear,starDye:i=>inspectStar(focus,i),
+  return {checkIn,redraw,actions:{...pack,prefer,calendar,summon,album,inspectStar:id=>inspectStar(id),cycleStar,starWear,starDye:i=>inspectStar(focus,i),
     meltStars:()=>{if(melt(get())){save();refresh();summon(kind)}},
     dustTrade:id=>{if(exchangeDust(get(),id)){save();refresh();inspectStar(id,dye)}},
     pullStars,skipReveal:()=>skip?.(),oddsStar,historyStar}}

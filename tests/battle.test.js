@@ -76,7 +76,7 @@ test('Ранги, выпадение без дублей и защита эки�
   assert.equal(new Set(p.gear).size,items.length)
   assert.deepEqual(new Set(items.map(it=>it.grade)),new Set(grades))
   assert.equal(loot(p).item,undefined)
-  assert.ok(p.coins>=90)
+  assert.ok(p.coins>=55&&p.coins<=110)
   const base=build(p)
   equip(p,18);equip(p,19);equip(p,17)
   const mage=build(p)

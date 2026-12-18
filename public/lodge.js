@@ -1,3 +1,4 @@
+import {neighbors,street,citizen} from './square.js'
 import {petArt} from './costumes.js'
 import {tools,knight} from './art.js'
 import {equipment} from './battle.js'
@@ -36,6 +37,15 @@ function backdrop(c,p,wing,t,lit){
   wood(c,0,1,255,6)
   for(const x of [0,250])wood(c,x,68,6,147)
   wood(c,0,210,255,6)
+  if(p.theme>=6)for(let i=0;i<36;i++){
+    const x=9+i*47%232,y=9+(i*29+Math.floor(t/(p.theme===6?40:140)))%51
+    if(p.theme===6)line(x,y,x-2,y+5,1,'#a6cffa88')
+    if(p.theme===7&&i<7){line(x,7,x,20,1,ink);disk(x,21,5,glint);box(x-3,20,7,2,light)}
+    if(p.theme===8)disk(x,y,i%2+1,'#deefffaa')
+    if(p.theme===9){disk(x,14,4,ink);disk(x,14,3,glint);box(x-1,13,3,3,stone)}
+    if(p.theme===10){disk(x,10+i*13%50,1,light);if(i%6===0)box(x-2,10+i*13%50,5,1,glint)}
+    if(p.theme===11){line(x,7,x,8+i%17,2,'#477c53');disk(x,9+i%17,2,'#6dad5e');disk(x,y,1,glint)}
+  }
   if(!wing){
     c.save();c.translate(20,0);windowView(c,p.house[7]==null?0:p.house[7]%4,t);c.restore()
     if(p.house[4]!=null)furniture(c,p.house[4],39,49,t)
@@ -130,14 +140,14 @@ export function route(start,target,objects){
   for(let i=best;i>0;i=nodes[i].prev)path.push(nodes[i])
   return path.reverse()
 }
-export function explore(p,show,commit,guest=false,busy=()=>false,navigate){
+export function explore(p,show,commit,guest=false,busy=()=>false,navigate,outside=false){
   const btn=(act,text)=>'<button class="secondary" data-act="'+act+'">'+text+'</button>'
-  show(guest?'В гостях':'Дом героя',
+  show(guest?'В гостях':outside?'Деревенская площадь':'Дом героя',
     (guest?'<h3 id="hostName"></h3>':'')+
     '<div class="houseBar"><b id="roomName"></b><strong id="homeWallet"></strong></div>'+
     '<canvas id="interior" class="walk" width="256" height="216" tabindex="0" aria-label="Комната. Нажмите на пол или предмет. Стрелки или WASD для движения, пробел для действия."></canvas>'+
     '<div id="homeHint" role="status"></div><div class="houseActions"><button id="interact" class="primary"></button><button id="changeRoom" class="secondary"></button></div>'+
-    (guest?btn('backToFriend','К карточке друга'):'<div class="houseMenu">'+btn('decorateHouse','Мебель')+btn('stations','Станки')+btn('themes','Отделка')+'</div>')+
+    (outside?(p.story.length?'<div class="houseMenu locals">'+neighbors(p).map(v=>'<button data-act="talk" data-id="'+v.id+'">'+v.label.replace(' · поговорить','')+'</button>').join('')+'</div>':'<p>Победи босса на волне 3 и прочитай первую главу. Мира вернётся в деревню.</p>'+btn('journal','В летопись')):guest?btn('backToFriend','К карточке друга'):'<div class="houseMenu">'+btn('decorateHouse','Мебель')+btn('stations','Станки')+btn('themes','Отделка')+'</div>'+btn('square','Выйти на площадь · поручения жителей'))+
     '<p class="note">Коснись пола или предмета. На ПК можно бегать стрелками или WASD, пробел — действие.</p>')
   if(guest)$('#hostName').textContent=p.name
   const canvas=$('#interior'),c=canvas.getContext('2d'),gear=equipment(p)
@@ -147,11 +157,12 @@ export function explore(p,show,commit,guest=false,busy=()=>false,navigate){
   const keys=new Set()
   const wallet=()=>{$('#homeWallet').textContent=guest?'Осмотр':'◉ '+p.coins+'   ✦ '+p.shards}
   function enter(next){
-    wing=next;objects=places(p,wing);walk=[];target=null;seat=false
-    player={x:128,y:wing?134:160};companion={x:103,y:player.y+6}
-    $('#roomName').textContent=wing?'Мастерская':'Гостиная'
-    $('#changeRoom').textContent=wing?'Гостиная':'Мастерская'
-    hint.textContent=guest?'Осматривай вещи друга без сбора наград.':'Выбери предмет со звёздочкой.'
+    wing=next;objects=outside?neighbors(p):places(p,wing);walk=[];target=null;seat=false
+    player=outside?{x:85,y:194}:{x:128,y:wing?134:160}
+    companion={x:player.x-22,y:player.y+5}
+    $('#roomName').textContent=outside?'Поручения дня':wing?'Мастерская':'Гостиная'
+    $('#changeRoom').textContent=outside?'Домой':wing?'Гостиная':'Мастерская'
+    hint.textContent=outside?'Коснись жителя или выбери его имя ниже.':guest?'Осматривай вещи друга без сбора наград.':'Выбери предмет со звёздочкой.'
     wallet()
   }
   const anchor=o=>({x:o.x,y:Math.max(82,o.y+(o.w?o.h+11:12))})
@@ -165,6 +176,7 @@ export function explore(p,show,commit,guest=false,busy=()=>false,navigate){
   function interact(){
     const o=near()
     if(!o)return
+    if(outside)return navigate('talk',o.id)
     if(o.key==='door')return enter(!wing)
     if(o.key==='lamp'){lit=!lit;hint.textContent=lit?'Фонарь снова горит.':'В комнате зажглись звёзды.';return}
     if(o.key==='window'){hint.textContent=['Далеко за перевалом мерцает огонь.','По тропе в лесу скачет заяц.','Звёзды отражаются в реке.','Закат окрасил башни в золото.'][p.house[7]%4];return}
@@ -222,8 +234,10 @@ export function explore(p,show,commit,guest=false,busy=()=>false,navigate){
     const label=!o?(walk.length?'В пути…':'Подойди ближе'):seat?'Встать':guest&&!['door','chair','lamp','window'].includes(o.key)?'Осмотреть':o.label
     if(action.textContent!==label)action.textContent=label
     action.disabled=!o||!!walk.length
-    backdrop(c,p,wing,t,lit)
+    if(outside)street(c,t)
+    else backdrop(c,p,wing,t,lit)
     const paint=objects.filter(v=>v.w).map(v=>({y:v.y,draw(){
+      if(outside)return citizen(c,v)
       if(!wing)return furniture(c,v.id,v.x,v.y,t)
       if(!p.stations?.includes(v.key)){box(v.x-6,v.y-15,13,3,gold);box(v.x-1,v.y-20,3,13,gold);return}
       c.save();c.translate(v.x,v.y-5);c.scale(1.45,1.45);workstation(c,v.key,0,0,t);c.restore()
@@ -264,6 +278,6 @@ export function explore(p,show,commit,guest=false,busy=()=>false,navigate){
     go(x,y,selected)
   }
   action.onclick=interact
-  $('#changeRoom').onclick=()=>enter(!wing)
+  $('#changeRoom').onclick=()=>outside?navigate('house'):enter(!wing)
   enter(false);requestAnimationFrame(frame)
 }

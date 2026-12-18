@@ -9,14 +9,14 @@ export function heroCard(p,id){
 }
 const int=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 export function readCard(c){
-  if(!c||!validLook(c.look)||!validHouse(c.house)||c.rune!=null&&!int(c.rune,runes.length-1)||!int(c.floor??0,12)||typeof c.id!=='string'||!/^[A-F0-9]{8}$/.test(c.id)||
+  if(!c||!validLook(c.look)||!validHouse(c.house)||c.rune!=null&&!int(c.rune,runes.length-1)||!int(c.floor??0,30)||typeof c.id!=='string'||!/^[A-F0-9]{8}$/.test(c.id)||
     typeof c.name!=='string'||!c.name.trim()||c.name.length>16||
     !int(c.wave,1e6)||!c.wave||!int(c.level,1e8)||!c.level||!int(c.skin,6)||
     !Array.isArray(c.stats)||c.stats.length!==4||!c.stats.every(n=>typeof n==='number'&&int(n*4,4e8))||
-    !Array.isArray(c.perks)||c.perks.length>3||!c.perks.every(n=>[0,1,3].includes(n))||
+    !Array.isArray(c.perks)||c.perks.length>9||!c.perks.every(n=>[0,1,3,4,5,6,7,8,9].includes(n))||
     new Set(c.perks).size!==c.perks.length)return null
   const style=c.interior||c
-  if([style.pet,style.theme].some(id=>id!=null&&!int(id,5))||
+  if(style.pet!=null&&!int(style.pet,5)||style.theme!=null&&!int(style.theme,11)||
     style.stations!=null&&(!Array.isArray(style.stations)||style.stations.length>6||!style.stations.every(n=>int(n,5))))return null
   const worn={}
   for(const slot of ['weapon','helm','cloak','ring']){

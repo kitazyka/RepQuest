@@ -81,14 +81,14 @@ body.viewer .top{justify-content:space-between}
 /* Light palette: warm paper, blue-black ink, malachite controls. Preserve the
    actual pixel-art colours, the camera overlays and the white scene labels. */
 :root[data-theme=light]{
-  color-scheme:light;--text:#202e40;--paper:#fffdf7;--fog:#f2f4ee;--sea:#d8f1e7;
+  color-scheme:light;--text:#223646;--paper:#f6f8fa;--fog:#e5ebf1;--sea:#d6e9e6;
   --line:#d4dcd7;--muted:#526474;--leaf:#116258;--mist:#495e6d;--rule:var(--line);
-  --honey:#87500c;--glint:#925612;--purple:#11665f;--panel:var(--paper);--edge:var(--line);--night:var(--paper)
+  --honey:#385671;--glint:#305c67;--purple:#11665f;--panel:var(--paper);--edge:var(--line);--night:var(--paper)
 }
-[data-theme=light] body{color:var(--text);background:radial-gradient(#d5d9c977 .8px,transparent 1px) 0 0/14px 14px,#f3f0e5}
-[data-theme=light] :is(header,nav){background:#fffaf0;border-color:#d4d9ce}
+[data-theme=light] body{color:var(--text);background:#e4eaf0}
+[data-theme=light] :is(header,nav){background:#f2f6f9;border-color:#d4d9ce}
 [data-theme=light] button:hover{color:var(--text);filter:brightness(.97)}
-[data-theme=light] :is(.panel,dialog,#modal.sectionPage){color:var(--text);background:var(--paper);border-color:#ccd5cd;box-shadow:0 3px #dce0d4}
+[data-theme=light] :is(.panel,dialog,#modal.sectionPage){color:var(--text);background:var(--paper);border-color:#ccd5cd;box-shadow:0 3px #cdd7e0}
 [data-theme=light] dialog::backdrop{background:#263f4566}
 [data-theme=light] :is(.panel h2,.panel h3,#modalTitle,.panel #waveLabel,#content h3,.brand,#content summary,#phase){color:var(--text)}
 [data-theme=light] nav .active{color:#08665d}
@@ -98,13 +98,13 @@ body.viewer .top{justify-content:space-between}
 [data-theme=light] :is(#constellation,#paths,#disciplines,.modes,.packTabs,.sheetStats,.changes,.track,.steps span){background:var(--fog);border-color:var(--line)}
 [data-theme=light] #constellation{background:var(--paper)}
 [data-theme=light] #constellation button>span,[data-theme=light] .stage #paths button{color:#263849}
-[data-theme=light] :is(#constellation b,.gold,.bossNote,#battleText,#studyToday,.houseBar strong,.contract strong,.ore b,.starLevel,.merit b,.milestones b,.studyTask small,.gift b,.samples button b,#content .owlPrize){color:#8e5013}
+[data-theme=light] :is(#constellation b,.gold,.bossNote,#battleText,#studyToday,.houseBar strong,.contract strong,.ore b,.starLevel,.merit b,.milestones b,.studyTask small,.gift b,.samples button b,#content .owlPrize){color:#385574}
 [data-theme=light] #constellation #sparkBalance{color:#11685f}
 [data-theme=light] #constellation #albumCount{color:#7052a5}
 [data-theme=light] .location{color:#fff}
 [data-theme=light] #pause,[data-theme=light] .preview .square{color:white;background:#161c32c9}
 [data-theme=light] .stage .path{border-color:var(--line)}
-[data-theme=light] #fight{background:#ffcb6f;color:#392318}
+[data-theme=light] #fight{background:#276961;color:white;box-shadow:inset 0 -2px #194f4c,0 2px #bacccf}
 [data-theme=light] #fight:disabled{background:#e5e9e7;color:#4f6269}
 [data-theme=light] :is(.secondary,.square,.modes button,.gearTabs button,.departments button,.zones button,.samples button,.houseMenu button,.roomList span,.packTabs button,.starTabs button,.packTools button,.tiles button,.translations button,dialog input,dialog select,#restoreKey,#inviteCode input,#grammar,.duo button,.ranks button){
   background:#f0f3f4;color:#344a60;border-color:#cdd9de
@@ -113,18 +113,18 @@ body.viewer .top{justify-content:space-between}
   background:var(--sea);color:#075b50;border-color:#3e9784;box-shadow:inset 0 -2px #168271
 }
 [data-theme=light] #disciplines button{color:var(--mist)}
-[data-theme=light] :is(#store,.wallet,.balance,.goods button,#merits,.merch button){background:#fff0cd;color:#794610;border-color:#e4c990}
+[data-theme=light] :is(#store,.wallet,.balance,.goods button,#merits,.merch button){background:#e2ebf5;color:#294c6b;border-color:#bdcfe0}
 [data-theme=light] #pair svg,[data-theme=light] :is(.link,#equipment,.name button,.gearRow button,.wonWord,.paid,.right,.gain,.talent span,#content .changes .gain,.lessonExtra,.starCash,#vaultAction,.partner,#syncState){color:#12655b}
 [data-theme=light] :is(button.primary,#modal:has(.portal) .primary,#modal:has(.dates) .primary){background:#176e64;border-color:#11574b;color:white;box-shadow:inset 0 -2px #11574b,0 3px #0f5147}
 [data-theme=light] :is(.choice,#drills button,#subjects button,.course,.merit,.lore,.vocab,.question,.chapter,.reward,.feedbackCard,.studyTask,#placed,.gearRow,.goods,.friendRow,.together,.bossNote,.gift,.vaultDoor,.vaultMap li,.shopBanner,.loadout,.partySheet,.member,.merch,.pairSlots button,.packSources button,.itemBenefit,.ore,.displayName,.rate,.dates div,.milestones,#chatLog:not(:empty),#letters div,.effects){
-  background:#f1f5f6;color:var(--text);border-color:#d1dbde
+  background:#edf2f6;color:var(--text);border-color:#c8d3dd
 }
 [data-theme=light] :is(.feedbackCard small,#subjects small,.course small,.merit small,.gearRow small,.goods small,.friendRow small,.together small,.loadout div,.memberNote,.leader small,.pairSlots small,.packSources small,.pity,.rate small,.milestones,.month span,.dates>small,.vaultMap small,.gift small,.vaultDoor small,.shopBanner small,.contract small,.guest-card small,#letters small,#mailState,.marketList .merch p,.lore p,.ranks small){color:var(--mist)}
 [data-theme=light] :is(.training .choice[aria-pressed=true],.translations .right,.goods.equipped,.member.chosen,.marketList .merch.worn,.marketList .merch.worn button,.vaultMap .cleared,.dates .kept,.steps .cleared,#letters .outgoing,.chosen .take,.always,#scholar,.leader,.packSources button:first-child){
-  background:#ddf2e7;border-color:#459584;color:#145a50;box-shadow:none
+  background:#d8ece6;border-color:#459584;color:#145a50;box-shadow:none
 }
 [data-theme=light] :is(#grammar,.memberNote b,#subjects button:last-child b,.leader small:last-child,.packSources button:first-child strong,.pairSlots button:first-child small,.shopBanner b,.dates .kept small,.dates .current small){color:#0d6258}
-[data-theme=light] .dates .current{background:#ffdf91;border-color:#e2af4e}
+[data-theme=light] .dates .current{background:#dbecfa;border-color:#6283aa}
 [data-theme=light] :is(#scholar b,#scholar strong,.owlStory b,.scholarStep.paid){color:#125f54}
 [data-theme=light] #feathers i{background:#aecdc2}
 [data-theme=light] #feathers i.lit{background:#10796c}
@@ -134,25 +134,70 @@ body.viewer .top{justify-content:space-between}
 }
 [data-theme=light] :is(.memberNote small,.pairSlots button:last-child small,.packSection b,#variants small,.packSources strong,#content .packTools button[data-act=shop],#content .packTools button[data-act=catalog],.chapter span,.lore b,.vocab b){color:var(--honey)}
 [data-theme=light] .take{background:#d6e8ed;color:#1b465b;border-color:#a4bfca}
-[data-theme=light] :is(.take.dust,.course b,#subjects b,#subjects button:nth-child(2) b,#subjects button:last-child b){background:#e7e1f3;border-color:#cec2e9;color:#583c8a}
+[data-theme=light] :is(.take.dust,.course b,#subjects b,#subjects button:nth-child(2) b,#subjects button:last-child b){background:#dce7f0;border-color:#c0d0e0;color:#365771}
 [data-theme=light] .starCash span+span{color:#684395}
 [data-theme=light] .castGrid button{color:#fffbea}
 [data-theme=light] #featured small{color:#116258}
-[data-theme=light] #featured .starLevel,[data-theme=light] .displayName .starLevel{color:#91601a!important}
+[data-theme=light] #featured .starLevel,[data-theme=light] .displayName .starLevel{color:#5d4c82!important}
 [data-theme=light] :is(#roomError,#content .warning,.missWord,.cost,.changes .cost,#mailWarning,.warning){color:#a03936}
 [data-theme=light] .translations .wrong{background:#ffe5df;color:#8e3932;border-color:#cf7066}
 [data-theme=light] #avatar{background:#cee8e0;border-color:#82b5a5}
 [data-theme=light] .waypoint.done b{background:#c9ecdc}
 [data-theme=light] .waypoint.alt{color:#185e83}
 [data-theme=light] #signals button{background:#e1e9f4;color:#344c6e}
-[data-theme=light] #signals .lit,[data-theme=light] #signals button:enabled:active{background:#ffca66;color:#412d24}
+[data-theme=light] #signals .lit,[data-theme=light] #signals button:enabled:active{background:#b2d8e6;color:#122f40}
 [data-theme=light] #pairHint{color:var(--honey)}
 [data-theme=light] .camp{color:#ffdc91}
 [data-theme=light] .pulls .secondary small{color:#175764}
 [data-theme=light] .slot{background:#23314c}
+[data-theme=light] .slot em{color:#c1cedf}
 [data-theme=light] .track #experience{background:#177e70}
-[data-theme=light] :is(.steps .current,.vaultMap .here){color:#754214;background:#ffedc5}
+[data-theme=light] :is(.steps .current,.vaultMap .here){color:#214e74;background:#d6e7f6}
 [data-theme=light] .fighters,[data-theme=light] .fighters b:last-child{color:#234962}
 [data-theme=light] #modal:has(.portal) .secondary{color:#25445a}
 [data-theme=light] .steps span:not(.cleared):not(.current){color:#536578}
 [data-theme=light] #content :is(h3[style*="color"],[data-act="relics"][style],.note span[style*="color"]){color:#425974!important}
+#priority{text-align:center;margin:8px 0}
+#priority small{display:block;color:var(--mist);margin:7px 0}
+#priority button{min-height:40px;padding:8px 12px}
+.mineSubjects,.chooseTrial{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mineSubjects button,.chooseTrial button{margin:0;white-space:normal;overflow-wrap:anywhere}
+.steps{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.steps span{padding:6px 0;font-size:13px}
+#drills .flashcard{transform:none;margin:0 0 3px;box-shadow:0 2px 0 #111b31;min-width:50px;text-align:center;border-radius:7px;line-height:36px}
+[data-theme=light] #drills .flashcard{background:#dce7f1;color:#2d4d69;box-shadow:0 2px 0 #b0c5d6;border:1px solid #bdcedd}
+[data-theme=light] #drills button:nth-child(even) .flashcard{background:#d3e6e5;color:#245552;box-shadow:0 2px 0 #acc8c4;border-color:#b6cfcd}
+[data-theme=light] :is(#drills button small,.training .choice small,.studyBar b){color:#425a6e!important}
+[data-theme=light] #subjects button b{border:0}
+[data-theme=light] :is(#drills button,#subjects button,.choice,.secondary,#grammar,#merits,#store,.wallet,.goods button,.marketList .merch button){box-shadow:none}
+[data-theme=light] :is(#drills button,#subjects button,.choice,.secondary):active{background:#d2e4e7}
+[data-theme=light] :is(.translations,.tiles) button:disabled{opacity:1;color:#556878;background:#e8edf1}
+[data-theme=light] .translations button.right:disabled{background:#d6eae2;color:#18554b;border:2px solid #378471}
+[data-theme=light] .translations button.wrong:disabled{background:#f4e3e3;color:#823334;border:2px solid #aa5a5a}
+[data-theme=light] button:focus-visible{outline:3px solid #356995;outline-offset:2px}
+[data-theme=light] button:disabled:not(.translations button,.tiles button){opacity:.78}
+@media(max-width:365px){#choices.lightSet{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#storyNext,.resource{display:grid;width:100%;text-align:left;padding:13px 15px;gap:4px;background:#233855;border-top:1px solid #446181;color:#c5f6ea;font-weight:600;white-space:normal}
+#storyNext[hidden]{display:none}
+.resource{margin:8px 0;border-radius:8px;font-size:15px}
+.resource small{color:#c3d2e0;font-weight:400}
+.resource b{font-size:14px;color:#91e0c3}
+[data-theme=light] :is(#storyNext,.resource){background:#dcece9;border-color:#aecbc4;color:#204e51}
+[data-theme=light] .resource small{color:#4b606c}
+[data-theme=light] .resource b{color:#246156}
+#modal:has(.walk) .houseMenu{grid-template-columns:repeat(3,minmax(0,1fr))}
+#modal:has(.walk) .houseMenu button{overflow-wrap:anywhere;white-space:normal}
+#modal .houseMenu.locals{gap:7px;margin:12px 0}
+#modal .houseMenu.locals button{border:1px solid var(--rule);border-radius:8px;min-height:42px}
+#modal .resource{justify-items:start}
+[data-theme=light] .chapter small,[data-theme=light] .dates div small{color:#37566e;background:none}
+[data-theme=light] .dates .missed{opacity:.82}
+[data-theme=light] .rankline b{color:#34445c!important}
+[data-theme=light] .steps .current{outline:2px solid #337675;background:#cfebe4;color:#164d48}
+[data-theme=light] .steps span.cleared{color:#28594b;background:#d1e6df}
+[data-theme=light] .track{background:#d0dbe4}
+[data-theme=light] .track>div{background:#35837d}
+[data-theme=light] .dates div.current{outline:2px solid #297369}
+[data-theme=light] .wishing{accent-color:#286969}
+[data-theme=light] :is(#modal .modes button:not([aria-pressed=true]),#priority small){color:#354f63}
+[data-theme=light] :is(.brand,button,#paths span){transition:transform .12s}

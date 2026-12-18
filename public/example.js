@@ -24,12 +24,13 @@ export function illustration(index,u,easy=false){
     put(23,173,210);put(25,244,125);put(27,329,210)
     put(13,x+38,y-26);put(15,x+9,y-38)
   }else if(index>=4){
-    put(0,200,30)
+    const tilt=index===8?u*.4:0,dy=index===7?48:0
+    put(0,200+100*Math.sin(tilt),30+dy)
     for(const s of [0,1]){
-      const d=s?1:-1,k=index===5&&!s?u:0,t=index===6?u*Math.PI/2:0
-      put(11+s,200+d*26,56);put(23+s,200+d*17,129)
-      put(25+s,200+d*19,174-39*k);put(27+s,200+d*20,223-43*k)
-      const x=200+d*(26+37*Math.sin(t)),y=56+37*Math.cos(t)
+      const d=s?1:-1,k=index===5&&!s?u:0,t=index===6?u*Math.PI/2:index===7?u*2.7:0
+      put(11+s,200+d*26+73*Math.sin(tilt),129+dy-73*Math.cos(tilt)+d*26*Math.sin(tilt));put(23+s,200+d*17,129+dy)
+      put(25+s,200+d*19+(index===9&&s?28*u:0),174-39*k);put(27+s,200+d*(index===9?15:20)+(index===9&&s?58*u:0),223-43*k)
+      const x=200+d*(26+37*Math.sin(t))+73*Math.sin(tilt),y=56+dy+37*Math.cos(t)
       put(13+s,x,y)
       const bend=index===4?u*2.85:t
       put(15+s,x+d*35*Math.sin(bend),y+35*Math.cos(bend))

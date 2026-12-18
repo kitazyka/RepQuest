@@ -117,7 +117,19 @@ export function mask({box,disk,line},style,helm,frame){
       for(const d of [-1,1])for(let n=0;n<3;n++)line(8*d,-22-n*2,13*d,-24-n*3,2,white)
     }
   }
-  if(id>=9){
+  if(id>=24){
+    const n=id-24
+    box(-9,-29,21,3,ink);box(-8,-29,19,2,shade)
+    if(n===0){box(-10,-34,18,5,light);box(-10,-30,23,2,shade);box(-5,-33,6,3,gold)}
+    if(n===1)for(const x of [-3,6]){disk(x,-29,4,ink);disk(x,-29,3,light);box(x,-31,2,2,white)}
+    if(n===2){box(-7,-35,17,6,white);box(0,-35,2,6,shade);box(-2,-33,6,2,shade)}
+    if(n===3){for(let j=0;j<5;j++)box(-8-j,-29-j,19+j,1,light);box(-2,-34,7,5,gold)}
+    if(n>=4)for(const d of [-1,1])for(let j=0;j<3;j++){
+      const x=1+d*(5+3*j),y=-30-j*3
+      disk(x,y,3,shade);disk(x,y,2,n===4?light:gold);box(x,y-2,1,2,white)
+    }
+  }
+  if(id>=9&&id<12||id>=28){
     for(let n=0;n<3;n++){
       const x=-15-n*3,y=-17-((frame*2+n*5)%14)
       box(x-1,y,3,1,light);box(x,y-1,1,3,white)
@@ -138,7 +150,19 @@ function paintPet(c,tools,it,id,time){
     if(r>4)box(x-r+3,y-r+2,3,1,white)
   }
   function eyes(y=-7){for(const x of [-3,2]){box(x,y,2,3,ink);box(x,y,1,1,white)}}
-  if(n===0||n===2){
+  if(id>=30){
+    if(id===35)for(let i=0;i<8;i++)disk(Math.cos(i*.785)*8,-8+Math.sin(i*.785)*8,3,b)
+    if(id===30||id===34)for(const d of [-1,1]){
+      line(d*3,-11,d*6,-18,4,ink);line(d*3,-11,d*6,-17,2,a)
+      if(id===34)line(d*5,-14,d*9,-16,2,gold)
+    }
+    if(id===33){disk(-8,-6,4,b);disk(-9,-10,3,a);disk(6,-16,2,white)}
+    if(id===32){disk(0,-14,4,b);disk(0,-14,2,ink);box(-7,-14,15,3,b)}
+    if(id===31){box(-9,-13,19,13,ink);box(-8,-12,17,11,a);for(const d of [-1,1])line(d*8,-12,0,-6,1,b)}
+    else ball(0,-7,8,a)
+    eyes(-9);box(-1,-5,2,1,b)
+    if(id===32)box(-5,-2,11,2,b)
+  }else if(n===0||n===2){
     for(let i=0;i<4;i++)ball(i*4-6,-3,3,b)
     ball(0,-7,7,a);box(-4,-11,4,2,white);eyes()
     if(!n){line(0,-14,0,-18,2,b);box(-4,-19,5,3,a);box(2,-20,4,3,a)}

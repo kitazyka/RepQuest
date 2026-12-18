@@ -36,13 +36,15 @@ test('Шахта принимает только нужные повторы и 
     earn(p,j.index,1)
     mineRep(p,j.index,monday)
   }
-  assert.equal(p.coins,18)
+  assert.equal(p.coins,7)
   assert.equal(mineRep(p,j.index,monday),null)
   assert.equal(p.totals[j.index],5)
   work(p)
-  assert.equal(p.coins,40)
+  assert.equal(p.coins,16)
+  assert.equal(unlockHouse(p),false)
+  work(p);work(p)
   assert.ok(unlockHouse(p))
-  assert.equal(p.coins,5)
+  assert.equal(p.coins,0)
   assert.equal(unlockHouse(p),false)
 })
 test('Суточные и недельные награды не дублируются и не сбрасывают начатую смену',()=>{
@@ -90,7 +92,7 @@ test('Мастерская меняет добычу, время, зелья и 
     assert.ok(upgrade(p,n))
     assert.equal(upgrade(p,n),false)
   }
-  assert.equal(wage(p,newJob(p,false,monday)),22)
+  assert.equal(wage(p,newJob(p,false,monday)),11)
   assert.equal(clockBonus(p),5)
   p.tower.cleared=2
   const f=towerFight(p)

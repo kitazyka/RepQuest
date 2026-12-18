@@ -84,7 +84,7 @@ test('Покупки проверяют баланс, смена питомца 
   assert.equal(purchase(p,2,1),false)
   assert.equal(purchase(p,3,1),false)
   unlockHouse(p)
-  assert.equal(collections.flatMap(v=>v.goods).length+tools.length-4,30)
+  assert.equal(collections.flatMap(v=>v.goods).length+tools.length-4,36)
   for(const [tab,section] of collections.entries()){
     for(const [id,item] of section.goods.entries()){
       const before=p.coins
@@ -94,7 +94,7 @@ test('Покупки проверяют баланс, смена питомца 
     }
   }
   assert.equal(p.pet,5)
-  assert.equal(p.theme,5)
+  assert.equal(p.theme,11)
   assert.equal(p.charm,5)
   assert.equal(p.stations.length,6)
   assert.deepEqual(progress(p).stats,[0,0,0,0])
@@ -145,7 +145,7 @@ test('Питомцы и новые улучшения влияют на бой, 
   purchase(p,1,2)
   for(let i=0;i<3;i++){
     const job=newJob(p)
-    assert.equal(wage(p,job),[23,27,31][i])
+    assert.equal(wage(p,job),[12,14,17][i])
     job.active=true
     for(let n=0;n<job.goal;n++)mineRep(p,job.index)
   }
@@ -160,7 +160,7 @@ test('Питомцы и новые улучшения влияют на бой, 
   p.story=[1]
   const before=p.coins
   mail(p);assert.equal(p.coins,before+13)
-  assert.equal(clearFloor(p,{...towerFight(p),outcome:'won'}).coins,10)
+  assert.equal(clearFloor(p,{...towerFight(p),outcome:'won'}).coins,7)
 })
 test('Обход мебели не пересекает препятствия в обеих комнатах',()=>{
   const p=hero()

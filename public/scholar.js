@@ -15,8 +15,9 @@ export function lessonBonus(p,n,sparks){
   return {stat:Number(n%3===0),reward:reward?.[1],sparks}
 }
 export function bonusLine(bonus,coins=0){
-  const text=[bonus.stat?'Бонус +1 уже учтён':'',bonus.sparks?'+1 искра':'',coins?'+3 монеты':''].filter(Boolean)
+  const text=[bonus.stat?'Бонус +1 уже учтён':'',bonus.sparks?'+1 искра':'',coins?'+3 монеты':'',bonus.plan?'+1 чертёж':''].filter(Boolean)
   return (text.length?'<small class="lessonExtra">'+text.join(' · ')+'</small>':'')+
+    (bonus.mine?'<button class="secondary" data-act="mine">Шахта · '+(bonus.mine.progress||'+'+bonus.mine.coins+' монет · +'+bonus.mine.shards+' осколков')+' ›</button>':'')+
     (bonus.reward?'<b class="owlPrize">Совёнок принёс награду · '+bonus.reward+'</b>':'')
 }
 function owl(canvas,step){

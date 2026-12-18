@@ -35,8 +35,8 @@ test('Огонёк · один вход за дату, через Новый г�
  assert.deepEqual(login(p,new Date(2027,0,21)),{sparks:54,dust:2})
  assert.equal(login(p,new Date(2027,0,21)),false)
 })
-test('Каждый из двух призывов содержит 12 карт трёх рангов с точными шансами',()=>{
- assert.equal(new Set(cast.map(c=>c.name)).size,24)
+test('Каждый из двух призывов содержит 18 карт трёх рангов с точными шансами',()=>{
+ assert.equal(new Set(cast.map(c=>c.name)).size,36)
  for(const kind of [0,1]){
   const counts=[0,0,0],seen=new Set()
   for(let i=0;i<1000;i++){
@@ -46,21 +46,21 @@ test('Каждый из двух призывов содержит 12 карт �
    counts[cast[id].stars-3]++
    assert.equal(cast[id].kind,kind);seen.add(id)
   }
-  assert.equal(seen.size,12);assert.deepEqual(counts,[700,250,50])
+  assert.equal(seen.size,18);assert.deepEqual(counts,[790,200,10])
  }
 })
 test('Гарантии независимы, действуют внутри пятёрки, сбрасываются после раннего выпадения',()=>{
  const p=player()
- sky(p).sparks=250
- for(let i=0;i<4;i++){
+ sky(p).sparks=550
+ for(let i=0;i<10;i++){
    const rows=draw(p,0,5,()=>0)
-   assert.deepEqual(rows.map(r=>cast[r.id].stars),[3,3,3,3,i===3?5:4])
+   assert.deepEqual(rows.map(r=>cast[r.id].stars),[3,3,3,3,i===9?5:4])
  }
  assert.deepEqual(p.sky.pity,[[0,0],[0,0]])
  for(let i=0;i<4;i++)draw(p,1,1,()=>0)
- assert.deepEqual(rate(p.sky.pity[1]),[0,95,5])
- assert.deepEqual(rate(p.sky.pity[0]),[70,25,5])
- assert.equal(cast[draw(p,1,1,()=>.97)[0].id].stars,5)
+ assert.deepEqual(rate(p.sky.pity[1]),[0,99,1])
+ assert.deepEqual(rate(p.sky.pity[0]),[79,20,1])
+ assert.equal(cast[draw(p,1,1,()=>.995)[0].id].stars,5)
  assert.deepEqual(p.sky.pity[1],[0,0])
  assert.equal(p.sky.sparks,0)
  const snapshot=structuredClone(p)
@@ -110,9 +110,9 @@ test('Бонусы питомцев работают вместе со стар�
  wearLook(p,12);p.pet=0
  assert.equal(loot(p,()=>0).coins,3)
  wearLook(p,13);p.pet=2
- assert.equal(wage(p,{tier:0}),24)
+ assert.equal(wage(p,{tier:0}),13)
  wearLook(p,22)
- assert.equal(clearFloor(p,{tower:true,week:p.tower.week,floor:1,outcome:'won'}).coins,9)
+ assert.equal(clearFloor(p,{tower:true,week:p.tower.week,floor:1,outcome:'won'}).coins,6)
  wearLook(p,23);p.story=[0];p.gadgets=[8]
  const coins=p.coins;mail(p);mail(p)
  assert.equal(p.coins-coins,16)
@@ -122,7 +122,7 @@ test('Сохранение, карточка и ПК передают корре
  const p=player(),code=secret(),guestId='ABCD1234'
  login(p)
  draw(p,1,1,()=>.999);draw(p,0,1,()=>.999)
- wearLook(p,11,1);wearLook(p,23)
+ wearLook(p,29,1);wearLook(p,35)
  const card=heroCard(p,guestId)
  assert.deepEqual(decodeCard(encodeCard(card)),card)
  assert.deepEqual(card.look,p.look)

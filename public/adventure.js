@@ -1,3 +1,4 @@
+import {intercept,hasTrial} from './trials.js'
 import {equipmentHeader,paintMembers} from './roster.js'
 import {charms} from './market.js'
 import {familiar} from './sprites.js'
@@ -12,7 +13,7 @@ const $=s=>document.querySelector(s)
 const slotLabels=['Оружие','Шлем','Плащ','Кольцо']
 const setHint='Странник · любые ранги. Две вещи дают +3 брони, три ещё и щит на 15% HP в начале боя.'
 export function planButton(p,earned=false){
-  return '<button class="secondary" data-act="catalog">'+(earned?'Чертёж +1 · ':'')+'Заказать вещь → '+p.plans+' ✧</button>'
+  return '<button class="secondary" data-act="catalog">'+(earned?'Чертёж +1 · ':'')+'Заказать вещь · чертежей '+p.plans+'</button>'
 }
 function compare(p,item){
   const before=build(p)
@@ -36,7 +37,7 @@ function itemRow(item,p,showAction=true){
       (showAction&&!active?'<small>'+compare(p,item)+'</small>':'')+'</div>'+
     (showAction?'<button data-act="equip" data-id="'+item.id+'" '+(active&&item.slot==='weapon'?'disabled':'')+'>'+label+'</button>':'')+'</div>'
 }
-export function adventure(state,getProfile,save,show,refresh,outfits,close,path){
+export function adventure(state,getProfile,save,show,refresh,outfits,close,path,trial){
   let key='',viewer=false
   function redraw(data,remote){
     viewer=!!remote
@@ -72,7 +73,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
     const label=seal?'Волна '+f.wave+' · Печать':won?'Победа · волна '+f.wave:lost?'Поражение · '+f.wave:'Волна '+f.wave+(f.boss?' · Босс':'')
     const hint=seal?(seal==='math'?'Счётный замок':'Язык рун'):viewer?'Управление на телефоне':won?'Сундук за победу':lost?'Смените вещи или потренируйтесь':active?
       'HP '+f.hero.hp+' / '+f.hero.max+' · Врагов '+f.mobs.filter(m=>m.hp>0).length:
-      f.boss?f.mobs[0].name+' и стражи':[...new Set(f.mobs.map(m=>m.name))].join(' · ')
+      f.boss?f.mobs[0].name+(hasTrial(f.wave)?' · испытание':' и стражи'):[...new Set(f.mobs.map(m=>m.name))].join(' · ')
     const action=seal?'Решить':viewer?'На телефоне':won?'Открыть':lost?'Повторить':active?(state.paused?'Продолжить':'В бою'):'В бой'
     for(const [id,value] of [['#waveLabel',label],['#waveHint',hint],['#fight',action]]){
       if($(id).textContent!==value)$(id).textContent=value
@@ -81,7 +82,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
   }
   function advance(dt){
     const f=state.fight
-    if(viewer||f.outcome==='ready')return
+    if(viewer||f.trial||f.outcome==='ready')return
     if(f.outcome!=='running'){
       f.fx=f.fx.filter(v=>(v.life-=dt)>0)
       for(const v of [f.hero,...f.mobs]){v.hit=0;v.swing=0;v.walk=false}
@@ -94,6 +95,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
       p.potions=Math.max(0,p.potions-1)
       save()
     }
+    if(intercept(f)){trial.choose();hud();return}
     if(settle(getProfile(),f)){
       if(!getProfile().prize){save();refresh();return}
       save()
@@ -114,7 +116,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
       if((p.wave-1)%3===0&&p.story.length<unlocked(p)){
         const button=document.createElement('button')
         button.className='primary';button.dataset.act='scene';button.dataset.id=p.story.length
-        button.textContent='Дальше по сюжету →'
+        button.textContent='Новая глава · читать сейчас →'
         $('#content').prepend(button)
       }
       return
@@ -146,7 +148,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
       (state.fight.outcome==='running'?'<p class="warning">Снаряжение можно менять между боями.</p>':'')+
       '<details class="effects"><summary>Боевые эффекты и шансы из сундуков</summary><p class="note">Сила усиливает меч, булаву и секиру, ловкость — лук, кинжал и арбалет, мана — посох и сферу. Выносливость даёт здоровье, ловкость ускоряет атаки. Эффекты вещей действуют только в бою.</p>'+
       '<div class="rankline">'+grades.map((g,i)=>'<b style="color:'+tints[i]+'">'+g+' · '+odds[i].toLocaleString('ru')+'%</b>').join('')+'</div>'+
-      '<p class="note">55% на снаряжение и 45% на 15–30 монет и чертёж. Полностью собранный ранг тоже даёт монеты и чертёж.</p>'+
+      '<p class="note">55% на снаряжение и 45% на 5–10 монет и чертёж. Полностью собранный ранг тоже даёт монеты и чертёж.</p>'+
       '<p>Собрано '+p.gear.length+' / '+items.length+' · До замка '+(200-info.distance%200).toLocaleString('ru-RU')+' м</p></details>')
     paintMembers(p)
     dressed($('#paper'),p.skin,state.gear)
@@ -165,13 +167,15 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
     const scroll=$('#modal').scrollTop
     if(bought){save();refresh()}
     show('Магазин',departments(0)+'<div class="wallet"><strong>◉ '+p.coins+' монет</strong><span>Зелья × '+p.potions+'</span></div>'+
+      '<button class="secondary" data-act="walletGuide">Мои ресурсы · как потратить ›</button>'+
       (active?'<p>Покупки доступны между боями.</p>':'')+
       (bought?'<p role="status">Куплено · '+stock[id][0]+'</p>':'')+
       '<button class="shopBanner" data-act="pets"><canvas id="companions" width="72" height="32"></canvas><span><b>Спутники героя</b><small>Шесть питомцев · от 24 монет</small></span></button>'+
       '<button class="secondary" data-act="armory">Оружейная · от 20 монет</button>'+
-      stock.map(([name,price,desc],i)=>{
+      [2,4,5,6,7,8,9,0,1,3].map(i=>{
+        const [name,price,desc]=stock[i]
         const owned=p.perks.includes(i)
-        return '<div class="goods"><canvas data-shop="'+i+'"></canvas><div><small>'+['Напарник','Питомец','Расходник','Способность'][i]+'</small><strong>'+name+'</strong></div>'+
+        return '<div class="goods"><canvas data-shop="'+i+'"></canvas><div><small>'+(['Напарник','Питомец','Расходник','Способность'][i]||'Улучшение')+'</small><strong>'+name+'</strong></div>'+
           '<button data-act="shop" data-id="'+i+'" '+(owned||active||p.coins<price?'disabled':'')+'>'+(owned?'Активно':'◉ '+price)+'</button><p>'+desc+'</p></div>'
       }).join('')+'<p class="note">Монеты выпадают из сундуков. Нажмите на цену для покупки. Покупки из лавки действуют автоматически. Зелья расходуются по одному.</p>')
     const petsCanvas=$('#companions').getContext('2d')

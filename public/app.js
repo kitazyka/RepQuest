@@ -1,3 +1,4 @@
+import {trials,resolveTrial} from './trials.js'
 import {trails} from './trails.js'
 import {pathIcons} from './field.js'
 import {observatory} from './observatory.js'
@@ -7,7 +8,7 @@ import {classroom,drills} from './study.js'
 import {backups} from './backup.js'
 import {village} from './village.js'
 import {mineRep} from './estate.js'
-import {prepare,curse,unlocked} from './campaign.js'
+import {prepare,curse,unlocked,chapters} from './campaign.js'
 import {journey} from './journey.js'
 import {social} from './social.js'
 import {heroCard} from './friends.js'
@@ -59,6 +60,8 @@ function setCacheState(message){
 }
 const state={skin:0,zone:0,paused:matchMedia('(prefers-reduced-motion: reduce)').matches,burst:0}
 let p=initial(),sound=true,index=0,count=0,session,hint='',facing='user',mode='',remote=null,noticeTimer,before
+let returning=false
+const version='2.4'
 const profileKey='repquest-v1'
 let soft=true,easy=false,guestId='',explained=false,persistent=false,readError=false
 function loadGuest(saved){
@@ -82,7 +85,7 @@ function notify(s){
 }
 try{
   const saved=JSON.parse(localStorage.getItem(profileKey))
-  if(saved)loadGuest(saved)
+  if(saved){loadGuest(saved);returning=true}
 }catch{readError=true;notify('Не удалось прочитать сохранение. Запись отключена.')}
 if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
 ensureGear(p);prepare(p);curse(p)
@@ -92,10 +95,13 @@ const path=journey(state,()=>p,show,save,drawProfile,close)
 const party=social(()=>p,()=>heroCard(p,guestId),show,()=>{save();drawProfile()})
 const town=village(state,()=>p,show,save,drawProfile,i=>{
   index=i;save();drawProfile();close();train()
-},v=>{if(typeof v==='boolean')easy=v;return easy},action=>actions[action](0))
+},v=>{if(typeof v==='boolean')easy=v;return easy},(action,id=0)=>actions[action](id))
 const trail=trails(()=>p,show,save,drawProfile)
 const stars=observatory(()=>p,show,save,drawProfile,state)
-const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close,path)
+const trial=trials(state,()=>p,show,i=>{
+  index=i;save();drawProfile();modal.close();train()
+})
+const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close,path,trial)
 save()
 function save(){
   if(readError)return
@@ -146,7 +152,7 @@ function restoreScreen(){
 function theme(i){
   const light=i===1
   document.documentElement.dataset.theme=light?'light':'dark'
-  $('meta[name=theme-color]').content=light?'#fffaf0':'#0a1525'
+  $('meta[name=theme-color]').content=light?'#f2f6f9':'#0a1525'
   try{localStorage.setItem('rq-theme',light?'light':'dark')}catch{notify('Тема сохранится только до закрытия игры')}
   document.querySelectorAll('[data-act=theme]').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
 }
@@ -162,16 +168,27 @@ function show(title,html){
 }
 function close(){
   if(path.interrupt())return
+  if(state.fight?.trial&&!workout.open){
+    if(state.fight.trial.camera){trial.stop();return}
+    resolveTrial(state.fight,false);game.hud()
+  }
   party.leave()
   if(mode==='waiting')disconnect()
   modal.close()
   restoreScreen()
+  welcomeUpdate()
 }
 function drawProfile(){
   rollover(p);prepare(p)
   $('#paths').hidden=!!remote
   $('#journalLabel').textContent=p.story.length<unlocked(p)?'Новая глава':p.story.length&&p.paidDay!==new Date().toLocaleDateString('sv-SE')?'Письмо +'+((p.gadgets.includes(8)?13:8)+extra(p,3)):'Сюжет'
-  $('#towerLabel').textContent='Башня '+p.tower.cleared+'/12'
+  const next=$('#storyNext')
+  next.hidden=!!remote||p.story.length>=unlocked(p)
+  if(!next.hidden){
+    next.dataset.id=p.story.length
+    next.textContent='Читать главу '+(p.story.length+1)+' · '+chapters[p.story.length][0]+' ›'
+  }
+  $('#towerLabel').textContent='Башня '+p.tower.cleared+'/30'
   const data=remote||p
   const {stats,xp,level}=progress(data)
   state.skin=data.skin
@@ -217,14 +234,14 @@ function drawPause(){
 }
 function tasks(){
   rollover(p)
-  show('Задания недели','<button class="secondary" data-act="mine">Испытания шахты · осколки</button><p>До понедельника, 00:00. В сундуке — монеты или предмет, а также цвет плаща. Заработанные сундуки сохраняются.</p>'+
+  show('Задания недели','<button class="secondary" data-act="mine">Испытания шахты · осколки</button><p>До понедельника, 00:00. За каждое задание — сундук и искры. В сундуке — монеты или предмет, а также цвет плаща. Заработанные сундуки сохраняются.</p>'+
     (p.prize?'<button class="secondary" data-act="wavePrize">Открыть сундук волны</button>':'')+
     (p.chests?'<button class="secondary" data-act="claim" data-id="-1">Открыть сундук · в запасе '+p.chests+'</button>':'')+
     quests(p).map(([title,n,t,desc],i)=>{
       const done=p.claimed.includes(i)
       return '<div class="reward">'+art('chest')+'<div class="grow"><b>'+title+'</b><small>'+desc+' · '+Math.min(n,t)+' / '+t+'</small>'+
       (done?'<small>Получено ✓</small>':n>=t?'<button class="secondary" data-act="claim" data-id="'+i+'">Открыть</button>':'<div class="track"><div style="width:'+100*n/t+'%"></div></div>')+'</div></div>'
-    }).join('')+'<p>За собранный ранг дают монеты, за полную палитру — звёзды.</p>')
+    }).join('')+'<p>За собранный ранг дают монеты и чертёж. Звёзды за полную палитру меняются на искры в «Призыве».</p>')
 }
 function outfits(){
   show('Цвет плаща','<button class="link" data-act="inventory">← Инвентарь</button><p>Цвета · '+p.inventory.length+' / '+skins.length+' &nbsp; Звёзды плаща · '+(p.stars||0)+'</p>'+skins.map((s,i)=>{
@@ -264,7 +281,36 @@ function settings(){
   const light=document.documentElement.dataset.theme==='light'
   show('Настройки','<h3>Оформление</h3><div class="modes paletteChoice" role="group" aria-label="Тема">'+
     ['☾ Тёмная','☀ Светлая'].map((title,i)=>'<button data-act="theme" data-id="'+i+'" aria-pressed="'+(Boolean(i)===light)+'">'+title+'</button>').join('')+'</div>'+(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button><button class="secondary" data-act="backups">Резервная копия</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 2.3 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><button class="secondary" data-act="walletGuide">Ресурсы и обмен</button><button class="secondary" data-act="news">Что нового</button><p class="note">RepQuest '+version+' · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+}
+function news(){
+  show('RepQuest '+version+' · Что нового','<div class="lore"><b>Море с изнанки</b><p>6 новых глав и 30 этажей башни. В битвах с хранителями выбирай учёбу или упражнение.</p></div>'+
+    '<p><b>Дом → Площадь.</b> Спасённые жители дают поручения. Смены в шахте теперь можно закрывать уроками.</p>'+
+    '<p><b>Лавка и дом.</b> Новые товары и отделка. За сундуки и смены дают меньше монет. Накопления сохранены.</p>'+
+    '<p><b>Призыв.</b> 12 новых героев и питомцев. Шанс 5★ теперь 1%, гарантия до 50 попыток. Можно выбрать приоритет.</p>'+
+    '<p><b>Занятия.</b> Три новые разминки и обновлённый счётчик. Светлая тема стала спокойнее.</p>'+
+    '<button data-act="close" class="primary">Понятно</button>')
+}
+function welcomeUpdate(){
+  if(join||p.cursed||remote||modal.open||workout.open||readError)return
+  try{
+    if(localStorage.getItem('rq-news')===version)return
+    if(returning)news()
+    localStorage.setItem('rq-news',version)
+  }catch{}
+}
+function walletGuide(){
+  const s=sky(p)
+  const rows=[
+    ['Монеты',p.coins,'Сундуки и смены в шахте','shop','Лавка'],
+    ['Искры',s.sparks,'Тренировки, уроки и победы','summon','Случайный призыв'],
+    ['Звёздная пыль',s.dust,'Повторы при призыве','album','Выбрать героя или питомца'],
+    ['Чертежи',p.plans,'Сундуки без вещей','catalog','Заказать конкретную вещь'],
+    ['Осколки',p.shards,'Башня и испытания шахты','relics','Случайная вещь по рангу'],
+    ['Звёзды плаща',p.stars||0,'Сундуки после сбора цветов','summon','Обменять на искры']
+  ]
+  show('Ресурсы и обмен',rows.map(([name,n,from,act,way])=>'<button class="resource" data-act="'+act+'"><strong>'+name+' · '+n+'</strong><small>'+from+'</small><b>'+way+' ›</b></button>').join('')+
+    '<p class="note">Зелья срабатывают сами при низком здоровье. Уровень и звания показывают прогресс, их нельзя потратить.</p>')
 }
 function about(){
   show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><p>В инвентаре выберите героя и питомцев. Их бонусы работают в бою и не меняют очки тренировок.</p><p>Каждый третий верный ответ за день даёт дополнительное очко характеристики. За 3, 6, 10 и 15 ответов совёнок приносит награды.</p><p>В «Званиях» можно забрать ежедневный сундук за пять повторов и пять верных ответов. Уроки русского, математики, логики и грамматики дают по очку за верный ответ. Английский даёт очки за верные ответы, включая 2 маны за собранную фразу. За каждое очко английского начисляется 5 XP. Разминка даёт 0,5 очка за повтор.</p><h3>Один повтор</h3>'+
@@ -277,6 +323,8 @@ let mined
 function miningStatus(){
   const job=p.mine?.job
   const label=$('#mining')
+  const challenge=state.fight?.trial
+  if(challenge?.camera){label.hidden=false;label.textContent='Щит босса · '+challenge.done+' / '+challenge.goal;return}
   label.hidden=!mined&&(!job?.active||job.index!==index)
   if(!label.hidden)label.textContent=mined?'Добыто · +'+mined.coins+' монет'+(mined.shards?' · +'+mined.shards+' оск.':''):'Шахта · '+job.count+' / '+job.goal
 }
@@ -294,9 +342,12 @@ function camera(){
     if(rep){
       earn(p,index,session,easy)
       if(!mined&&p.mine?.job?.active)mined=mineRep(p,index)
+      const challenge=state.fight?.trial
+      if(challenge?.camera)challenge.done++
       save();miningStatus()
       $('#count').textContent=++count
       $('#count').animate([{color:'#44f7ae',transform:'scale(1.2)'},{color:'#fff',transform:'scale(1)'}],{duration:380})
+      if(challenge?.camera&&challenge.done>=challenge.goal){stop();return}
       if(sound&&'speechSynthesis' in window){
         const voice=new SpeechSynthesisUtterance(String(count))
         voice.lang='ru-RU';voice.rate=1.25
@@ -321,6 +372,7 @@ function train(){
 function stop(){
   if(!workout.open)return
   stopCamera();window.speechSynthesis?.cancel();workout.close()
+  if(state.fight?.trial?.camera){drawProfile();trial.stop();return}
   if(count){
     drawProfile()
     state.burst=performance.now()+800
@@ -408,7 +460,7 @@ async function joinPhone(){
 const actions={
   ...backups(show,profileKey,save),guest,
   more:()=>{shown+=50;renderSessions()},
-  allow:()=>{explained=true;save();close();train()},
+  allow:()=>{explained=true;save();modal.close();restoreScreen();train()},
   sensitivity:i=>{
     soft=i===0;save()
     document.querySelectorAll('[data-act="sensitivity"]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.id)===i)))
@@ -421,7 +473,7 @@ const actions={
     await request.userChoice
     if(modal.open)installGuide()
   },
-  ...trail.actions,...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
+  ...trial.actions,walletGuide,news,...trail.actions,...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
   home:()=>navigate('home'),practice:()=>navigate('practice'),theme,close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{
@@ -451,7 +503,7 @@ const actions={
     if(item===undefined){tasks();return}
     const {item:gear,coins}=loot(p)
     save();drawProfile()
-    show('Сундук открыт','<div class="loot">'+art('chest')+'</div>'+(gear?'<h3 style="color:'+gear.color+'">'+gear.grade+' · '+gear.name+'</h3>':'')+(coins?'<p class="gold">+'+coins+' монет</p><button class="secondary" data-act="shop">В магазин</button>':'')+
+    show('Сундук открыт',(i>=0?'<p class="gold">Недельное задание · +'+[30,10,20,20][i]+' искр</p>':'')+'<div class="loot">'+art('chest')+'</div>'+(gear?'<h3 style="color:'+gear.color+'">'+gear.grade+' · '+gear.name+'</h3>':'')+(coins?'<p class="gold">+'+coins+' монет</p><button class="secondary" data-act="shop">В магазин</button>':'')+
     '<p>'+(gear?gear.effect+'<br>':'')+(item<0?'+1 звезда плаща · обмен в «Призыве»':'Цвет · '+skins[item])+'</p>'+
     (gear?'':planButton(p,true))+(item<0?'':'<button class="secondary" data-act="wear" data-id="'+item+'">Применить цвет</button>')+(gear?'<button class="primary" data-act="gearTab" data-id="'+slots.indexOf(gear.slot)+'">В инвентарь</button>':''))
   },
@@ -512,3 +564,4 @@ if(join&&!p.cursed){
   history.replaceState(null,'',location.pathname)
   show('Показать игру на ПК?','<p>Компьютер увидит имя, облик героя, снаряжение, руну, обстановку, результаты и текущий счёт. Видео останется на телефоне.</p><button class="primary" data-act="join">Подключить</button><button class="secondary" data-act="close">Отмена</button>')
 }
+welcomeUpdate()

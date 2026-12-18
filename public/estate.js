@@ -15,7 +15,7 @@ const furniture=[
   ['Вечер в горах','Лесная заря','Полярная ночь','Закат над замком']
 ]
 export const decor=furniture.flatMap((row,zone)=>row.map((name,style)=>({
-  id:zone*4+style,name,zone,style,price:[10,24,44,75][style]+zone*2,
+  id:zone*4+style,name,zone,style,price:[20,55,120,240][style]+zone*4,
   effect:['+'+(style+1)+' к урону','+'+(style+1)+' мон. за добычу','+'+8*(style+1)+' HP · зелье за отдых раз в день',
     '+'+2*(style+1)+'% к скорости атак','+'+(style+1)+' к броне','+'+2*(style+1)+' с на вопрос',
     '+'+(style+1)+' мон. за сундук · урожай раз в день','+'+(style+1)+' мон. за этаж'][zone]
@@ -107,14 +107,24 @@ export function newJob(p,swap=false,date=new Date(),random=Math.random){
   return m.job={index,goal:[5,7,9][tier],tier,count:0,active:false,paid:false}
 }
 export function wage(p,job){
-  return job.paid?job.wage:[18,22,26][job.tier]+extra(p,1)+bonus(p,1)+(p.gadgets?.includes(0)?4:0)+(p.pet===2?5:0)
+  return job.paid?job.wage:[7,9,12][job.tier]+extra(p,1)+bonus(p,1)+(p.gadgets?.includes(0)?4:0)+(p.pet===2?5:0)
 }
 export function contracts(m){
   return [['Три жилы',m.done,3,2,'за день'],['Разведчик',m.types.length,3,3,'вида за неделю'],['Глубокая шахта',m.jobs,10,5,'за неделю']]
 }
-// Only the live camera callback supplies repetitions. The final rep and payout
-// are written to the same guest save, including any milestone crossed.
+// 0–2 are camera shifts. 3–6 are the four school subjects.
+export function studyJob(p,subject){
+  const m=mineState(p)
+  if(!Number.isInteger(subject)||subject<0||subject>3||m.job?.count&&!m.job.paid)return false
+  const tier=m.total%3
+  m.job={index:3+subject,tier,goal:[6,9,12][tier],count:0,active:true,paid:false}
+  return true
+}
 export function mineRep(p,index,date=new Date()){
+  if(index>2)return null
+  return advanceJob(p,index,date)
+}
+export function advanceJob(p,index,date=new Date()){
   const m=mineState(p,date),j=m.job
   if(!j?.active||j.paid||j.index!==index||j.count>=j.goal)return null
   j.count++
@@ -124,6 +134,7 @@ export function mineRep(p,index,date=new Date()){
   m.total++;m.jobs++;m.done++
   if(!m.types.includes(index))m.types.push(index)
   j.shards=p.gadgets?.includes(7)&&m.total%3===0?1:0
+  if(m.done===1&&p.perks?.includes(8))j.shards+=2
   contracts(m).forEach(([,n,t,s],i)=>{
     const key=i?String(i):m.day
     if(n>=t&&!m.paid.includes(key)){j.shards+=s;m.paid.push(key)}

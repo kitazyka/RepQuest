@@ -28,9 +28,9 @@ test('Постоянные шансы, заполненный ранг заме�
   assert.deepEqual(counts,[33000,14000,5000,2000,750,120,65,37,20,8,45000])
   const p=player()
   p.gear=items.filter(it=>it.rank<4).map(it=>it.id)
-  assert.equal(loot(p,()=>.48).coins,22)
+  assert.equal(loot(p,()=>.48).coins,7)
   assert.equal(loot(p,()=>.545).item.rank,4)
-  assert.equal(p.coins,22)
+  assert.equal(p.coins,7)
 })
 test('Покупки проверяют баланс, постоянные эффекты и бонус питомца',()=>{
   const p=player()
@@ -42,8 +42,8 @@ test('Покупки проверяют баланс, постоянные эф�
   }
   assert.equal(p.coins,0)
   assert.equal(loot(p,()=>.02).coins,5)
-  assert.equal(loot(p,()=>.75).coins,32)
-  assert.equal(p.coins,37)
+  assert.equal(loot(p,()=>.75).coins,14)
+  assert.equal(p.coins,19)
   assert.ok(build(p).bolt&&build(p).arrow)
   p.wave=4
   const f=encounter(p),seen=new Set()
@@ -74,7 +74,7 @@ test('Карточка друга не содержит историю, моне
   assert.deepEqual(decodeCard(encodeCard(card)),card)
   assert.deepEqual(readCard({...card,history:[1],coins:300,totals:[2]}),card)
   assert.equal(decodeCard('RQ1-????'),null)
-  for(const d of [{wave:0},{skin:-1},{stats:[1,2,3,Infinity]},{worn:{...card.worn,weapon:3}},{perks:[4]}])
+  for(const d of [{wave:0},{skin:-1},{stats:[1,2,3,Infinity]},{worn:{...card.worn,weapon:3}},{perks:[10]}])
     assert.equal(readCard({...card,...d}),null)
   assert.match(roomKey(),/^[A-HJ-NP-Z2-9]{10}$/)
 })

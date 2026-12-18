@@ -157,10 +157,13 @@ export function pixel(cvs,type,skin=0,gear={}){
       [[26,9],[26,15],[26,23],[23,28],[28,32],[15,14],[17,3]],
       [[26,6],[26,13],[26,22],[29,27],[29,31],[34,19],[36,11]],
       [[26,6],[26,13],[26,22],[35,21],[36,27],[33,17],[38,12]],
-      [[26,6],[26,13],[26,22],[29,27],[29,31],[36,13],[44,12]]
+      [[26,6],[26,13],[26,22],[29,27],[29,31],[36,13],[44,12]],
+      [[26,9],[26,16],[26,23],[29,27],[29,31],[34,10],[37,3]],
+      [[34,7],[31,14],[26,22],[29,27],[29,31],[36,18],[38,24]],
+      [[26,6],[26,13],[26,22],[33,26],[40,31],[33,17],[34,23]]
     ][+type]
-    const suit=['#ff614f','#36db9c','#ffbe38','#9b83ff'][+type>=4?+type-4:type]
-    const dark=['#af3449','#138d78','#d07829','#6b4bd3'][+type>=4?+type-4:type]
+    const suit=['#ff614f','#36db9c','#ffbe38','#9b83ff'][[0,1,2,3,0,1,2,0,2,1][+type]]
+    const dark=['#af3449','#138d78','#d07829','#6b4bd3'][[0,1,2,3,0,1,2,0,2,1][+type]]
     const flesh='#ffbe85'
     function limb(a,b,w,t){
       for(const [d,color] of [[2,ink],[0,t]])line(a[0]-(w+d)/2,a[1]-(w+d)/2,b[0]-(w+d)/2,b[1]-(w+d)/2,w+d,color)
@@ -551,6 +554,18 @@ function tiny(c,i,x,y){
 }
 export function shopIcon(canvas,i){
   canvas.width=22;canvas.height=20
+  if(i>=4){
+    const c=canvas.getContext('2d'),{box,disk,line}=tools(c)
+    const color=['#80ddfa','#63e4ab','#869dff','#ffe699','#fca95f','#efb3ff'][i-4]
+    disk(11,10,9,ink);disk(11,10,8,'#354162')
+    if(i===4){line(13,11,17,15,3,'#faca70');disk(10,9,5,color);disk(10,9,3,'#267eaa');box(9,7,2,2,'white')}
+    if(i===5){box(9,4,4,12,color);box(5,8,12,4,color)}
+    if(i===6)for(let y=0;y<10;y++){const d=Math.min(5,10-y);box(11-d,5+y,d*2,1,color);box(11,5+y,d,1,'#455eae')}
+    if(i===7)for(let y=0;y<11;y++)box(9+Math.floor(y/3),5+y,Math.ceil((11-y)/2),1,color)
+    if(i===8){box(7,5,9,11,color);box(9,7,5,6,'#ffeaaa');box(6,4,11,2,'#ac7571')}
+    if(i===9){box(6,5,10,11,color);box(8,5,1,11,ink);box(10,8,5,1,ink);box(10,10,4,1,ink)}
+    return
+  }
   tiny(canvas.getContext('2d'),i,4,5)
 }
 export function animate(canvas,state,onTick){

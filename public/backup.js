@@ -20,9 +20,9 @@ const natural=n=>Number.isSafeInteger(n)&&n>=0
 const ids=(a,max)=>Array.isArray(a)&&a.every(n=>natural(n)&&n<max)
 function checked(data){
   const p=data?.profile
-  if(!p||typeof data.guestId!=='string'||!ids(p.totals,1e8)||p.totals.length<4||p.totals.length>7||
-     !ids(p.weekly,1e8)||p.weekly.length<4||p.weekly.length>7||!ids(p.inventory,7)||!ids(p.claimed,3)||
-     !Array.isArray(p.history)||!p.history.every(r=>natural(r?.i)&&r.i<7&&natural(r.session)&&natural(r.count)))throw Error('profile')
+  if(!p||typeof data.guestId!=='string'||!ids(p.totals,1e8)||p.totals.length<4||p.totals.length>10||
+     !ids(p.weekly,1e8)||p.weekly.length<4||p.weekly.length>10||!ids(p.inventory,7)||!ids(p.claimed,4)||p.weekStudy&&(!ids(p.weekStudy,1e8)||p.weekStudy.length!==4)||
+     !Array.isArray(p.history)||!p.history.every(r=>natural(r?.i)&&r.i<10&&natural(r.session)&&natural(r.count)))throw Error('profile')
   ensureGear(p);prepare(p)
   if(!validTrail(p.trail)||!validSky(p)||!validSchool(p.school)||!validDungeon(p.dungeon)||!ids(p.gear,items.length)||!ids(p.furniture,32)||!ids(p.runes,6)||!ids(p.gadgets,10)||
     !ids(p.story,2)||p.story.length>chapters.length||!p.words||typeof p.words!=='object'||
@@ -30,12 +30,12 @@ function checked(data){
     !heroCard(p,data.guestId)||p.exam)throw Error('profile')
   if(p.study&&(!ids(p.study.points,1e8)||p.study.points.length!==4||!ids(p.study.recent,80)||!natural(p.study.today)))throw Error('study')
   for(const key of ['charm','theme','station','pet']){
-    if(!ids(p[key+'s']||[],6)||p[key]!=null&&!p[key+'s']?.includes(p[key]))throw Error('collection')
+    if(!ids(p[key+'s']||[],key==='theme'?12:6)||p[key]!=null&&!p[key+'s']?.includes(p[key]))throw Error('collection')
   }
   if(p.mine){
     const m=p.mine,j=m.job
-    if(![m.done,m.jobs,m.total].every(natural)||!ids(m.types,3)||!Array.isArray(m.paid)||
-       j&&(!ids([j.index,j.tier],3)||!natural(j.count)||!natural(j.goal)))throw Error('mine')
+    if(![m.done,m.jobs,m.total].every(natural)||!ids(m.types,7)||!Array.isArray(m.paid)||
+       j&&(!ids([j.index],7)||!ids([j.tier],3)||!natural(j.count)||!natural(j.goal)))throw Error('mine')
   }
   return data
 }

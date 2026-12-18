@@ -1,6 +1,7 @@
 import {lessonBonus,bonusLine,owlPanel,owlGuide} from './scholar.js'
 import {charge} from './starlight.js'
-import {progress,sum} from './engine.js'
+import {advanceJob} from './estate.js'
+import {progress,sum,rollover} from './engine.js'
 import {mix,lessons} from './lessons.js'
 import {courses} from './topics.js'
 
@@ -25,7 +26,13 @@ export function register(p,k){
   const data=p.school??={wins:[oldScore(p),0,0,0],topics:{},day:'',daily:0}
   if(data.day!==today()){data.day=today();data.daily=0}
   data.daily++;data.wins[k]++
-  return lessonBonus(p,data.daily,charge(p,'lessons'))
+  rollover(p);p.weekStudy[k]++
+  const bonus=lessonBonus(p,data.daily,charge(p,'lessons'))
+  if(p.perks?.includes(9)&&data.daily===12){p.plans++;bonus.plan=true}
+  if(p.mine?.job?.active&&p.mine.job.index===k+3){
+    bonus.mine=advanceJob(p,k+3)||{progress:p.mine.job.count+' / '+p.mine.job.goal}
+  }
+  return bonus
 }
 export function validSchool(data){
   if(data===undefined)return true
