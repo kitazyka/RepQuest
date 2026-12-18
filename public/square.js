@@ -61,7 +61,7 @@ export function neighbors(p){
   return people.filter(([chapter])=>p.story.length>chapter).map(([,name],id)=>{
     const task=p.errands?.[id],active=task?.day===day()&&task.kind!=null
     const ready=active&&!task.paid&&total(p,id,task.kind)-task.before>=people[id][5+task.kind]
-    return {id,x:42+86*(id%3),y:id<3?102:170,w:13,h:6,key:'talk',label:name+(ready?' · забрать':active&&task.paid?' ✓':' · поговорить')}
+    return {id,name,active,ready,paid:active&&task.paid,x:42+86*(id%3),y:id<3?102:170,w:13,h:6,key:'talk',label:name+(ready?' · забрать':active&&task.paid?' ✓':' · поговорить')}
   })
 }
 export function street(c,t){

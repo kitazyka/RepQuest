@@ -201,3 +201,30 @@ body.viewer .top{justify-content:space-between}
 [data-theme=light] .wishing{accent-color:#286969}
 [data-theme=light] :is(#modal .modes button:not([aria-pressed=true]),#priority small){color:#354f63}
 [data-theme=light] :is(.brand,button,#paths span){transition:transform .12s}
+
+/* Compact quest marker and the two journal sheets. */
+#todayButton{position:relative;flex:0 0 42px;height:42px;border-radius:10px;background:#262f48;border:1px solid #485675;color:#ffda8a}
+#todayButton svg{flex:none;shape-rendering:crispEdges}
+#todayButton.available::after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;border:2px solid #11182b;background:#77ead1}
+[data-theme=light] #todayButton{background:#dceae9;border-color:#accac7;color:#235d59}
+[data-theme=light] #todayButton.available::after{background:#187b69;border-color:#f2f6f9}
+#modal:has(.releases),#modal:has(#agenda){width:min(440px,94vw)}
+.releases article{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:start;padding:17px 0;border-bottom:1px solid var(--rule)}
+.releases article:last-child{padding-bottom:0;border-bottom:none}
+.releases small{display:block;color:var(--mist);padding:5px 0;background:#26344c;border-radius:6px;font:13px var(--head);text-align:center}
+.releases article:first-child small{color:#143b3c;background:var(--leaf)}
+.releases h3,#agenda h3{margin:0;font-size:16px;line-height:1.35}
+#content .releases p{margin:5px 0 0;color:var(--mist);font-size:14px}
+#agenda section{padding-top:15px}
+#content #agenda h3{color:var(--leaf);font-size:14px;margin-bottom:6px}
+#agenda button{display:flex;width:100%;padding:10px 12px;min-height:54px;border-bottom:1px solid var(--rule);background:#202d45;justify-content:space-between;text-align:left}
+#agenda button:first-of-type{border-radius:9px 9px 0 0}
+#agenda button:last-of-type{border-bottom:0;border-radius:0 0 9px 9px}
+#agenda button:only-of-type{border-radius:9px}
+#agenda small{display:block;margin-top:3px;color:var(--mist);font-size:13px;line-height:1.3}
+#agenda i{font:22px var(--head);color:var(--mist)}
+#agendaMessage:not(:empty){border-radius:8px;padding:10px 12px;margin-top:12px;font-size:14px;line-height:1.4;background:#193f44;color:var(--leaf)}
+[data-theme=light] .releases small,[data-theme=light] #agenda button{background:#e8eef4}
+[data-theme=light] .releases article:first-child small{color:white;background:#236a61}
+[data-theme=light] #agendaMessage:not(:empty){background:var(--sea)}
+[data-theme=light] #agenda button:hover{background:#dce9ef}

@@ -1,7 +1,7 @@
 import {sky} from './starlight.js'
 
 // Only register() advances the counter, once per accepted correct answer.
-const prizes=[
+export const prizes=[
   [3,'6 монет','coins',6],[6,'5 искр','sparks',5],
   [10,'Сундук','chests',1],[15,'10 искр','sparks',10]
 ]

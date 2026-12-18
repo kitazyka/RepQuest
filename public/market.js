@@ -55,24 +55,29 @@ export function purchase(p,tab,id){
   if(key!=='station')p[key]=p[key]===id?null:id
   return true
 }
-export function dailyUse(p,key,today=new Date().toLocaleDateString('sv-SE')){
+const rewards={
+  bed:['potions',1,'Отдых · +1 зелье'],plant:['coins',3,'Урожай · +3 монеты'],
+  0:['potions',1,'Сварено зелье здоровья'],1:['coins',6,'В сейфе нашлось 6 монет'],
+  2:['shards',1,'Звездопад · +1 осколок'],3:['shards',2,'Перековка · +2 осколка'],
+  4:['coins',9,'Продан мёд · +9 монет'],5:['chests',1,'Сундук ждёт тебя в заданиях']
+}
+export function dailyBlock(p,key,today){
   if(!p.house)return 'Сначала купи дом.'
-  const rewards={
-    bed:['potions',1,'Отдых · +1 зелье'],plant:['coins',3,'Урожай · +3 монеты'],
-    0:['potions',1,'Сварено зелье здоровья'],1:['coins',6,'В сейфе нашлось 6 монет'],
-    2:['shards',1,'Звездопад · +1 осколок'],3:['shards',2,'Перековка · +2 осколка'],
-    4:['coins',9,'Продан мёд · +9 монет'],5:['chests',1,'Сундук ждёт тебя в заданиях']
-  }
-  if(!Object.hasOwn(rewards,key))return ''
   const installed=key==='bed'?p.house[2]!=null:key==='plant'?p.house[6]!=null:p.stations?.includes(key)
   if(!installed)return 'Предмет не установлен.'
-  const used=p.interactions??={}
-  if(used[key]===today)return 'На сегодня всё. Возвращайся завтра!'
+  if(p.interactions?.[key]===today)return 'На сегодня всё. Возвращайся завтра!'
   if(key===3&&p.coins<12)return 'Для перековки нужно 12 монет.'
   if(key===5&&(p.study?.day!==today||p.study.today<5))return 'Дай пять верных ответов сегодня в разделе «Английский».'
+  return ''
+}
+export function dailyUse(p,key,today=new Date().toLocaleDateString('sv-SE')){
+  if(!Object.hasOwn(rewards,key))return ''
+  const blocked=dailyBlock(p,key,today)
+  if(blocked)return blocked
   if(key===3)p.coins-=12
   const [field,n,message]=rewards[key]
   p[field]=(p[field]||0)+n
-  used[key]=today
+  p.interactions??={}
+  p.interactions[key]=today
   return message
 }

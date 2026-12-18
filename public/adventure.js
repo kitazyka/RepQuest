@@ -100,6 +100,8 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path,
       if(!getProfile().prize){save();refresh();return}
       save()
       $('#dot').hidden=false
+      $('#todayButton').classList.add('available')
+      $('#todayButton').setAttribute('aria-label','Дела на сегодня, есть награды')
     }
     hud()
   }

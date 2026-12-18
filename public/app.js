@@ -1,3 +1,4 @@
+import {version,releaseFeed,agenda,todayPanel,collectToday} from './notice.js'
 import {trials,resolveTrial} from './trials.js'
 import {trails} from './trails.js'
 import {pathIcons} from './field.js'
@@ -61,7 +62,6 @@ function setCacheState(message){
 const state={skin:0,zone:0,paused:matchMedia('(prefers-reduced-motion: reduce)').matches,burst:0}
 let p=initial(),sound=true,index=0,count=0,session,hint='',facing='user',mode='',remote=null,noticeTimer,before
 let returning=false
-const version='2.4.1'
 const profileKey='repquest-v1'
 let soft=true,easy=false,guestId='',explained=false,persistent=false,readError=false
 function loadGuest(saved){
@@ -197,6 +197,7 @@ function drawProfile(){
   stars.redraw()
   $('#wallet').textContent=p.coins
   $('#mineLabel').textContent=p.mine?.job?.active?'Шахта '+p.mine.job.count+'/'+p.mine.job.goal:'Шахта'
+  refreshToday()
   $('#store').hidden=!!remote
   $('#name').textContent=data.name
   $('.hero h2').textContent=cast[data.look?.hero]?.name||'Герой'
@@ -284,10 +285,33 @@ function settings(){
     '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><button class="secondary" data-act="walletGuide">Ресурсы и обмен</button><button class="secondary" data-act="news">Что нового</button><p class="note">RepQuest '+version+' · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function news(){
-  show('RepQuest '+version+' · Что нового','<div class="lore"><b>Отжимания в свободной одежде</b><p>Мягкий режим сверяет положение коленей с тазом и стопами. Короткий скачок точки колена больше не сбрасывает попытку сразу.</p></div>'+
-    '<p>Поставь телефон строго сбоку. В начале подхода замри в прямой планке на полсекунды. Оставь кисти и стопы в кадре.</p>'+
-    '<p>Режим подсчёта можно выбрать в настройках. Для отжиманий с колен по-прежнему есть отдельный вариант.</p>'+
-    '<button data-act="close" class="primary">Понятно</button>')
+  show('Что нового',releaseFeed())
+}
+function today(){
+  rollover(p)
+  show('Дела на сегодня','<div id="agendaMessage" role="status"></div><div id="agenda"></div>')
+  refreshToday()
+}
+function refreshToday(){
+  const button=$('#todayButton')
+  button.hidden=!!remote
+  if(remote)return
+  const list=agenda(p),ready=list.ready.length>0
+  button.classList.toggle('available',ready)
+  button.setAttribute('aria-label',ready?'Дела на сегодня, есть награды':'Дела на сегодня')
+  const el=$('#agenda')
+  if(el&&modal.open){
+    const html=todayPanel(list)
+    if(el.innerHTML!==html)el.innerHTML=html
+  }
+}
+function takeToday(id){
+  if(remote||!$('#agenda'))return
+  const message=collectToday(p,id)
+  if(message)save()
+  drawProfile()
+  $('#agendaMessage').textContent=message||'Уже получено'
+  modal.scrollTop=0
 }
 function welcomeUpdate(){
   if(join||p.cursed||remote||modal.open||workout.open||readError)return
@@ -471,6 +495,7 @@ const actions={
     await request.userChoice
     if(modal.open)installGuide()
   },
+  today,collectToday:takeToday,goPractice:i=>{navigate('practice');actions.discipline(i)},
   ...trial.actions,walletGuide,news,...trail.actions,...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
   home:()=>navigate('home'),practice:()=>navigate('practice'),theme,close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
@@ -511,8 +536,8 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]')
   if(!b||b.disabled)return
   const action=b.dataset.act
-  if(remote&&['roster','packInspect','packPet','packWear','calendar','summon','album','house','mine','friends','shop','journal','book','tower','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
-  if(b.closest('nav')||b.classList.contains('brand')){
+  if(remote&&['today','roster','packInspect','packPet','packWear','calendar','summon','album','house','mine','friends','shop','journal','book','tower','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
+  if(b.closest('nav')){
     if(!remote)navigate(action)
     return
   }
@@ -528,7 +553,7 @@ document.addEventListener('keydown',e=>{
 })
 modal.oncancel=e=>{e.preventDefault();close()}
 workout.oncancel=e=>{e.preventDefault();stop()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(p.exam||$('#seconds'))path.interrupt();stop()}else {path.warning();if(!remote){stars.checkIn();stars.redraw();trail.redraw(false)}}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(p.exam||$('#seconds'))path.interrupt();stop()}else {path.warning();if(!remote){stars.checkIn();stars.redraw();trail.redraw(false);refreshToday()}}})
 window.addEventListener('pageshow',path.warning)
 window.addEventListener('pagehide',()=>{if(p.exam||$('#seconds'))path.interrupt();party.leave();stop();disconnect()})
 $('#choices').innerHTML=exercises.map((ex,i)=>'<button data-act="choose" class="choice" data-id="'+i+'" style="--c:'+(i===3?'#bd9cff':colors[i%4])+'" title="'+gain(i)+'">'+icon('Check')+art(i)+ex.name+'<small>'+(i===3?'Сила +3 · Выносл. +2':gain(i))+'</small></button>').join('')
