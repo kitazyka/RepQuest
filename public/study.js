@@ -1,3 +1,4 @@
+import {standing,register} from './learning.js'
 import {lessons,review,mix} from './lessons.js'
 import {colors,progress} from './engine.js'
 
@@ -11,8 +12,10 @@ const day=()=>new Date().toLocaleDateString('sv-SE')
 const words=en=>en.replace(/[.?!]$/,'').split(' ')
 export function lesson(p,mode,now=Date.now(),random=Math.random){
   const history=p.study?.recent||[]
+  const scoreCount=standing(p,0).n
+  const limit=scoreCount<5?40:scoreCount<15?60:80
   const pool=mix(lessons.filter(l=>{
-    if(history.includes(l.family))return false
+    if(l.family>=limit||history.includes(l.family))return false
     const stage=[0,1,0,2][mode]
     const long=stage===2&&p.words[l.id-l.stage*20+40]?.wins>=2
     return l.stage===(long?3:stage)
@@ -21,11 +24,12 @@ export function lesson(p,mode,now=Date.now(),random=Math.random){
     const w=p.words[l.id]
     if(w?.due<=now)return 0
     if(!w&&p.words[l.id-l.stage*20]?.wins)return 1
+    if(!w&&l.family>=40&&l.family>=limit-20)return 1
     return !w?2:3
   }
   const card=pool.sort((a,b)=>score(a)-score(b))[0]
   const root=lessons[card.id-card.stage*20]
-  const distractors=mix(lessons.filter(l=>!l.stage&&l.family!==card.family),random).slice(0,2)
+  const distractors=mix(lessons.filter(l=>!l.stage&&l.family<limit&&l.family!==card.family),random).slice(0,2)
   const field=mode===0?'ru':'en'
   const answer=mode===3?words(card.en).join(' '):root[field]
   const options=mode===3?mix(words(card.en),random):mix([answer,...distractors.map(l=>l[field])],random)
@@ -45,6 +49,7 @@ export function mark(p,q,choice,now=Date.now()){
   review(p,q.card.id,correct,now)
   let coins=0
   if(correct){
+    register(p,0)
     s.points[q.mode]+=q.mode===3?2:1
     s.today++
     if(s.today%5===0&&p.gadgets?.includes(4)){coins=3;p.coins+=coins}

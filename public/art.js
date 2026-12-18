@@ -373,6 +373,85 @@ function keep(w,z){
   for(let x=0;x<w;x+=24){box(x,123,17,6,'#231834');box(x,121,17,2,'#76618a')}
   return bg
 }
+function paperWorld(w,index){
+  const bg=document.createElement('canvas')
+  bg.width=w;bg.height=128
+  const {box,line,disk}=tools(bg.getContext('2d')),r=random(271+index)
+  const paper=['#f1d7b4','#ffc9b0','#d3c8f9','#aae5ea','#edb4ce','#ffdc99'][index]
+  const sea=['#6c799e','#916686','#7666b4','#3897ab','#8e5a89','#b88360'][index]
+  box(0,0,w,128,sea)
+  for(let n=0;n<100;n++)box(w*r(),r()*128,2+9*r(),1,'#ffffff3b')
+  for(let x=0;x<w;x++){
+    const y=36+Math.floor(6*Math.cos(x*.06)+3*r()),h=80+Math.floor(4*r())
+    box(x,y+5,1,h,'#33243c');box(x,y+2,1,h,'#ac765e');box(x,y,1,h,paper)
+  }
+  for(let x=0;x<w;x+=14)box(x,48,1,62,'#79496e1c')
+  for(let y=48;y<113;y+=10)box(0,y,w,1,'#49395b26')
+  for(let x=0;x<w;x+=6)box(x,83+6*Math.cos(x*.06),3,1,'#904965a8')
+  for(let x=2;x<w;x+=17){
+    const y=28+10*r()
+    box(x-6,y,14,15,ink);box(x-5,y+1,12,13,paper)
+    for(let i=0;i<9;i++)box(x-i,y-9+i,i*2+2,2,i===8?ink:sea)
+    box(x-2,y+5,5,9,ink);box(x+4,y+3,2,4,sea)
+  }
+  box(0,0,w,44,'#1c17365e')
+  for(let i=0;i<7;i++){
+    const x=r()*w,y=r()*23
+    line(x-9,y,x+8,y+5,2,'#fff5db');line(x-9,y,x,y+9,2,paper);line(x,y+9,x+8,y+5,1,ink)
+  }
+  return bg
+}
+function oddity(c,m,z,t){
+  const {box,disk,line}=tools(c)
+  const boss=m.kind===2,book=m.atlas
+  const paper=m.hit?'#fff':'#fff1c8',color=m.hit?'#fff':['#fa655b','#56c4c9','#ffb14d'][z]
+  const blink=Math.floor(t/180)%15===0
+  if(boss)c.scale(1.35,1.35)
+  const eyes=(y)=>{
+    box(-8,y-1,16,6,ink)
+    for(const d of [-1,1])box(d*4-2,y+1,3,blink?1:3,'#fff590')
+  }
+  if(book&&m.kind===1){
+    const lift=Math.round(Math.sin(t*.015)*4)
+    for(let j=0;j<20;j++){
+      box(j-11,-9-j*.45,1,1+j*.68,ink)
+      box(j-11,-10-j*.45,1,1+j*.57,paper)
+    }
+    line(-10,-10,11,-14+lift,2,color);box(-5,-11,2,2,ink)
+  }else if(book&&boss){
+    const tint=['#ef7249','#bb68d5','#5bc4d5','#4899cd','#fb8bab','#ddd4ff'][book-1]
+    box(-11,-22,23,21,ink);box(-9,-20,19,17,paper)
+    if(book===1){disk(0,-22,9,ink);disk(0,-23,7,tint);box(-4,-26,5,2,paper)}
+    if(book===2){box(-4,-30,9,3,ink);box(3,-27,3,4,ink);box(-1,-24,5,3,ink);box(-1,-20,3,2,ink)}
+    if(book===3){box(-14,-21,29,4,tint);box(-8,-27,17,7,ink);disk(0,-23,2,tint)}
+    if(book===4){box(-2,-30,2,12,ink);for(let n=0;n<9;n++)box(0,-30+n,n+1,1,tint)}
+    if(book===5){box(-11,-25,23,21,ink);box(-9,-23,19,18,tint);box(-9,-22,19,3,'#ffd3e1')}
+    if(book===6){for(let j=0;j<6;j++)box(4+j,-20+j,6-j,1,ink);box(-7,-17,9,1,tint)}
+    for(const d of [-1,1]){
+      const x=d*14
+      disk(x,-9+Math.sin(t/200)*2,4,ink);disk(x,-10+Math.sin(t/200)*2,3,tint)
+      box(d*6-3,-4,6,5,ink)
+    }
+    eyes(-13);box(-5,-6,10,1,ink)
+  }else if(book){
+    for(let j=0;j<6;j++)disk((j-3)*4,-6+Math.sin(t*.01+j)*2,4,ink)
+    disk(0,-11,9,ink);disk(0,-12,7,'#543999');box(-3,-17,4,2,paper);eyes(-11)
+  }else if(z===0){
+    for(const d of [-1,1])box(5*d-3,-5,7,6,ink)
+    box(-8,-17,16,13,ink);box(-6,-16,12,12,paper)
+    disk(0,-16,8,ink,1.5);disk(0,-17,7,color,1.5);box(-5,-21,4,3,paper);box(4,-18,4,3,paper)
+    eyes(-11)
+  }else if(z===1){
+    disk(10,-11,7,ink);disk(10,-11,4,color)
+    line(-8,-8,-16,-18,5,ink);disk(0,-10,11,ink);disk(0,-10,9,color)
+    box(-8,-21,17,3,paper);box(-2,-25,5,4,ink);eyes(-12)
+  }else{
+    box(-12,-19,25,18,ink);box(-10,-17,21,14,color)
+    box(-11,-14,23,9,ink)
+    disk(0,-10,5,paper);disk(-1,-10,3,'#9b2861');box(-3,-12,2,2,'white')
+    for(const x of [-9,-6,5,8])box(x,-14,2,3,paper)
+  }
+}
 function creature(c,m,z,t){
   const {box,disk,line}=tools(c),kind=m.kind
   const tints=[['#87ed73','#c69bff','#c28055'],['#ff8270','#91f2ff','#669ee8'],['#b580fb','#ff6086','#e64b85']][z]
@@ -380,6 +459,29 @@ function creature(c,m,z,t){
   const eye=z===2?'#ffde5c':'#fff4bf'
   const wing=Math.round(Math.sin(t*.014)*4)
   c.save();c.scale(-m.face,1)
+  if(m.vault){
+    const glow=m.awake?'#ff646c':'#70fff2'
+    const metal=m.hit?'#fff':['#80a2fc','#45bfe4','#c485ed','#ec6c54','#f4bd55'][m.vault-1]
+    disk(0,-18,19,glow+'25')
+    for(const d of [-1,1]){
+      const x=d*16
+      const lift=Math.floor(2*Math.sin(t*.006+d))
+      line(d*6,-16,x,-12+lift,4,ink)
+      box(x-5,-19+lift,11,15,ink);box(x-3,-17+lift,7,9,metal)
+      box(x-2,-14+lift,5,2,glow)
+      line(d*8,-23,d*15,-31,5,ink);line(d*8,-23,d*15,-31,3,metal)
+      box(d*14-1,-33,4,6,glow)
+      if(m.vault===4||m.vault===5)line(x,-13,x,-28,3,'#ffb449')
+      if(m.vault===4)box(x-5,-31,12,8,metal)
+    }
+    box(-11,-28,23,24,ink);box(-8,-27,17,21,metal);box(-10,-19,21,13,'#36234a')
+    box(-8,-25,17,5,ink);box(-6,-24,13,2,glow)
+    disk(0,-13,5,ink);disk(0,-13,3,glow);box(-1,-15,2,2,'white')
+    if(m.vault===2)for(let j=0;j<4;j++)disk(6+j*4,-5+Math.sin(j+t*.01)*2,4-j%2,metal)
+    if(m.vault===3){box(-10,-30,20,4,metal);disk(0,-32,4,glow)}
+    if(m.vault===5){box(-10,-32,21,6,metal);for(let n=-9;n<=9;n+=9)box(n-1,-37,4,7,metal);disk(0,-31,2,glow)}
+    c.restore();return
+  }
   if(m.name==='Последний поезд'){
     box(-19,-24,39,19,ink);box(-17,-22,34,13,color);box(0,-34,20,23,ink);box(3,-30,13,10,eye)
     box(-15,-35,7,15,ink);box(-18,-35,13,5,color);box(-22,-12,43,5,ink);box(-20,-11,39,2,eye)
@@ -387,6 +489,7 @@ function creature(c,m,z,t){
     disk(-18,-18,7,ink);disk(-18,-18,5,eye);box(-21,-20,5,2,'white')
     c.restore();return
   }
+  if(m.atlas||m.odd){oddity(c,m,z,t);c.restore();return}
   if(kind===2){
     c.scale(1.35,1.35)
     if(m.name==='Владыка демонов'){
@@ -466,11 +569,12 @@ export function animate(canvas,state,onTick){
     const f=state.fight
     if(!f)return
     const w=Math.round(128*canvas.clientWidth/canvas.clientHeight),z=f.zone
-    const interior=f.tower||(!f.mode&&f.wave>=10&&f.wave<=18)
+    const interior=f.vault||f.tower||(!f.mode&&f.wave>=10&&f.wave<=18)
     const stop=f.wave>=19&&f.wave<=36?Math.floor((f.wave-19)/3):-1
-    const scene=stop>=0?6+stop:z+(interior?3:0)
+    const atlas=f.wave>=37&&f.wave<=54?Math.floor((f.wave-37)/3):-1
+    const scene=atlas>=0?12+atlas:stop>=0?6+stop:z+(interior?3:0)
     if(!bg||w!==canvas.width||oldZone!==scene){
-      canvas.width=w;canvas.height=128;oldZone=scene;bg=stop>=0?railway(w,stop):interior?keep(w,z):field(w,z)
+      canvas.width=w;canvas.height=128;oldZone=scene;bg=atlas>=0?paperWorld(w,atlas):stop>=0?railway(w,stop):interior?keep(w,z):field(w,z)
     }
     c.drawImage(bg,0,0)
     const {box,disk,line}=tools(c)
@@ -483,6 +587,14 @@ export function animate(canvas,state,onTick){
       for(let j=0;j<7;j++){
         const a=x+Math.sin(j*51+clock*.001)*18,b=y-((j*9+clock*.02)%28)
         box(a-1,b,3,1,'#ffe489');box(a,b-1,1,3,'#fffada')
+      }
+    }
+    if(f.vault){
+      const x=Math.floor(w/2),color=f.half===1?'#73efff':'#ff7964'
+      box(x-30,1,61,17,ink);box(x-28,3,57,13,'#392953')
+      for(let j=0;j<5;j++){
+        disk(x-22+11*j,9,4,ink)
+        disk(x-22+11*j,9,3,j<f.vault?color:'#6d5b82')
       }
     }
     for(let j=0;j<28;j++){

@@ -13,7 +13,13 @@ export const route=[
   ['Почта теней','Сургучный бес','Летучее письмо','Пожиратель писем'],
   ['Сад вчерашнего дня','Репейник','Сонная пчела','Садовник забвения'],
   ['Депо гроз','Угольный жук','Шаровая молния','Громовой котёл'],
-  ['Конечная «Завтра»','Часовой','Малая полночь','Последний поезд']
+  ['Конечная «Завтра»','Часовой','Малая полночь','Последний поезд'],
+  ['Белая граница','Клякса','Летучее перо','Кнопочный барон'],
+  ['Тихий переулок','Словоед','Злая запятая','Вопросительный знак'],
+  ['Бюро карт','Чернильник','Самолётик','Инспектор полей'],
+  ['Бумажная река','Бумажный краб','Мокрая марка','Корабль в бутылке'],
+  ['Роща ошибок','Огрызок','Шальная скобка','Великий Ластик'],
+  ['Переправа Тима','Комок бумаги','Оживший рисунок','Белый лист']
 ]
 export const grades=['D','C','B','A','S','S+','SS','SSS','X','Z']
 export const tints=['#bbc0ce','#61e28a','#62aaff','#ff6867','#ffcf43','#ff9843','#ec73ff','#b89cff','#67f6f9','#fffbdc']
@@ -149,13 +155,15 @@ function unit(x,y,hp){return {x,y,hp,max:hp,hit:0,cool:.32,face:1}}
 export function encounter(p){
   const wave=p.wave,zone=Math.floor((wave-1)/3)%3,boss=wave%3===0
   const station=route[Math.floor((wave-19)/3)]
+  const atlas=wave>=37&&wave<=54
   const stats=build(p)
   const hero=unit(47,87,stats.hp)
   if(stats.shield)hero.shield=Math.ceil(hero.max*stats.shield/100)
   const mobs=[[151,73],[190,96],[136,107]].map(([x,y],j)=>{
     const kind=boss&&j===0?2:(wave%3===1&&j===2?0:(j+zone)%2)
     const hp=Math.round((15+wave*3.6+1.25*wave**1.4)*[1,.9,2.35][kind])
-    return {...unit(x,y,hp),face:-1,kind,name:station?station[kind+1]:kind===2&&wave===18?'Владыка демонов':enemies[zone][kind],cool:.65+j*.17+(p.charm===4?1.5:0),
+    return {...unit(x,y,hp),face:-1,kind,atlas:atlas?Math.floor((wave-37)/3)+1:0,odd:!atlas&&j===2&&wave%3===1,
+      name:!atlas&&j===2&&wave%3===1?['Гриб в сапогах','Краб-чайник','Глазастый сундук'][zone]:station?station[kind+1]:kind===2&&wave===18?'Владыка демонов':enemies[zone][kind],cool:.65+j*.17+(p.charm===4?1.5:0),
       power:Math.ceil((3.5+wave*1.75)*[1,1.08,1.6][kind]),range:kind===1?52:24}
   })
   return {wave,zone,boss,stats,hero,mobs,potion:p.potions>0,fx:[],elapsed:0,hits:0,outcome:'ready'}
@@ -317,8 +325,9 @@ export function teamStep(f){
     const target=alive.sort((u,v)=>gap(boss,u)-gap(boss,v))[0]
     if(!chase(boss,{x:target.x,y:boss.y},boss.range,22,dt)&&boss.cool<=0){
       boss.hits=(boss.hits||0)+1
-      for(const v of boss.hits%3?[target]:alive)hit(f,boss,v,defend(v.stats,boss.power),'enemy')
-      boss.cool=1.15
+      const sweep=boss.hits%3===0||boss.awake&&(boss.vault===3||boss.vault===1&&boss.hits===2)
+      for(const v of sweep?alive:[target])hit(f,boss,v,defend(v.stats,boss.power),'enemy')
+      boss.cool=boss.awake&&boss.vault===5?1.15/1.5:1.15
       if(!a.hp&&!b.hp)f.outcome='lost'
     }
   }

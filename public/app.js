@@ -1,3 +1,4 @@
+import {learning} from './learning.js'
 import {classroom,drills} from './study.js'
 import {backups} from './backup.js'
 import {village} from './village.js'
@@ -81,6 +82,7 @@ try{
 }catch{readError=true;notify('Не удалось прочитать сохранение. Запись отключена.')}
 if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
 ensureGear(p);prepare(p);curse(p)
+const school=learning(()=>p,show,save,drawProfile)
 const academy=classroom(()=>p,show,save,drawProfile)
 const path=journey(state,()=>p,show,save,drawProfile,close)
 const party=social(()=>p,()=>heroCard(p,guestId),show,()=>{save();drawProfile()})
@@ -145,7 +147,7 @@ function drawProfile(){
   $('#variants').hidden=!!remote||index!==0
   document.querySelectorAll('#variants button').forEach((el,i)=>el.setAttribute('aria-pressed',String(Boolean(i)===easy)))
   $('#academy').hidden=!!remote
-  academy.redraw()
+  academy.redraw();school.redraw()
   const light=(remote?remote.index:index)>=4
   $('#choices').classList.toggle('lightSet',light)
   document.querySelectorAll('#exerciseTypes button').forEach((el,i)=>{
@@ -212,10 +214,10 @@ function modes(){
 }
 function settings(){
   show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button><button class="secondary" data-act="backups">Резервная копия</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.8 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.9 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
-  show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><p>Английский даёт очки за верные ответы, включая 2 маны за собранную фразу. За каждое очко английского начисляется 5 XP. Разминка даёт 0,5 очка за повтор.</p><h3>Один повтор</h3>'+
+  show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><p>В «Званиях» можно забрать ежедневный сундук за пять повторов и пять верных ответов. Уроки русского, математики, логики и грамматики дают по очку за верный ответ. Английский даёт очки за верные ответы, включая 2 маны за собранную фразу. За каждое очко английского начисляется 5 XP. Разминка даёт 0,5 очка за повтор.</p><h3>Один повтор</h3>'+
     exercises.map((ex,i)=>'<p>'+ex.name+' — '+(i===0?'+2 к силе, с колен +0,25':gain(i))+'</p>').join('')+
     '<p>Каждые 5 повторов дают 1 ману. Каждая единица силы, выносливости или ловкости приносит 5 XP. За 100 XP герой получает уровень.</p><h3>Умения героя</h3>'+
     '<p>Рывок — за каждые 20 силы герой пробегает ещё 10 м.</p><p>Второе дыхание — за каждые 20 выносливости герой получает ещё 20 XP.</p><p>Искра — каждые 20 ловкости дают ещё 2 маны.</p>'+
@@ -368,7 +370,7 @@ const actions={
     await request.userChoice
     if(modal.open)installGuide()
   },
-  ...game.actions,...party.actions,...path.actions,...town,
+  ...school.actions,...game.actions,...party.actions,...path.actions,...town,
   home:()=>{close();scrollTo({top:0,behavior:'smooth'})},close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{

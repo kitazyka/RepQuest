@@ -43,8 +43,52 @@ const everyday=[
  ['street','улица','a busy street','оживлённая улица','Cross the street.','Перейди улицу.','We live on the same street.','Мы живём на одной улице.'],
  ['question','вопрос','a good question','хороший вопрос','Ask a question.','Задай вопрос.','Can you repeat the question?','Можешь повторить вопрос?']
 ]
-// Append whole blocks. IDs 0–79 are already in saved review schedules.
-export const lessons=[rows,everyday].flatMap((block,b)=>Array.from({length:4},(_,stage)=>block.map((r,i)=>({
+const travel=[
+ ['map','карта','a city map','карта города','Check the map.','Сверься с картой.','I marked our hotel on the map.','Я отметил наш отель на карте.'],
+ ['airport','аэропорт','a busy airport','оживлённый аэропорт','The airport is near.','Аэропорт рядом.','How far is the airport from here?','Как далеко отсюда аэропорт?'],
+ ['wallet','кошелёк','a leather wallet','кожаный кошелёк','I lost my wallet.','Я потерял кошелёк.','I found my wallet in my coat.','Я нашёл кошелёк в пальто.'],
+ ['passport','паспорт','a valid passport','действующий паспорт','Show your passport.','Покажите паспорт.','You need a passport to travel abroad.','Для поездки за границу нужен паспорт.'],
+ ['beach','пляж','a sandy beach','песчаный пляж','The beach is empty.','Пляж пуст.','We spent the day at the beach.','Мы провели день на пляже.'],
+ ['island','остров','a small island','маленький остров','I see an island.','Я вижу остров.','They took a boat to the island.','Они добрались до острова на лодке.'],
+ ['mountain','гора','a high mountain','высокая гора','The mountain is beautiful.','Гора красивая.','There is snow on the mountain.','На горе лежит снег.'],
+ ['lake','озеро','a clear lake','прозрачное озеро','The lake is deep.','Озеро глубокое.','We went swimming in the lake.','Мы пошли купаться в озере.'],
+ ['station','станция','the next station','следующая станция','Where is the station?','Где станция?','Meet me at the station at nine.','Встреть меня на станции в девять.'],
+ ['hotel','отель','a cheap hotel','недорогой отель','Our hotel is full.','В нашем отеле нет мест.','We booked a hotel near the park.','Мы забронировали отель рядом с парком.'],
+ ['museum','музей','a history museum','исторический музей','The museum is closed.','Музей закрыт.','The museum opens at ten on Sundays.','По воскресеньям музей открывается в десять.'],
+ ['market','рынок','a street market','уличный рынок','Visit the market.','Сходи на рынок.','I bought fruit at the market.','Я купил фрукты на рынке.'],
+ ['luggage','багаж','heavy luggage','тяжёлый багаж','Where is my luggage?','Где мой багаж?','Can I leave my luggage here?','Можно оставить здесь багаж?'],
+ ['boat','лодка','a fishing boat','рыбацкая лодка','We need a boat.','Нам нужна лодка.','The boat is waiting for us.','Лодка ждёт нас.'],
+ ['flight','рейс','a direct flight','прямой рейс','Our flight is delayed.','Наш рейс задерживается.','I have a flight to London today.','Сегодня у меня рейс в Лондон.'],
+ ['suitcase','чемодан','an empty suitcase','пустой чемодан','Pack your suitcase.','Собери чемодан.','My suitcase is too big for this shelf.','Мой чемодан слишком большой для этой полки.'],
+ ['journey','путешествие','a long journey','долгое путешествие','The journey begins.','Путешествие начинается.','Tell me about your journey home.','Расскажи о своём путешествии домой.'],
+ ['cloud','облако','a dark cloud','тёмное облако','Look at that cloud.','Посмотри на то облако.','The sun went behind a cloud.','Солнце скрылось за облаком.'],
+ ['umbrella','зонт','a black umbrella','чёрный зонт','Take an umbrella.','Возьми зонт.','Can I borrow your umbrella?','Можно одолжить твой зонт?'],
+ ['snow','снег','fresh snow','свежий снег','I love snow.','Я люблю снег.','The children played in the snow.','Дети играли в снегу.']
+]
+const habits=[
+ ['learn','учиться','learn quickly','быстро учиться','I want to learn.','Я хочу учиться.','We learn something new every day.','Мы каждый день учимся чему-то новому.'],
+ ['choose','выбирать','choose a seat','выбрать место','Choose a colour.','Выбери цвет.','You can choose your own path.','Ты можешь выбрать свой путь.'],
+ ['carry','нести','carry a box','нести коробку','Can you carry this?','Ты можешь это понести?','Let me carry your bag for you.','Давай я понесу твою сумку.'],
+ ['wait','ждать','wait outside','ждать снаружи','Wait for me.','Подожди меня.','We have to wait for the next train.','Нам придётся ждать следующего поезда.'],
+ ['remember','помнить','remember a name','помнить имя','I remember you.','Я тебя помню.','Do you remember our first lesson?','Ты помнишь наш первый урок?'],
+ ['forget','забывать','forget a password','забыть пароль','Do not forget.','Не забудь.','I often forget where I put my keys.','Я часто забываю, куда положил ключи.'],
+ ['listen','слушать','listen carefully','слушать внимательно','Listen to me.','Послушай меня.','We listen to the radio at breakfast.','За завтраком мы слушаем радио.'],
+ ['answer','отвечать','answer politely','отвечать вежливо','Please answer me.','Пожалуйста, ответь мне.','Can you answer this question?','Ты можешь ответить на этот вопрос?'],
+ ['build','строить','build a house','строить дом','Let us build a bridge.','Давай построим мост.','They want to build a new school.','Они хотят построить новую школу.'],
+ ['share','делиться','share food','делиться едой','We share our toys.','Мы делимся игрушками.','I can share my lunch with you.','Я могу поделиться с тобой обедом.'],
+ ['return','возвращаться','return home','вернуться домой','We must return.','Нам надо вернуться.','When will you return from your trip?','Когда ты вернёшься из поездки?'],
+ ['improve','улучшать','improve a skill','улучшать навык','Improve your English.','Улучши свой английский.','Reading helps me improve my spelling.','Чтение помогает мне улучшить правописание.'],
+ ['enough','достаточно','enough space','достаточно места','That is enough.','Этого достаточно.','Is there enough time to eat?','У нас достаточно времени, чтобы поесть?'],
+ ['quiet','тихий','a quiet night','тихая ночь','Be quiet.','Не шуми.','The street is quiet at night.','Ночью на улице тихо.'],
+ ['ready','готовый','ready to go','готов к выходу','Dinner is ready.','Ужин готов.','Are you ready to start the game?','Ты готов начать игру?'],
+ ['careful','осторожный','a careful driver','осторожный водитель','Be careful here.','Будь здесь осторожен.','Be careful when you cross the road.','Будь осторожен, когда переходишь дорогу.'],
+ ['early','рано','wake up early','рано просыпаться','We arrived early.','Мы приехали рано.','I get up early on weekdays.','В будни я рано встаю.'],
+ ['together','вместе','work together','работать вместе','Let us go together.','Давай пойдём вместе.','We can solve this problem together.','Мы можем решить эту задачу вместе.'],
+ ['usually','обычно','usually at home','обычно дома','I usually walk.','Обычно я хожу пешком.','What do you usually eat for breakfast?','Что ты обычно ешь на завтрак?'],
+ ['almost','почти','almost there','почти на месте','It is almost noon.','Уже почти полдень.','I have almost finished my homework.','Я почти закончил домашнее задание.']
+]
+// Append whole blocks. IDs 0–159 are already in saved review schedules.
+export const lessons=[rows,everyday,travel,habits].flatMap((block,b)=>Array.from({length:4},(_,stage)=>block.map((r,i)=>({
   id:b*80+stage*20+i,family:b*20+i,stage,en:r[stage*2],ru:r[stage*2+1]
 }))).flat())
 export function mix(arr,random){

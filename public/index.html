@@ -65,8 +65,15 @@
 </section>
 <section class="panel academy" id="academy">
 <div class="row"><h2>Английский</h2><button data-act="book"><i data-icon="ScrollText"></i>Учебник</button></div>
-<div class="studyBar"><span>Награда за верный ответ</span><strong id="studyToday"></strong></div>
+<div class="studyBar"><button class="link" data-act="subjects" data-id="0" id="englishRank"></button><strong id="studyToday"></strong></div>
 <div id="drills"></div>
+<button class="secondary" data-act="subjects" data-id="0" id="grammar">Грамматика · правила и практика →</button>
+<div id="subjects">
+<button data-act="subjects" data-id="1"><b>Я</b>Русский<small></small></button>
+<button data-act="subjects" data-id="2"><b>∑</b>Математика<small></small></button>
+<button data-act="subjects" data-id="3"><b>◇</b>Логика<small></small></button>
+</div>
+<button id="merits" data-act="merits"></button>
 </section></div>
 </main>
 <dialog id="modal"><div class="row"><h2 id="modalTitle"></h2><button class="square" data-act="close" aria-label="Закрыть"><i data-icon="X"></i></button></div><div id="content"></div></dialog>

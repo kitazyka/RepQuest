@@ -7,11 +7,11 @@ import {animate,equipmentIcon} from './art.js'
 const $=s=>document.querySelector(s)
 const btn=(a,t,id='',main=false)=>'<button data-act="'+a+'" data-id="'+id+'" class="'+(main?'primary':'secondary')+'">'+t+'</button>'
 function portrait(i){
-  i=[0,1,2,3,4,5,0,6,4,7,8,8][i]
+  i=[0,1,2,3,4,5,0,6,4,7,8,8,0,9,10,9,11,10][i]
   const c=$('#speaker').getContext('2d')
   const box=(x,y,w,h,t)=>{c.fillStyle=t;c.fillRect(x,y,w,h)}
-  const dark='#171331',gold='#ffd46d',hair=['#e65e40','#eef3ff','#5362a9','#de8b38','#9b6ee2','#582761','#4a3041','#f5e1b5','#7f483f'][i]
-  const suit=['#2fbb9f','#905fb2','#96c7ed','#df4c55','#535892','#bc384f','#ee8641','#479667','#476cbb'][i]
+  const dark='#171331',gold='#ffd46d',hair=['#e65e40','#eef3ff','#5362a9','#de8b38','#9b6ee2','#582761','#4a3041','#f5e1b5','#7f483f','#efa451','#68324a','#fb94a8'][i]
+  const suit=['#2fbb9f','#905fb2','#96c7ed','#df4c55','#535892','#bc384f','#ee8641','#479667','#476cbb','#59adb4','#cd704b','#b44676'][i]
   const skin=i===5?'#b98bdf':'#ffc489'
   for(let n=0;n<40;n++)box(n*47%150,n*13%48,n%3?1:2,1,n%3?'#ad94cd':'#fff3be')
   for(let n=0;n<4;n++){
@@ -50,6 +50,13 @@ function portrait(i){
     box(-13,15,26,2,gold);box(-11,18,22,3,dark);box(-2,10,5,4,gold)
     box(-8,32,17,2,hair);box(-1,32,2,2,skin)
   }
+  if(i===9){box(-15,14,30,4,suit);for(let n=0;n<6;n++)box(-12+2*n,12-n*2,24-n*4,2,'#fff0c9');box(6,9,3,7,gold)}
+  if(i===10){box(6,5,11,12,hair);box(5,13,13,2,gold);box(-12,23,24,2,gold);box(-10,26,8,4,'#59e4fa90');box(2,26,8,4,'#59e4fa90')}
+  if(i===11){
+    box(-18,10,36,32,dark);box(-16,12,32,28,hair);box(-16,12,32,7,'#ffb1b9')
+    for(const d of [-1,1]){box(d*7-2,24,4,6,dark);box(d*7,24,2,2,'white');box(d*10-2,31,5,2,suit)}
+    box(-3,33,6,2,dark)
+  }
   c.restore()
 }
 export function journey(state,get,show,save,refresh,close){
@@ -61,15 +68,15 @@ export function journey(state,get,show,save,refresh,close){
     prepare(p)
     show('Летопись','<div class="lore"><b>I · Похищенный рассвет</b><p>Владыка демонов спрятал солнце в башне. Странник идёт по следам пропавшей почты. Побеждайте боссов, чтобы найти свидетелей и вернуть миру утро.</p></div>'+
       (p.story.length?btn('mail',p.paidDay===daily()?'Мира вернётся завтра':'Забрать письмо Миры · '+delivery(p)):'')+
-      chapters.map(([title],i)=>(i===6?'<div class="lore"><b>II · Поезд без завтра</b><p>Мира семнадцать раз приносит одно и то же письмо. На вокзале без часов уже свистит паровоз.</p></div>':'')+'<button class="chapter" data-act="scene" data-id="'+i+'" '+(i>p.story.length||i>=unlocked(p)?'disabled':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+title+'<small>'+(i<p.story.length?'✓':i===p.story.length&&i<unlocked(p)?'Читать':'Босс '+(i*3+3))+'</small></button>').join('')+
-      (p.story.length===chapters.length?'<p>Поезд снова в пути. Каждый день Мира приносит '+delivery(p)+'. Впереди свободные странствия с новыми печатями.</p>':'')+btn('book','Учебник · '+Object.keys(p.words).length+' / '+lessons.length))
+      chapters.map(([title],i)=>(i===6?'<div class="lore"><b>II · Поезд без завтра</b><p>Мира семнадцать раз приносит одно и то же письмо. На вокзале без часов уже свистит паровоз.</p></div>':i===12?'<div class="lore"><b>III · Город на полях</b><p>Кто-то стирает дома, улицы и даже слова. На поиски пропавшего города вы отправитесь с бумажным мальчиком.</p></div>':'')+'<button class="chapter" data-act="scene" data-id="'+i+'" '+(i>p.story.length||i>=unlocked(p)?'disabled':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+title+'<small>'+(i<p.story.length?'✓':i===p.story.length&&i<unlocked(p)?'Читать':'Босс '+(i*3+3))+'</small></button>').join('')+
+      (p.story.length===chapters.length?'<p>Переправа открыта. Каждый день Мира приносит '+delivery(p)+'. Впереди свободные странствия с новыми печатями.</p>':'')+btn('book','Учебник · '+Object.keys(p.words).length+' / '+lessons.length))
   }
   function scene(i){
     const p=get()
     if(i>p.story.length||i>=unlocked(p))return journal()
     chapter=i
     const [title,who,intro,line,a,b]=chapters[i]
-    const ending=i===11?'<p class="note">Выбор сохранится. Почтовая линия добавит к ежедневному письму 1 чертёж, горная аптека — 1 зелье жизни.</p>':''
+    const ending=i===11?'<p class="note">Выбор сохранится. Почтовая линия добавит к ежедневному письму 1 чертёж, горная аптека — 1 зелье жизни.</p>':i===17?'<p class="note">Постоянный бонус за баланс дня. Школа даёт +1 чертёж, ярмарка +15 монет.</p>':''
     show(title,banner+'<p class="note">'+memory(p,i)+' '+intro+'</p><div class="lore"><b>'+who+'</b><p>'+line+'</p></div>'+
       (p.story[i]===undefined?ending+btn('respond',a[0],0)+btn('respond',b[0],1):
       '<p>Вы · '+[a,b][p.story[i]][0]+'</p><p>'+[a,b][p.story[i]][1]+'</p>'+(i+1<unlocked(p)?btn('scene','Дальше · '+chapters[i+1][0],i+1,true):'')+btn('journal','В летопись')))
