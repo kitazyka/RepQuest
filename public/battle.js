@@ -1,4 +1,4 @@
-import {extra as petBonus,charge} from './starlight.js'
+import {extra as petBonus,charge,combatBonus} from './starlight.js'
 import {bonus,initEstate} from './estate.js'
 import {progress} from './engine.js'
 
@@ -139,17 +139,18 @@ export function claimWave(p,random=Math.random){
 }
 export function build(p,stats=progress(p).stats){
   const [str,end,agi,mana]=stats
+  const team=combatBonus(p.look)
   const {weapon,helm,cloak,ring}=equipment(p)
   const kind=weapon.kind
   const magic=kind===1||kind===11
   const set=[helm,cloak,ring].filter(it=>it?.kind>=12).length
-  const shield=(p.rune===2?20:0)+(set===3?15:0)
-  const hp=90+(p.charm===0?30:0)+8*bonus(p,2)+end*2+(helm?.power||0)*(helm?.kind===12?6:4)+(ring?.kind===14?(ring.rank+1)*8:0)
-  const damage=weapon.power+(p.charm===1?6:0)+bonus(p,0)+(ring?.kind===8?ring.rank+1:0)+(magic?8+mana*1.35+str*.18:
+  const shield=team.shield+(p.rune===2?20:0)+(set===3?15:0)
+  const hp=90+team.hp+(p.charm===0?30:0)+8*bonus(p,2)+end*2+(helm?.power||0)*(helm?.kind===12?6:4)+(ring?.kind===14?(ring.rank+1)*8:0)
+  const damage=team.damage+weapon.power+(p.charm===1?6:0)+bonus(p,0)+(ring?.kind===8?ring.rank+1:0)+(magic?8+mana*1.35+str*.18:
     kind===4||kind===10?8+agi*.47+str*.19:kind===7?5+agi*.28+str*.23:kind===6?8+str*.47+end*.15:9+str*.58)
-  const speed=(kind===5?1.04:kind===9||kind===10 ? .92:kind===7 ? .49:.77)/((1+Math.min(1.7,agi*.014))*(1+.02*bonus(p,3))*(cloak?.kind===13?1.1:1)*(p.charm===2?1.18:1)*(p.pet===1?1.08:1))
-  const weaken=cloak?.kind===13?Math.ceil(resistance[cloak.rank]*.7):cloak?resistance[cloak.rank]:0
-  return {kind,hp,set,shield,thorns:p.charm===3,phoenix:p.charm===5,dragon:p.pet===5,rune:p.rune??null,strongPotion:p.gadgets?.includes(2),damage:Math.round(damage),speed,magic,armor:(p.pet===4?3:0)+bonus(p,4)+(helm?.kind===2?helm.rank+1:0)+(set>=2?3:0),weaken,
+  const speed=(kind===5?1.04:kind===9||kind===10 ? .92:kind===7 ? .49:.77)/((1+Math.min(1.7,agi*.014))*(1+.02*bonus(p,3))*(cloak?.kind===13?1.1:1)*(p.charm===2?1.18:1)*(p.pet===1?1.08:1)*(1+team.haste/100))
+  const weaken=team.weaken+(cloak?.kind===13?Math.ceil(resistance[cloak.rank]*.7):cloak?resistance[cloak.rank]:0)
+  return {kind,hp,set,shield,thorns:p.charm===3,phoenix:p.charm===5,dragon:p.pet===5,rune:p.rune??null,strongPotion:p.gadgets?.includes(2)??false,damage:Math.round(damage),speed,magic,armor:team.armor+(p.pet===4?3:0)+bonus(p,4)+(helm?.kind===2?helm.rank+1:0)+(set>=2?3:0),weaken,
     arrow:p.perks?.includes(0)?Math.round(6+str*.18):0,
     fox:p.perks?.includes(1),bolt:p.perks?.includes(3)?Math.round(9+mana*.6):0,
     pulse:Math.round(5+mana*.7+weapon.power)}

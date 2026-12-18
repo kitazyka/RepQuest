@@ -1,4 +1,5 @@
-import {charms,pets} from './market.js'
+import {equipmentHeader,paintMembers} from './roster.js'
+import {charms} from './market.js'
 import {familiar} from './sprites.js'
 import {departments} from './village.js'
 import {runes} from './estate.js'
@@ -57,7 +58,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
     Array.from($('#routeMarks').children).forEach((el,i)=>el.classList.toggle('filled',i<=(f.wave-1)%3))
     $('#area').textContent=route[Math.floor((f.wave-19)/3)]?.[0]||({4:'Замок Тео',5:'Зал рукописей',6:'Тронный зал'})[Math.ceil(f.wave/3)]||areas[f.zone]
     const gear=state.gear
-    $('#equipment').innerHTML='Снаряжение <span class="slots">'+slot(gear.weapon)+slot(gear.helm)+slot(gear.cloak)+slot(gear.ring)+'</span>'
+    $('#equipment').innerHTML='Инвентарь <span class="slots">'+slot(gear.weapon)+slot(gear.helm)+slot(gear.cloak)+slot(gear.ring)+'</span>'
     $('#equipment').disabled=viewer
     paint()
     hud()
@@ -133,22 +134,21 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
     const type=slots[tab]
     const owned=p.gear.map(id=>items[id]).filter(it=>it.slot===type).sort((a,b)=>b.rank-a.rank)
     const info=progress(p)
-    show('Инвентарь',
-      '<button class="balance" data-act="shop">Магазин · '+p.coins+' монет →</button><div class="loadout"><canvas id="paper"></canvas><div><strong>'+ (['Рыцарь','Маг','','','Стрелок','Налётчик','Копейщик','Разведчик','','Берсерк','Арбалетчик','Чародей'][s.kind])+'</strong><br>HP '+s.hp+' · Броня '+s.armor+
-      '<br>Урон '+s.damage+' · '+(1/s.speed).toFixed(2).replace('.',',')+' уд/с<br>Ослабление '+s.weaken+'% · Щит '+s.shield+'%</div></div>'+
-      '<button class="secondary" data-act="album">Герои и звёздные питомцы →</button>'+planButton(p)+(s.set?'<p class="note">'+s.set+'/3 · '+setHint+'</p>':'')+
-      '<button class="secondary" data-act="runes">Руна · '+(runes[p.rune]?.[0]||'выбрать')+'</button>'+
-      '<div class="duo">'+
-      '<button class="secondary" data-act="charms">'+(charms[p.charm]?.[0]||'Талисман')+'</button>'+
-      '<button class="secondary" data-act="pets">'+(pets[p.pet]?.[0]||'Питомец')+'</button></div>'+
+    const job=['Рыцарь','Маг','','','Стрелок','Налётчик','Копейщик','Разведчик','','Берсерк','Арбалетчик','Чародей'][s.kind]
+    show('Инвентарь',equipmentHeader(p,s,job)+
       (p.prize?'<button class="secondary" data-act="wavePrize">Открыть сундук волны</button>':'')+
       '<div class="gearTabs">'+['Оружие','Шлем','Плащ','Кольцо','Цвет'].map((name,i)=>'<button data-act="gearTab" data-id="'+i+'" aria-pressed="'+(i===tab)+'">'+name+'</button>').join('')+'</div>'+
       (owned.map(it=>itemRow(it,p,state.fight.outcome!=='running')).join('')||'<p>Пока пусто. Зачистите волну или выполните задание, чтобы получить снаряжение.</p>')+
+      '<div class="packTools"><button data-act="runes">Руна · '+(runes[p.rune]?.[0]||'выбрать')+'</button>'+
+      '<button data-act="charms">'+(charms[p.charm]?.[0]||'Талисман · выбрать')+'</button></div>'+
+      '<div class="packTools">'+planButton(p)+'<button data-act="shop">Магазин · ◉ '+p.coins+'</button></div>'+
+      (s.set?'<p class="note">'+s.set+'/3 · '+setHint+'</p>':'')+
       (state.fight.outcome==='running'?'<p class="warning">Снаряжение можно менять между боями.</p>':'')+
-      '<p class="note">Сила усиливает меч, булаву и секиру, ловкость — лук, кинжал и арбалет, мана — посох и сферу. Выносливость даёт здоровье, ловкость ускоряет атаки. Эффекты вещей действуют только в бою.</p>'+
+      '<details class="effects"><summary>Боевые эффекты и шансы из сундуков</summary><p class="note">Сила усиливает меч, булаву и секиру, ловкость — лук, кинжал и арбалет, мана — посох и сферу. Выносливость даёт здоровье, ловкость ускоряет атаки. Эффекты вещей действуют только в бою.</p>'+
       '<div class="rankline">'+grades.map((g,i)=>'<b style="color:'+tints[i]+'">'+g+' · '+odds[i].toLocaleString('ru')+'%</b>').join('')+'</div>'+
       '<p class="note">55% на снаряжение и 45% на 15–30 монет и чертёж. Полностью собранный ранг тоже даёт монеты и чертёж.</p>'+
-      '<p>Собрано '+p.gear.length+' / '+items.length+' · До замка '+(200-info.distance%200).toLocaleString('ru-RU')+' м</p>')
+      '<p>Собрано '+p.gear.length+' / '+items.length+' · До замка '+(200-info.distance%200).toLocaleString('ru-RU')+' м</p></details>')
+    paintMembers(p)
     dressed($('#paper'),p.skin,state.gear)
     paint()
   }

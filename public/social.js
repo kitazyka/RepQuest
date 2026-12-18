@@ -1,3 +1,4 @@
+import {cast} from './starlight.js'
 import {vaultView,vaultBanner,paintGate,resetLabel} from './vault.js'
 import {checkpoint,record,floors} from './dungeon.js'
 import {accessPanel} from './access.js'
@@ -103,8 +104,10 @@ export function social(getProfile,myCard,show,save){
   }
   function profile(title,card,extra){
     const s=build(card,card.stats)
+    const pair=[cast[card.look?.hero],cast[card.look?.pet]].filter(Boolean)
     show(title,'<div class="loadout"><canvas id="paper"></canvas><div><strong id="allyName"></strong><br>Ур. '+card.level+' · Волна '+card.wave+
       '<br>Башня '+(card.floor||0)+'/12<br>HP '+s.hp+' · Урон '+s.damage+'<br>Гость '+card.id+'</div></div>'+
+      pair.map(it=>'<p class="note"><strong>'+it.name+'</strong> · '+it.effect+'</p>').join('')+
       '<div class="miniStats">'+card.stats.map((v,i)=>'<span style="color:'+colors[i]+'">'+names[i]+' <b>'+v.toLocaleString('ru')+'</b></span>').join('')+'</div>'+
       '<p class="note">'+[...Object.values(card.worn).filter(id=>id!==null).map(id=>'<span style="color:'+items[id].color+'">'+items[id].grade+' · '+items[id].name+'</span>'),...card.perks.map(id=>stock[id][0]),...(runes[card.rune]?[runes[card.rune][0]]:[])].join(' / ')+'</p>'+extra)
     $('#allyName').textContent=card.name
@@ -152,7 +155,7 @@ export function social(getProfile,myCard,show,save){
     if(phase==='battle'||phase==='result'){
       if($('#sessionNote'))$('#sessionNote').textContent='Соединение закрыто. Для нового боя создайте комнату.'
       if($('#again'))$('#again').hidden=true
-    }else friends(reason==='peer-unavailable'?'Комната не найдена. Проверьте код и версию 2.1 на обоих устройствах.':reason==='relay'?'Канал HTTPS недоступен или время ожидания вышло. Создайте запасную комнату PeerJS.':'Связь прервалась или комната недоступна. Проверьте код и интернет. Создайте обычную комнату или обменяйтесь карточками.')
+    }else friends(reason==='peer-unavailable'?'Комната не найдена. Проверьте код и версию 2.2 на обоих устройствах.':reason==='relay'?'Канал HTTPS недоступен или время ожидания вышло. Создайте запасную комнату PeerJS.':'Связь прервалась или комната недоступна. Проверьте код и интернет. Создайте обычную комнату или обменяйтесь карточками.')
   }
   function connect(key,isHost){
     leave();verified=false;expected='';syncKey=null;notes=[];offline=false;me=myCard();host=isHost;other=null;phase='connect';nextMode=null
@@ -168,7 +171,7 @@ export function social(getProfile,myCard,show,save){
       }else{
         phase='waiting'
         show('Игра вдвоём','<p>Ждём подтверждения от создателя комнаты…</p>'+back)
-        link.send({type:'join',card:me,version:17})
+        link.send({type:'join',card:me,version:18})
       }
     },receive,end)
   }
@@ -180,7 +183,7 @@ export function social(getProfile,myCard,show,save){
     const [tag,reply]=await Promise.all([proof(other.id,syncKey,'host'),proof(other.id,syncKey,'guest')])
     if(link!==current)return
     expected=reply
-    link.send({type:'welcome',version:17,card:me,key:syncKey,tag})
+    link.send({type:'welcome',version:18,card:me,key:syncKey,tag})
     show('Игра вдвоём','<p>Подтверждаем подключение…</p>'+back)
   }
   async function receive(m){
@@ -196,7 +199,7 @@ export function social(getProfile,myCard,show,save){
       return lobby()
     }
     if((host&&phase==='invite'&&m.type==='join')||(!host&&phase==='waiting'&&m.type==='welcome')){
-      if(m.version!==17)return friends('Обновите игру до версии 2.1 на обоих устройствах и создайте новую комнату.')
+      if(m.version!==18)return friends('Обновите игру до версии 2.2 на обоих устройствах и создайте новую комнату.')
       other=readCard(m.card)
       if(other&&blocked(other.id))return friends('Этот номер гостя заблокирован.')
       if(!other||other.id===me.id)return friends('Для боя нужны два разных героя.')

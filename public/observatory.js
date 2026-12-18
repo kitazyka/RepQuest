@@ -1,4 +1,5 @@
-import {cast,sky,stamp,monthId,gift,login,rate,draw,wearLook,melt,exchangeDust,perks} from './starlight.js'
+import {roster,talent,comparison} from './roster.js'
+import {cast,sky,stamp,monthId,gift,login,rate,draw,wearLook,melt,exchangeDust} from './starlight.js'
 import {flame,crystal,cameo,portal,halos} from './portal.js'
 const $=s=>document.querySelector(s)
 const btn=(a,t,id=0,primary=false,disabled=false)=>'<button class="'+(primary?'primary':'secondary')+'" data-act="'+a+'" data-id="'+id+'" '+(disabled?'disabled':'')+'>'+t+'</button>'
@@ -78,14 +79,15 @@ export function observatory(get,show,save,refresh,state){
       '<progress class="wishing" value="'+pity[1]+'" max="20"></progress>'+summonButtons(s)+
       '<div class="starLinks">'+btn('oddsStar','Шансы')+btn('album','Коллекция',kind)+btn('historyStar','История')+'</div>'+
       (get().stars?btn('meltStars','Обменять звёзды плаща ×'+get().stars+' на '+get().stars*2+' искр'):'')+
-      '<p class="note">Показан пример из коллекции. В призыве участвуют все 12 '+(kind?'питомцев':'героев')+'.</p>')
+      btn('roster','Инвентарь · '+label(kind),kind)+
+      '<p class="note">Показан пример. Выпадет случайный '+(kind?'питомец':'герой')+' из 12. За дубликат дают пыль для обмена.</p>')
     cycleStar(0)
   }
   function cycleStar(dir){
     focus=kind*12+(focus+dir+12)%12
     const it=cast[focus]
     $('.portal').outerHTML=board
-    $('#featured').innerHTML=stars(it)+'<b>'+it.name+'</b>'
+    $('#featured').innerHTML=stars(it)+'<b>'+it.name+'</b><small>'+it.effect+'</small>'
     scene(focus)
   }
   function oddsStar(){
@@ -117,7 +119,7 @@ export function observatory(get,show,save,refresh,state){
       skip=null
       returnPage='album'
       const it=cast[id]
-      show(count===1?it.name:'Результаты призыва',wallets(s)+(count===1?board+'<div class="displayName">'+stars(it)+'<strong>'+(best.dust?'Повтор · +'+best.dust+' пыли':'В коллекции!')+'</strong></div><p class="note">'+it.story+'</p>'+btn('inspectStar',it.kind?'К питомцу':'Примерить образ',id,true):
+      show(count===1?it.name:'Результаты призыва',wallets(s)+(count===1?board+'<div class="displayName">'+stars(it)+'<strong>'+(best.dust?'Повтор · +'+best.dust+' пыли':'В коллекции!')+'</strong></div>'+talent(it)+'<p class="note">'+it.story+'</p>'+btn('inspectStar',it.kind?'К питомцу':'К герою',id,true):
         '<div class="revealed">'+faceCards(rows.map(r=>({...r,tag:r.dust?'+'+r.dust+' пыли':'Новый!'})))+'</div>'+'<p class="note">Выберите карточку, чтобы взять героя или питомца с собой.</p>')+
         summonButtons(s)+btn('summon','Вернуться к призыву',kind))
       if(count===1)scene(id)
@@ -132,6 +134,7 @@ export function observatory(get,show,save,refresh,state){
     const p=get(),s=sky(p)
     returnPage='album'
     show('Коллекция · '+s.owned.length+'/24',wallets(s)+tabs(kind,'album')+
+      '<div class="packTools">'+btn('roster','В инвентарь',kind)+btn('summon','Призыв · 10 ✦',kind)+'</div><p class="packHelp">Нажми на карточку, чтобы увидеть бонусы. За пыль ✧ можно выбрать недостающего '+(kind?'питомца':'героя')+'.</p>'+
       faceCards(cast.filter(it=>it.kind===kind).map(({id,cost})=>{
         const owned=s.owned.includes(id),used=id===p.look?.[kind?'pet':'hero']
         return {id,locked:!owned,tag:used?'С вами':owned?'Открыто':cost+' ✧'}
@@ -144,25 +147,29 @@ export function observatory(get,show,save,refresh,state){
     kind=it.kind
     const active=p.look?.[kind?'pet':'hero']===id,owned=s.owned.includes(id)
     dye=colour??(active?p.look.dye||0:0)
-    const wearing=active&&(kind||p.look.dye===dye)
+    const wearing=active&&(kind||(p.look.dye??0)===dye)
     show(it.name,wallets(s)+board+'<div class="displayName">'+stars(it)+'<b>'+(owned?'В коллекции':'Не получен')+'</b></div>'+
-      '<p>'+it.story+'</p>'+
-      (kind?'<p class="gold">+'+(it.stars-2)+' ◉ '+perks[id%4]+'</p><p class="note">Может идти вместе с питомцем из магазина.</p>':
-        '<div class="modes starTabs">'+['Родной','Иней','Закат'].map((name,i)=>'<button data-act="starDye" data-id="'+i+'" aria-pressed="'+(dye===i)+'">'+name+'</button>').join('')+'</div><p class="note">Облик сохраняет характеристики, цвет плаща и снаряжение героя.</p>')+
-      (!owned?btn('dustTrade','Обменять за '+it.cost+' пыли',id,true,s.dust<it.cost):
+      talent(it)+comparison(p,it)+
+      (kind?'<p class="packHelp">Можно взять вместе с питомцем из лавки.</p>':
+        '<div class="modes starTabs">'+['Родной','Иней','Закат'].map((name,i)=>'<button data-act="starDye" data-id="'+i+'" aria-pressed="'+(dye===i)+'">'+name+'</button>').join('')+'</div><p class="note">Расцветка меняет только внешность. Бонус героя работает во всех боях.</p>')+
+      (!owned?'<p class="packHelp">Случайный '+(kind?'питомец':'герой')+' за 10 искр. Для точного выбора нужно '+it.cost+' пыли. Пыль дают за дубликаты.</p>'+
+        btn('summon','Призыв · '+label(kind),kind,true)+btn('dustTrade','Получить за '+it.cost+' пыли',id,false,s.dust<it.cost):
         state.fight.outcome==='running'?'<p>Смена доступна после боя.</p>':
-        btn('starWear',wearing?(kind?'Отпустить отдыхать':'Вернуть рыцаря'):kind?'Взять с собой':'Применить образ',id,true))+
-      btn(returnPage,returnPage==='album'?'К коллекции':'К истории',kind))
+        btn('starWear',wearing?(kind?'Отпустить отдыхать':'Вернуть Странника'):kind?'Взять с собой':active?'Сменить расцветку':'Выбрать героя',id,true))+
+      btn('roster','В инвентарь · '+label(kind),kind)+
+      (returnPage==='roster'?'':btn(returnPage,returnPage==='album'?'К коллекции':'К истории',kind))+
+      '<p class="note">'+it.story+'</p>')
     focus=id;scene(id,{dye})
   }
   function starWear(id){
     if(state.fight.outcome==='running'||focus!==id)return
     const p=get(),key=kind?'pet':'hero'
-    if(p.look?.[key]===id&&(kind||p.look.dye===dye))delete p.look[key]
+    if(p.look?.[key]===id&&(kind||(p.look.dye??0)===dye))delete p.look[key]
     else if(!wearLook(p,id,dye))return
     save();refresh();inspectStar(id)
   }
-  return {checkIn,redraw,actions:{calendar,summon,album,inspectStar:id=>inspectStar(id),cycleStar,starWear,starDye:i=>inspectStar(focus,i),
+  const pack=roster(state,get,show,save,refresh,id=>{returnPage='roster';inspectStar(id)})
+  return {checkIn,redraw,actions:{...pack,calendar,summon,album,inspectStar:id=>inspectStar(id),cycleStar,starWear,starDye:i=>inspectStar(focus,i),
     meltStars:()=>{if(melt(get())){save();refresh();summon(kind)}},
     dustTrade:id=>{if(exchangeDust(get(),id)){save();refresh();inspectStar(id,dye)}},
     pullStars,skipReveal:()=>skip?.(),oddsStar,historyStar}}

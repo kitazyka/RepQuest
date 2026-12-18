@@ -67,8 +67,8 @@ test('Гарантии независимы, действуют внутри п�
  for(const [k,n] of [[0,1],[1,5],[2,1],[0,-1]])assert.equal(draw(p,k,n),undefined)
  assert.deepEqual(p,snapshot)
 })
-test('Повторы, фиксированный обмен, старые звёзды и смена облика без изменения силы',()=>{
- const p=player(),before=build(p)
+test('Повторы, фиксированный обмен, старые звёзды и выбор героя без изменения прогресса',()=>{
+ const p=player(),before=build(p),earned=progress(p)
  draw(p,0,5,()=>0)
  assert.equal(p.sky.dust,3)
  assert.deepEqual(p.sky.owned,[0,5])
@@ -79,7 +79,9 @@ test('Повторы, фиксированный обмен, старые звё
  assert.equal(wearLook(p,10,2),true)
  assert.equal(exchangeDust(p,10),false)
  assert.equal(p.sky.dust,1)
- assert.deepEqual(build(p),before)
+ assert.deepEqual(progress(p),earned)
+ assert.ok(build(p).speed<before.speed)
+ assert.equal(build(p).weaken,before.weaken+5)
  assert.equal(equipment(p).look.hero,10)
  p.stars=3;assert.equal(melt(p),true);assert.equal(melt(p),false)
  assert.equal(p.sky.sparks,6)

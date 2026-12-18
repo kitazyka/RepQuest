@@ -75,6 +75,7 @@ export function village(state,get,show,save,refresh,launch,knees,navigate){
     section=tab
     const owned=p[key+'s']||[],locked=tab>=2&&!p.house
     show(label,departments(4+tab)+wallet(p)+
+      (tab===1?'<div class="packTools">'+btn('roster','Мои питомцы',1)+btn('summon','Призвать за искры',1)+'</div>':'')+
       '<p class="note">'+tip+'</p>'+
       (busy()?'<p class="warning">Покупки доступны между боями.</p>':'')+
       (locked?btn('house','Сначала нужен дом · ◉ 35'):'')+

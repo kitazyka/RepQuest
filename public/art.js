@@ -569,8 +569,9 @@ export function animate(canvas,state,onTick){
       clock+=dt;onTick(dt/1000)
     }
     const f=state.fight
-    if(!f)return
-    const w=Math.round(128*canvas.clientWidth/canvas.clientHeight),z=f.zone
+    // A dungeon tick can replace the arena with the floor map mid-frame.
+    if(!f||!canvas.isConnected||!canvas.clientWidth||!canvas.clientHeight)return
+    const w=Math.max(1,Math.round(128*canvas.clientWidth/canvas.clientHeight)),z=f.zone
     const interior=f.vault||f.tower||(!f.mode&&f.wave>=10&&f.wave<=18)
     const stop=f.wave>=19&&f.wave<=36?Math.floor((f.wave-19)/3):-1
     const atlas=f.wave>=37&&f.wave<=54?Math.floor((f.wave-37)/3):-1

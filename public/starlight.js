@@ -25,11 +25,56 @@ const entries=[
   ['Ореол','Небесный кит. Плывёт за тобой по воздуху, как по воде.','#79eaff','#4c64d6'],
   ['Пульсар','Звёздная сова. Хранит в крыльях частички ночного неба.','#eab5ff','#8d50d7']
 ]
+// The index is the existing collectible ID. Only the active pair contributes.
+const talents=[
+  ['Следопытка',{haste:9}],
+  ['Плут',{damage:3}],
+  ['Чародейка',{shield:14}],
+  ['Страж',{armor:2}],
+  ['Пасечница',{hp:22}],
+  ['Капитан',{hp:18,haste:6}],
+  ['Дуэлянт',{damage:3,haste:5}],
+  ['Ведьма',{weaken:6,shield:10}],
+  ['Защитница',{armor:2,hp:14}],
+  ['Принц затмения',{damage:5,shield:12}],
+  ['Прорицательница',{haste:14,weaken:5}],
+  ['Всадник',{hp:32,armor:3}],
+  ['Росток',{hp:8}],
+  ['Крепкие сапоги',{armor:1}],
+  ['Чернильный след',{weaken:2}],
+  ['Паровой щит',{shield:6}],
+  ['Иглы',{damage:1}],
+  ['Острый зуб',{damage:2}],
+  ['Эхолокация',{haste:6}],
+  ['Снежный покров',{shield:10}],
+  ['Медовый запас',{hp:16}],
+  ['Пламя',{damage:3}],
+  ['Прилив',{shield:12,hp:8}],
+  ['Звёздный взгляд',{haste:7,weaken:3}]
+]
+const effects={
+  hp:n=>'+'+n+' HP',damage:n=>'+'+n+' к урону',armor:n=>'+'+n+' к броне',
+  haste:n=>'+'+n+'% к частоте атак',shield:n=>'щит на '+n+'% HP',weaken:n=>'−'+n+'% к урону врага'
+}
 export const cast=entries.map(([name,story,light,shade,hair],id)=>{
   const n=id%12,stars=n<5?3:n<9?4:5
-  return {name,story,light,shade,hair,id,stars,kind:id<12?0:1,cost:[6,14,30][stars-3],dust:stars===3?1:stars===4?3:8}
+  const [role,bonus]=talents[id]
+  const effect=Object.entries(bonus).map(([k,n])=>effects[k](n)).join(' · ')
+  return {name,story,light,shade,hair,id,stars,role,bonus,effect,kind:id<12?0:1,cost:[6,14,30][stars-3],dust:stars===3?1:stars===4?3:8}
 })
 export const perks=['за сундук','за заказ шахты','за этаж башни','в письме Миры']
+export function combatBonus(look){
+  const values={hp:0,damage:0,armor:0,haste:0,shield:0,weaken:0}
+  for(const [kind,id] of [look?.hero,look?.pet].entries()){
+    const it=cast[id]
+    if(!Number.isInteger(id)||it?.kind!==kind)continue
+    for(const [key,n] of Object.entries(it.bonus))values[key]+=n
+  }
+  return values
+}
+export function perkText(it){
+  return '+'+(it.stars-2)+' мон. '+perks[it.id%4]
+}
 export function extra(p,type){
   const pet=cast[p.look?.pet]
   return pet?.kind===1&&pet.id%4===type?pet.stars-2:0
