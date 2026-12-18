@@ -1,3 +1,4 @@
+import {extra} from './starlight.js'
 import {week} from './engine.js'
 
 export const roomPrice=35
@@ -106,7 +107,7 @@ export function newJob(p,swap=false,date=new Date(),random=Math.random){
   return m.job={index,goal:[5,7,9][tier],tier,count:0,active:false,paid:false}
 }
 export function wage(p,job){
-  return job.paid?job.wage:[18,22,26][job.tier]+bonus(p,1)+(p.gadgets?.includes(0)?4:0)+(p.pet===2?5:0)
+  return job.paid?job.wage:[18,22,26][job.tier]+extra(p,1)+bonus(p,1)+(p.gadgets?.includes(0)?4:0)+(p.pet===2?5:0)
 }
 export function contracts(m){
   return [['Три жилы',m.done,3,2,'за день'],['Разведчик',m.types.length,3,3,'вида за неделю'],['Глубокая шахта',m.jobs,10,5,'за неделю']]

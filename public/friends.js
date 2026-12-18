@@ -1,14 +1,15 @@
+import {validLook,cleanLook} from './starlight.js'
 import {validHouse,runes} from './estate.js'
 import {progress,week} from './engine.js'
 import {items} from './battle.js'
 
 export function heroCard(p,id){
   const {stats,level}=progress(p)
-  return readCard({id,house:p.house,pet:p.pet,theme:p.theme,stations:p.stations,rune:p.rune,name:p.name,stats,level,wave:p.wave,floor:p.tower?.week===week()?p.tower.cleared:0,perks:p.perks,skin:p.skin,worn:p.worn})
+  return readCard({id,look:p.look,house:p.house,pet:p.pet,theme:p.theme,stations:p.stations,rune:p.rune,name:p.name,stats,level,wave:p.wave,floor:p.tower?.week===week()?p.tower.cleared:0,perks:p.perks,skin:p.skin,worn:p.worn})
 }
 const int=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 export function readCard(c){
-  if(!c||!validHouse(c.house)||c.rune!=null&&!int(c.rune,runes.length-1)||!int(c.floor??0,12)||typeof c.id!=='string'||!/^[A-F0-9]{8}$/.test(c.id)||
+  if(!c||!validLook(c.look)||!validHouse(c.house)||c.rune!=null&&!int(c.rune,runes.length-1)||!int(c.floor??0,12)||typeof c.id!=='string'||!/^[A-F0-9]{8}$/.test(c.id)||
     typeof c.name!=='string'||!c.name.trim()||c.name.length>16||
     !int(c.wave,1e6)||!c.wave||!int(c.level,1e8)||!c.level||!int(c.skin,6)||
     !Array.isArray(c.stats)||c.stats.length!==4||!c.stats.every(n=>typeof n==='number'&&int(n*4,4e8))||
@@ -23,7 +24,7 @@ export function readCard(c){
     if(!(id===null&&slot!=='weapon')&&(!int(id,items.length-1)||items[id].slot!==slot))return null
     worn[slot]=id
   }
-  return {id:c.id,interior:{pet:style.pet??null,theme:style.theme??null,stations:[...(style.stations||[])]},house:c.house?[...c.house]:null,rune:c.rune??null,floor:c.floor??0,name:c.name,level:c.level,wave:c.wave,stats:[...c.stats],skin:c.skin,perks:[...c.perks],worn}
+  return {id:c.id,look:cleanLook(c.look),interior:{pet:style.pet??null,theme:style.theme??null,stations:[...(style.stations||[])]},house:c.house?[...c.house]:null,rune:c.rune??null,floor:c.floor??0,name:c.name,level:c.level,wave:c.wave,stats:[...c.stats],skin:c.skin,perks:[...c.perks],worn}
 }
 export function encodeCard(card){
   const bytes=new TextEncoder().encode(JSON.stringify(readCard(card)))

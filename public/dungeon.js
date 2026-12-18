@@ -1,3 +1,4 @@
+import {charge} from './starlight.js'
 import {teamFight,teamStep} from './battle.js'
 
 export const floors=[
@@ -38,6 +39,7 @@ function settle(p,friend,cycle,floor){
   if(d.paid>=floor)return null
   const r=reward(floor)
   d.paid=floor
+  charge(p,'vault')
   p.coins+=r.coins;p.plans+=r.plans;p.chests+=r.chests
   return r
 }

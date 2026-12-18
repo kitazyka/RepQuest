@@ -1,3 +1,4 @@
+import {validLook} from './starlight.js'
 import {validHouse,runes} from './estate.js'
 import {items,slots} from './battle.js'
 let room,timeout
@@ -34,7 +35,7 @@ export async function connect(id,snapshot,onView,onLost){
   return credentials
 }
 export function validSnapshot(d){
-  return d&&validHouse(d.house)&&(d.rune==null||Number.isInteger(d.rune)&&!!runes[d.rune])&&
+  return d&&validLook(d.look)&&validHouse(d.house)&&(d.rune==null||Number.isInteger(d.rune)&&!!runes[d.rune])&&
     (d.perks===undefined||Array.isArray(d.perks)&&d.perks.length<=3&&d.perks.every(n=>[0,1,3].includes(n)))&&
     Number.isInteger(d.skin)&&d.skin>=0&&d.skin<7&&Array.isArray(d.totals)&&d.totals.length>=4&&d.totals.length<=7&&
     (!d.study||Array.isArray(d.study.points)&&d.study.points.length===4&&d.study.points.every(n=>Number.isSafeInteger(n)&&n>=0&&n<1e8))&&

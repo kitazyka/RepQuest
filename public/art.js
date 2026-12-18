@@ -1,3 +1,4 @@
+import {costume,mask,petArt} from './costumes.js'
 import {palette} from './engine.js'
 function random(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -41,8 +42,10 @@ function stamp(c,rows,x,y,p=steel){
   }))
 }
 export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=true){
-  const {box,line}=tools(c)
+  const {box,line,disk}=tools(c)
+  const style=costume(gear.look)
   let p={...steel,r:palette[skin]}
+  if(style){p.s=style.light;p.b=style.shade;p.v=style.shade;p.g=style.light}
   p.p='rgb('+[1,3,5].map(i=>Math.floor(parseInt(p.r.slice(i,i+2),16)*.65)).join(',')+')'
   const bob=portrait?0:[0,-1,-2,-1,0,-1,-2,-1][frame]
   if(gear.helm){p.s=gear.helm.color;p.b=gear.helm.rank===4?'#d18a20':'#716495'}
@@ -76,20 +79,24 @@ export function knight(c,x,y,frame,skin,portrait=false,gear={},swing=0,walking=t
     }
   }
   stamp(c,['  xxxxxxxxx ',' xssbbswwwsx',' xbbvvbsssbx',' xvddvvbbvvx','  xggggoygx ','  xdddvvoox ','  xxxxxxxxx '],-6,-15,p)
-  const arm=Math.round(Math.cos(frame*Math.PI/4)*4)
-  box(6+arm,-13,5,5,ink);box(7+arm,-12,3,2,p.b)
+  const arm=walking?Math.round(Math.cos(frame*Math.PI/4)*3):0
+  if(!portrait){line(3,-12,6+arm,-12,4,ink);line(4,-11,7+arm,-11,2,p.b)}
+  if(!portrait){box(6+arm,-13,5,5,ink);box(7+arm,-12,3,2,p.b)}
   stamp(c,[' xxxxx ','xwsbsbx','xsbbvvx','xbvvvdx',' xdddx ','  xxx  '],-9-arm,-14,p)
   stamp(c,['  xxxxxxxxxxx ',' xrwwrrrrrrprx','xrrrpprrrpppx ',' xppppmmmmxx  ','  xxxxxxxx    '],-7,-18,p)
-  stamp(c,helmet,-7,-30,p)
-  if(!gear.helm)stamp(c,['    xxxxxxxxxx ','  xxrrwwrrrpppx',' xrrppppxxrrppx','xrrpxxxx  xgogx','xppx       xxx ','xpx            ','xx             '],-14,-35,p)
+  if(style)mask({box,line,disk},style,gear.helm,frame)
   else{
-    const color=gear.helm.color
-    if(gear.helm.kind===12){box(-8,-30,18,3,steel.g);disk(1,-32,4,color);box(0,-34,2,2,steel.w)}else{
-    for(let d=-1;d<=1;d++){
-      line(d*6-1,-29,d*8-1,-34,3,ink)
-      line(d*6,-29,d*8,-33,2,color)
-    }
-    box(-6,-29,15,2,color);box(2,-29,3,3,'#fffada')
+    stamp(c,helmet,-7,-30,p)
+    if(!gear.helm)stamp(c,['    xxxxxxxxxx ','  xxrrwwrrrpppx',' xrrppppxxrrppx','xrrpxxxx  xgogx','xppx       xxx ','xpx            ','xx             '],-14,-35,p)
+    else{
+      const color=gear.helm.color
+      if(gear.helm.kind===12){box(-8,-30,18,3,steel.g);disk(1,-32,4,color);box(0,-34,2,2,steel.w)}else{
+      for(let d=-1;d<=1;d++){
+        line(d*6-1,-29,d*8-1,-34,3,ink)
+        line(d*6,-29,d*8,-33,2,color)
+      }
+      box(-6,-29,15,2,color);box(2,-29,3,3,'#fffada')
+      }
     }
   }
   if(gear.weapon&&!portrait){
@@ -620,6 +627,8 @@ export function animate(canvas,state,onTick){
           c.save();c.translate(-32,-2);c.scale(1.35,1.6);tiny(c,0,-7,-9);c.restore()
         }
         if(perks.fox)tiny(c,1,-20,1)
+        const companion=(v.gear||state.gear)?.look?.pet
+        if(companion!=null)petArt(c,tools,companion,-28,perks.fox?-18:-3,clock,.85)
         if(v.hit)c.globalAlpha=.6
         knight(c,0,0,Math.floor(clock/(v.walk?85:180))%8,v.skin??state.skin,false,v.gear||state.gear,v.swing,v.walk)
       }else creature(c,v,z,clock)

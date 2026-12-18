@@ -184,7 +184,7 @@ export function journey(state,get,show,save,refresh,close){
       prepare(get())
       const reward=clearFloor(get(),f)
       commit()
-      result.innerHTML=(reward?'<p class="gold">Этаж пройден · +'+reward.coins+' монет · +'+reward.shards+' оск.</p>':'<p>Этаж не пройден. Можно попробовать снова.</p>')+btn('tower','К этажам',0,true)
+      result.innerHTML=(reward?'<p class="gold">Этаж пройден · +'+reward.coins+' монет · +'+reward.shards+' оск. · +4 искры</p>':'<p>Этаж не пройден. Можно попробовать снова.</p>')+btn('tower','К этажам',0,true)
     })
   }
   function relics(i){

@@ -1,3 +1,4 @@
+import {charge} from './starlight.js'
 export const exercises=[
   {name:'Отжимания',gain:[2,0,0],hint:'Телефон сбоку у пола. В кадре должны быть руки, таз, колени и стопы. Держите ноги прямыми весь повтор.',start:'Примите упор на руках',move:'Согните руки и опустите корпус',back:'Вернитесь в упор'},
   {name:'Приседания',gain:[0,2,0],hint:'Поставьте телефон на уровне таза, лучше сбоку или под углом. Оставьте в кадре плечи, колени и стопы.',start:'Встаньте прямо',move:'Присядьте',back:'Вернитесь в стойку'},
@@ -50,6 +51,7 @@ export function earn(p,i,session,easy=false){
   p.chests+=progress(p).zone-old.zone
   if(p.history[0]?.session!==session)p.history.unshift({session,i,count:0,easy:i===0&&easy})
   p.history[0].count++
+  charge(p,'reps')
 }
 export function openChest(p,idx,random=Math.random){
   rollover(p)

@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RepQuest — тренировки героя</title>
-<meta name="theme-color" content="#10101c">
+<meta name="theme-color" content="#0a1525">
 <link rel="icon" href="logo.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon192.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="twilight.css">
 <script defer src="vendor/peerjs.min.js"></script>
 <script defer src="vendor/qr.js"></script>
 <script type="module" src="app.js"></script>
@@ -27,6 +28,10 @@
 </div></header>
 <main class="wrap">
 <section id="live" class="panel" hidden></section>
+<div id="constellation" aria-label="Звёздные награды">
+<button id="streakBtn" data-act="calendar" aria-label="Огонёк и календарь наград"><canvas id="fireBadge" width="15" height="16"></canvas><span>Огонёк<b><span id="embers"></span> дн.</b></span></button>
+<button data-act="summon"><canvas id="starBadge" width="20" height="20"></canvas><span>Призыв<b id="sparkBalance"></b></span></button>
+<button data-act="album" data-id="0"><canvas id="miniCast" width="50" height="45"></canvas><span>Коллекция<b id="albumCount"></b></span></button></div>
 <div class="dashboard">
 <section class="panel stage">
 <div id="paths"><button data-act="journal"><i data-icon="ScrollText"></i><span id="journalLabel">Сюжет</span></button><button data-act="tower"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3v6l2 2-2 10h14l-2-10 2-2V3h-3v3h-3V3h-2v3H8V3zM7 11h10M12 16v5"/></svg><span id="towerLabel">Башня</span></button><button data-act="mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21 18 6M8 3Q19 3 21 16L8 3Z"/></svg><span id="mineLabel">Шахта</span></button><button data-act="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z"/></svg>Дом</button><button data-act="book"><b>Aa</b>Учебник</button></div>

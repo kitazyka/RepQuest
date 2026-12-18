@@ -1,0 +1,135 @@
+:root{--panel:#122038;--edge:#2c4361;--muted:#a9bad4;--purple:#85e7dd;--glint:#ffdc91}
+body{background:radial-gradient(ellipse at 75% 4%,#23436685,transparent 58%),radial-gradient(ellipse at 8% 50%,#26376765,transparent 50%),#081120}
+header,nav{background:#0b1528f7}
+header{border-bottom-color:#273d5b}
+nav .active:after{background:#60e5d7}
+nav button.active svg{filter:drop-shadow(0 0 7px #53d7da88)}
+main.wrap{padding-top:18px}
+.panel,dialog{background:linear-gradient(145deg,#172943,#111b33 72%);box-shadow:inset 0 1px #ffffff08,0 8px 20px #0002}
+dialog{background:radial-gradient(ellipse at 80% 0,#223257,transparent 45%),#121c32}
+.panel h2,.panel h3,#modalTitle{color:#fff8e9}
+.stage{background:#101d35;border-color:#466481}
+.world:after{background:linear-gradient(155deg,#100e31d1,transparent 55%),linear-gradient(transparent 90%,#101d35)}
+#paths{background:#152340;border-color:#304361}
+#paths button{color:#d1e5f5}
+#paths svg,#paths b,#pair svg{color:#88c9ff}
+.panel #waveLabel{color:#fff2d6}
+#avatar{background:radial-gradient(circle at 54% 46%,#52789b,#202648);border-color:#6ec7d1}
+#equipment{color:#a7ddd9}
+.track{background:#273c56}
+.track #experience{background:linear-gradient(90deg,#549dff,#65e6cf)}
+.secondary,.square,.gearRow,.friendRow,.goods,.chapter,.merit,.course,.bossNote{background:#1b2b47;border-color:#354767}
+.training .choice,#drills button{border-color:#33486a;background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--c) 12%,#1a2a46),#132139)}
+.training .choice[aria-pressed=true]{background:radial-gradient(ellipse at 50% 20%,#2b5b69,#163849);box-shadow:inset 0 0 0 1px #66dbd1;border-color:#66dbd1}
+.choice svg{color:#143248;background:#79ebd3}
+.primary{color:#072c37;border-color:#a1fff1;background:linear-gradient(#84f1d7,#42cdbf);box-shadow:0 4px 0 #18777b,inset 0 2px #dbfff744,0 6px 16px #2ce3c61f}
+.primary:hover{color:#081c2e}
+.battleButton:not(:disabled){background:linear-gradient(#ffdf87,#ffb84c);border:1px solid #ffeaab}
+.modes button[aria-pressed=true],.gearTabs button[aria-pressed=true]{background:#325775;color:#f2ffff}
+#variants small{color:#ffd7a4}
+.weekly{background:radial-gradient(ellipse at 48% 49%,#634633,#292741 32%,#131e35 69%)}
+.academy{background:radial-gradient(ellipse at 80% 8%,#273969,transparent 52%),#111f37}
+#constellation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#constellation button{position:relative;min-width:0;min-height:60px;border-radius:14px;gap:12px;border:1px solid #695147;background:linear-gradient(110deg,#3d2c37,#23243b);box-shadow:inset 0 1px #ffffff10;overflow:hidden}
+#constellation button:nth-child(2){border-color:#417493;background:radial-gradient(ellipse at 10% 110%,#30708a,transparent 65%),#192d52}
+#constellation button:nth-child(3){border-color:#564981;background:linear-gradient(135deg,#362957,#222645)}
+#constellation button:before{content:'✦';position:absolute;left:11%;bottom:16%;font-size:11px;color:#ffdd985b}
+#constellation button:after{content:'✦';position:absolute;right:13%;top:8%;color:#eae5ff3d}
+#constellation button>span{text-align:left;font:15px var(--head);color:#fff6e8}
+#constellation b{display:block;color:#ffbd75;margin-top:3px;font:600 13px system-ui}
+#constellation #sparkBalance{color:#a4f5ff}
+#constellation #albumCount{color:#d9bdff}
+#fireBadge{width:29px;filter:drop-shadow(0 0 6px #ff692e77)}
+#starBadge{width:40px;filter:drop-shadow(0 0 5px #76ccff99)}
+#miniCast{width:44px}
+#constellation .fresh:after{content:'';height:7px;width:7px;border-radius:50%;right:7px;top:7px;background:#ffdd84;box-shadow:0 0 9px #ffa34b}
+@keyframes breathe{to{transform:translateY(-2px) scale(1.05);filter:drop-shadow(0 0 7px #ffae5677)}}
+@keyframes arrive{from{transform:translateY(12px);opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ .fresh #fireBadge,#bonfire{animation:breathe 1.15s ease-in-out infinite alternate}
+ .revealed .castGrid button{animation:arrive .32s ease-out both}
+ .castGrid button:nth-child(2){animation-delay:.06s}.castGrid button:nth-child(3){animation-delay:.12s}
+ .castGrid button:nth-child(4){animation-delay:.18s}.castGrid button:nth-child(5){animation-delay:.24s}
+}
+.camp{background:radial-gradient(ellipse at 29% 99%,#944227,#4e2f45 36%,#2a2440 80%);border:1px solid #984f38;color:#ffce85;display:flex;align-items:center;justify-content:center;gap:20px;padding:18px 0;border-radius:14px;margin:15px 0 8px}
+.camp strong{font:32px var(--head)}
+.camp small{display:block;color:#ffe4c7}
+#bonfire{width:46px;filter:drop-shadow(0 0 8px #f5632e)}
+.paid{text-align:center;color:#94efcd;font-size:14px;line-height:1.55}
+.month,.starCash,.pity,.rate,.displayName{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.month{margin:18px 0 10px;text-transform:capitalize}
+.month span,.pity,.milestones{color:#c6d6ee;font-size:13px}
+.dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.dates>small{color:#aebfdd;padding-bottom:5px}
+.dates div{display:grid;place-items:center;gap:1px;border-radius:8px;padding:6px 0;color:#e3eaff;background:#1f3150;border:1px solid #294267;font:15px var(--head)}
+.dates div small{color:#86e6fa;font:11px system-ui}
+.dates .missed{opacity:.5}
+.dates .kept{background:#185155;color:#b5ffef}
+.dates .current,.dates .current small{background:#ffc76c;color:#482437;border-color:#fff1b4}
+.milestones{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:13px;padding:11px 0;border-block:1px solid var(--edge)}
+.milestones b,.pity b{color:var(--glint)}
+.starCash{margin-top:14px;font-weight:700;color:#9beafa;font-size:14px}
+.starCash span+span{color:#e2c2ff}
+.starTabs{display:flex;gap:6px;margin-top:14px}
+.starTabs button{flex:1;background:#202c4c;min-height:40px;color:#b4c6df;border-radius:10px;font-weight:600}
+.starTabs button[aria-pressed=true]{background:#354a72;box-shadow:inset 0 0 0 1px #7cb4de;color:#ecffff}
+.portal{display:block;width:100%;margin:12px 0;border-radius:14px;border:1px solid #596293}
+.showcase{display:grid;grid-template-columns:46px 1fr 46px;justify-items:stretch;align-items:center;gap:5px}
+.showcase button.secondary{margin:0;font:28px system-ui;padding:0 5px}
+#featured{text-align:center}
+.starLevel{letter-spacing:1px;font-size:15px;line-height:1.1}
+#featured b{display:block;font:19px var(--head);margin-top:3px}
+.pity{margin:16px 0 2px;gap:5px}
+.wishing{width:100%;height:10px;accent-color:#ffc85f}
+.pulls,.starLinks,.castGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pulls button.primary,.pulls button.secondary{flex-direction:column;min-height:58px;gap:1px;margin:10px 0 5px;padding:5px 1px;font:15px var(--head)}
+.pulls small{font:600 13px system-ui}
+.pulls .secondary small{color:#a9eaff}
+.starLinks{grid-template-columns:.86fr 1.2fr 1fr;gap:6px}
+.starLinks button.secondary{font-size:13px;padding:4px}
+.rate,.displayName{margin-top:10px;border:1px solid #405075;background:#202947;padding:12px;border-radius:10px}
+.rate small{color:#bfc7e8}
+.castGrid{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 4px}
+.castGrid button{min-width:0;position:relative;padding:4px 2px 8px;flex-direction:column;gap:2px;border-radius:12px;color:#fff4d8;background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--h) 32%,#203252),#19203b 65%);border:1px solid var(--h);overflow:hidden}
+.castGrid canvas{width:88%;max-width:90px}
+.castGrid b{font:14px var(--head);overflow-wrap:anywhere}
+.castGrid small{color:var(--h);font-size:12px}
+.castGrid button.missing{border-color:color-mix(in srgb,var(--h) 38%,#14213e)}
+.missing canvas{opacity:.78}
+.castGrid .starLevel{font-size:12px}
+@media(max-width:830px){
+ nav{background:#101c32f7;border-color:#304469}
+ main.wrap{padding-top:10px}
+ #constellation{gap:7px;margin-bottom:10px}
+ #constellation button{gap:3px;min-height:52px;border-radius:12px}
+ #constellation button>span{font-size:13px}
+ #constellation b{font-size:12px}
+ #constellation button:before{display:none}
+ #constellation button:not(.fresh):after{display:none}
+ #starBadge{width:32px}#miniCast{width:34px}#fireBadge{width:23px;margin-right:4px}
+}
+@media(max-width:480px){
+ #modal:is(:has(.portal),:has(.castGrid),:has(.dates)){padding:15px}
+ #constellation button>span{font-size:clamp(10px,3.2vw,14px)}
+ .castGrid{gap:6px}
+ .pity{font-size:12px}
+}
+@media(max-width:370px){
+ #constellation{gap:4px}
+ #constellation b,.starLinks button.secondary{font-size:11px}
+ #miniCast,#starBadge{width:26px}#fireBadge{width:19px}
+ .castGrid b{font-size:12px}.dates{gap:3px}.dates div small{font-size:10px}
+ .pulls button.primary,.pulls button.secondary{font-size:13px}
+}
+#modal:has(.castGrid) .starCash{margin-top:11px}
+#modal:has(.portal) .primary,#modal:has(.dates) .primary{color:#092d38}
+#modal:has(.portal) .secondary{color:#d8eaff}
+@media(max-width:370px){.castGrid .starLevel{font-size:10px}#constellation .fresh:after{right:4px;top:4px;width:5px;height:5px}.starCash{font-size:13px}}
+@media(max-width:510px){
+ .world .location{padding:9px 13px 0;max-width:calc(100% - 45px)}
+ .world .location h1{font-size:clamp(15px,4.4vw,18px);margin-top:2px;line-height:1.13}
+ .world .location small{display:block;line-height:1.5}
+ .world #pause{right:10px;top:10px;width:32px;min-height:32px}
+ .stage #paths button{font-size:clamp(10px,2.9vw,12px)}
+}
+@media(min-width:831px){.hero .row h2{max-width:46%;overflow-wrap:anywhere}}

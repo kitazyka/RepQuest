@@ -4,7 +4,7 @@ import {animate,tools} from './art.js'
 const $=s=>document.querySelector(s)
 const title='Склеп двух клятв'
 const exit='<button class="secondary" data-act="vaultExit">Вернуться в комнату</button>'
-const prize=r=>r.coins+' монет · '+r.plans+' ✧'+(r.chests?' · сундук':'')
+const prize=r=>r.coins+' монет · '+r.plans+' ✧ · 5 искр'+(r.chests?' · сундук':'')
 export const resetLabel=()=>new Date((Math.floor((Date.now()+3*86400000)/604800000)+1)*604800000-3*86400000).toLocaleString('ru',{weekday:'short',hour:'2-digit',minute:'2-digit'})
 export function vaultBanner(){
   return '<canvas class="crypt" width="180" height="46" aria-hidden="true"></canvas>'

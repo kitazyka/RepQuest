@@ -1,3 +1,4 @@
+import {charge} from './starlight.js'
 import {progress,sum} from './engine.js'
 import {mix,lessons} from './lessons.js'
 import {courses} from './topics.js'
@@ -23,6 +24,7 @@ export function register(p,k){
   const data=p.school??={wins:[oldScore(p),0,0,0],topics:{},day:'',daily:0}
   if(data.day!==today()){data.day=today();data.daily=0}
   data.daily++;data.wins[k]++
+  charge(p,'lessons')
 }
 export function validSchool(data){
   if(data===undefined)return true

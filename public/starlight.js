@@ -1,0 +1,125 @@
+// IDs persist in local saves, encrypted backups and the public part of friend cards.
+const entries=[
+  ['Тая','Следопытка из мятной рощи. Помнит все тропы, кроме дороги домой.','#4ddfb0','#25565b','#8b463e'],
+  ['Лис','Рыжий плут. У его плаща шесть карманов и семь чужих ключей.','#ff965c','#a43d46','#ed7345'],
+  ['Нора','Ученица маяка. Зажигает на полях книг маленькие звёзды.','#b99bff','#573f9c','#ffbe71'],
+  ['Рэй','Страж вороньих башен. Никогда не опаздывает на рассвет.','#95cbff','#293778','#799cd4'],
+  ['Яра','Хранительница пасеки. Подружилась со всеми шмелями столицы.','#ffcf59','#ad5341','#522f4e'],
+  ['Соль','Капитан небесной гавани. Однажды поймала сетью радугу.','#60e4ff','#3150a2','#f9debb'],
+  ['Кай','Мастер масок. Его любимая маска иногда спорит с ним.','#ff747e','#8b284e','#372742'],
+  ['Ива','Лесная ведьма. Каждую осень меняет заклинания вместе с листвой.','#b7ed71','#387758','#ec8671'],
+  ['Мэй','Рыцарь цветущих вишен. На её щите весна длится круглый год.','#ffa4da','#953979','#f3c6ff'],
+  ['Астер','Принц затмения. Корону ему выковали из последнего луча заката.','#ffcf64','#ae483b','#fff5c3'],
+  ['Вега','Звёздная прорицательница. Видит будущее в отблесках клинка.','#92edff','#376adc','#c6bdff'],
+  ['Оникс','Драконий всадник. Его дракон боится высоты, поэтому они ходят пешком.','#ff79bc','#6a39a3','#5d3c8d'],
+  ['Ростик','Прыгучий лесной слизень. Спит в цветочном горшке.','#89f791','#259778'],
+  ['Шляпка','Гриб в сапогах. Чистит их после каждого похода.','#ff7661','#ae3652'],
+  ['Клякса','Живые чернила из мастерской Веры. Обожает чистые листы.','#bd9aff','#6047a4'],
+  ['Клёпка','Краб-чайник. Свистит, когда рядом сокровища.','#77dffb','#2783af'],
+  ['Иголка','Маленький ёж. Всегда носит яблоко про запас.','#ffc36e','#935342'],
+  ['Зубчик','Сундук с характером. Просит кормить его ровно в полночь.','#ffc94d','#ad5260'],
+  ['Эхо','Нетопырь из Звонницы. Дружит с собственным отражением.','#da99ff','#7744bc'],
+  ['Буран','Лис полярной ночи. Оставляет на снегу светящиеся следы.','#b3f6ff','#4992cf'],
+  ['Пончик','Круглый кот-шмель. Взлетает только после завтрака.','#ffb74f','#ac5d45'],
+  ['Коралл','Молодой дракончик. Репетирует грозный рык в пустых пещерах.','#ff8073','#b63268'],
+  ['Ореол','Небесный кит. Плывёт за тобой по воздуху, как по воде.','#79eaff','#4c64d6'],
+  ['Пульсар','Звёздная сова. Хранит в крыльях частички ночного неба.','#eab5ff','#8d50d7']
+]
+export const cast=entries.map(([name,story,light,shade,hair],id)=>{
+  const n=id%12,stars=n<5?3:n<9?4:5
+  return {name,story,light,shade,hair,id,stars,kind:id<12?0:1,cost:[6,14,30][stars-3],dust:stars===3?1:stars===4?3:8}
+})
+export const perks=['за сундук','за заказ шахты','за этаж башни','в письме Миры']
+export function extra(p,type){
+  const pet=cast[p.look?.pet]
+  return pet?.kind===1&&pet.id%4===type?pet.stars-2:0
+}
+export function sky(p){
+  return p.sky??={sparks:50,dust:0,owned:[],pity:[[0,0],[0,0]],history:[],reps:0,lessons:0,streak:0,best:0,days:[],last:0,month:0}
+}
+export const stamp=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000
+export const monthId=d=>d.getFullYear()*12+d.getMonth()
+export function gift(day,streak,visits){
+  return {sparks:4+(day%5===0?6:0)+(streak%7===0?20:0)+(visits===20?30:0),dust:day%3===0?2:0}
+}
+export function login(p,date=new Date()){
+  const s=sky(p),day=stamp(date)
+  if(day<=s.last)return false
+  if(s.month!==monthId(date)){s.month=monthId(date);s.days=[]}
+  s.streak=day===s.last+1?s.streak+1:1
+  s.best=Math.max(s.streak,s.best);s.last=day;s.days.push(date.getDate())
+  const prize=gift(date.getDate(),s.streak,s.days.length)
+  s.sparks+=prize.sparks;s.dust+=prize.dust
+  return prize
+}
+export function charge(p,source){
+  const s=sky(p)
+  let amount={wave:3,boss:6,tower:4,vault:5}[source]||0
+  if(source==='reps'||source==='lessons'){
+    const goal=source==='reps'?2:3
+    amount=++s[source]===goal?1:0
+    if(amount)s[source]=0
+  }
+  s.sparks+=amount
+  return amount
+}
+export function rate([low,rare]){
+  return rare>=19?[0,0,100]:low>=4?[0,95,5]:[70,25,5]
+}
+export function draw(p,kind,count,random=Math.random){
+  const s=sky(p)
+  if(![0,1].includes(kind)||![1,5].includes(count)||s.sparks<count*10)return
+  const pity=s.pity[kind],results=[]
+  s.sparks-=count*10
+  for(let i=0;i<count;i++){
+    const [low,mid]=rate(pity),r=random()*100
+    const stars=r<low?3:r<low+mid?4:5
+    pity[0]=stars===3?pity[0]+1:0
+    pity[1]=stars===5?0:pity[1]+1
+    const pool=cast.filter(it=>it.kind===kind&&it.stars===stars)
+    const it=pool[Math.floor(random()*pool.length)]
+    const dust=s.owned.includes(it.id)?it.dust:0
+    if(dust)s.dust+=dust
+    else s.owned.push(it.id)
+    results.push({id:it.id,dust})
+  }
+  s.history=[...results.slice().reverse(),...s.history].slice(0,30)
+  return results
+}
+export function melt(p){
+  if(!Number.isSafeInteger(p.stars)||p.stars<1)return false
+  sky(p).sparks+=2*p.stars
+  p.stars=0
+  return true
+}
+export function exchangeDust(p,id){
+  const s=sky(p),it=cast[id]
+  if(!Number.isInteger(id)||!it||s.owned.includes(id)||s.dust<it.cost)return false
+  s.dust-=it.cost;s.owned.push(id)
+  return true
+}
+export function wearLook(p,id,dye=0){
+  if(!sky(p).owned.includes(id)||![0,1,2].includes(dye))return false
+  const look=p.look??={}
+  if(cast[id].kind)look.pet=id
+  else {look.hero=id;look.dye=dye}
+  return true
+}
+const bounded=(n,max=1e9)=>Number.isSafeInteger(n)&&n>=0&&n<=max
+export function validLook(l){
+  return l==null||typeof l==='object'&&!Array.isArray(l)&&(l.hero==null||bounded(l.hero,11))&&
+    (l.pet==null||bounded(l.pet,23)&&l.pet>=12)&&(l.dye==null||bounded(l.dye,2))
+}
+export function cleanLook(l){
+  return l?{hero:l.hero??null,dye:l.dye??0,pet:l.pet??null}:undefined
+}
+export function validSky(p){
+  const s=p.sky
+  if(!s)return s===undefined&&!p.look
+  return validLook(p.look)&&[s.sparks,s.dust,s.streak,s.best,s.last,s.month].every(x=>bounded(x))&&
+    bounded(s.reps,1)&&bounded(s.lessons,2)&&Array.isArray(s.owned)&&s.owned.every(id=>bounded(id,23))&&new Set(s.owned).size===s.owned.length&&
+    [p.look?.hero,p.look?.pet].every(id=>id==null||s.owned.includes(id))&&
+    Array.isArray(s.days)&&s.days.length<=31&&s.days.every(n=>bounded(n,31)&&n>0)&&
+    Array.isArray(s.pity)&&s.pity.length===2&&s.pity.every(pair=>Array.isArray(pair)&&pair.length===2&&bounded(pair[0],4)&&bounded(pair[1],19))&&
+    Array.isArray(s.history)&&s.history.length<=30&&s.history.every(r=>s.owned.includes(r?.id)&&bounded(r.dust,8))
+}

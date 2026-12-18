@@ -1,3 +1,4 @@
+import {extra as petBonus,charge} from './starlight.js'
 import {bonus,initEstate} from './estate.js'
 import {progress} from './engine.js'
 
@@ -85,7 +86,7 @@ export function ensureGear(p){
 }
 export function equipment(p){
   const w=p.worn||{weapon:0}
-  return Object.fromEntries(slots.map(key=>[key,items[w[key]]]))
+  return {...Object.fromEntries(slots.map(key=>[key,items[w[key]]])),look:p.look}
 }
 export function equip(p,id){
   const it=items[id]
@@ -117,6 +118,8 @@ export function loot(p,random=Math.random){
   let roll=Math.floor(random()*100000),rank=0
   while(rank<odds.length&&roll>=Math.round(odds[rank]*1000))roll-=Math.round(odds[rank++]*1000)
   const reward=rankLoot(p,rank,random)
+  const petCoins=petBonus(p,0)
+  p.coins+=petCoins;reward.coins+=petCoins
   if(!reward.item)p.plans=(p.plans??0)+1
   return reward
 }
@@ -274,6 +277,7 @@ export function settle(p,f){
   p.wave++
   if(f.wave<=(p.cleared||0))return true
   p.cleared=f.wave;p.prize=true
+  charge(p,f.wave%3?'wave':'boss')
   return true
 }
 

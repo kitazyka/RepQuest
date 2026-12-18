@@ -1,3 +1,5 @@
+import {observatory} from './observatory.js'
+import {cast,extra,sky} from './starlight.js'
 import {learning} from './learning.js'
 import {classroom,drills} from './study.js'
 import {backups} from './backup.js'
@@ -89,6 +91,7 @@ const party=social(()=>p,()=>heroCard(p,guestId),show,()=>{save();drawProfile()}
 const town=village(state,()=>p,show,save,drawProfile,i=>{
   index=i;save();drawProfile();close();train()
 },v=>{if(typeof v==='boolean')easy=v;return easy},action=>actions[action](0))
+const stars=observatory(()=>p,show,save,drawProfile,state)
 const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close,path)
 save()
 function save(){
@@ -122,16 +125,19 @@ function close(){
 function drawProfile(){
   rollover(p);prepare(p)
   $('#paths').hidden=!!remote
-  $('#journalLabel').textContent=p.story.length<unlocked(p)?'Новая глава':p.story.length&&p.paidDay!==new Date().toLocaleDateString('sv-SE')?'Письмо +'+(p.gadgets.includes(8)?13:8):'Сюжет'
+  $('#journalLabel').textContent=p.story.length<unlocked(p)?'Новая глава':p.story.length&&p.paidDay!==new Date().toLocaleDateString('sv-SE')?'Письмо +'+((p.gadgets.includes(8)?13:8)+extra(p,3)):'Сюжет'
   $('#towerLabel').textContent='Башня '+p.tower.cleared+'/12'
   const data=remote||p
   const {stats,xp,level}=progress(data)
   state.skin=data.skin
   game.redraw(data,remote)
+  if(!remote)stars.checkIn()
+  stars.redraw()
   $('#wallet').textContent=p.coins
   $('#mineLabel').textContent=p.mine?.job?.active?'Шахта '+p.mine.job.count+'/'+p.mine.job.goal:'Шахта'
   $('#store').hidden=!!remote
   $('#name').textContent=data.name
+  $('.hero h2').textContent=cast[data.look?.hero]?.name||'Герой'
   $('#guest').hidden=!!remote
   $('#level').textContent='Уровень '+level
   $('#xp').innerHTML=ratio(xp%100,100,' XP')
@@ -179,7 +185,7 @@ function tasks(){
     }).join('')+'<p>За собранный ранг дают монеты, за полную палитру — звёзды.</p>')
 }
 function outfits(){
-  show('Цвет плаща','<button class="link" data-act="inventory">← Инвентарь</button><p>Цвета · '+p.inventory.length+' / '+skins.length+' &nbsp; ✦ '+(p.stars||0)+'</p>'+skins.map((s,i)=>{
+  show('Цвет плаща','<button class="link" data-act="inventory">← Инвентарь</button><p>Цвета · '+p.inventory.length+' / '+skins.length+' &nbsp; Звёзды плаща · '+(p.stars||0)+'</p>'+skins.map((s,i)=>{
     const has=p.inventory.includes(i)
     return '<button class="reward" data-act="wear" data-id="'+i+'" '+(has?'':'disabled')+'><span class="swatch" style="background:'+palette[i]+'"></span><span class="grow">'+s+'</span>'+(!has?icon('Lock'):p.skin===i?icon('Check'):'Надеть')+'</button>'
   }).join('')+'<button class="secondary" data-act="quests">К заданиям</button>')
@@ -214,7 +220,7 @@ function modes(){
 }
 function settings(){
   show('Настройки',(remote?'':'<button class="secondary" data-act="guest">'+icon('Smartphone')+'Гостевой профиль</button><button class="secondary" data-act="backups">Резервная копия</button>'+modes())+
-    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 1.9 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
+    '<button class="secondary" data-act="sound">'+icon(sound?'Volume2':'VolumeX')+'Голосовой счёт · '+(sound?'вкл':'выкл')+'</button><button class="secondary" data-act="pause">'+icon(state.paused?'Play':'Pause')+(state.paused?'Продолжить игру':'Поставить игру на паузу')+'</button><button class="secondary" data-act="about">Как устроена игра</button><p class="note">RepQuest 2.0 · Видео обрабатывается на устройстве без записи. При подключении ПК передаются только игровые данные и подсказки.</p>')
 }
 function about(){
   show('Как устроена игра','<p>Выберите упражнение и разрешите камеру. Когда скелет станет зелёным, следуйте подсказкам. Засчитывается движение с возвратом в исходное положение.</p><p>В «Званиях» можно забрать ежедневный сундук за пять повторов и пять верных ответов. Уроки русского, математики, логики и грамматики дают по очку за верный ответ. Английский даёт очки за верные ответы, включая 2 маны за собранную фразу. За каждое очко английского начисляется 5 XP. Разминка даёт 0,5 очка за повтор.</p><h3>Один повтор</h3>'+
@@ -263,7 +269,7 @@ function train(){
     $('#origin').textContent=location.hostname
     return
   }
-  count=0;session=Date.now();before=progress(p);mined=null;miningStatus()
+  count=0;session=Date.now();before={...progress(p),sparks:sky(p).sparks};mined=null;miningStatus()
   $('#count').textContent=0
   $('#exercise').textContent=exercises[index].name+(index===0&&easy?' с колен':'')
   workout.showModal();camera()
@@ -275,7 +281,7 @@ function stop(){
     drawProfile()
     state.burst=performance.now()+800
     const now=progress(p)
-    show('Подход завершён','<div class="reward">'+art(index)+'<div>'+$('#exercise').textContent+' × '+count+'<small>+'+num(now.xp-before.xp)+' XP · +'+num(now.distance-before.distance)+' м</small></div></div>'+
+    show('Подход завершён','<div class="reward">'+art(index)+'<div>'+$('#exercise').textContent+' × '+count+'<small>+'+num(now.xp-before.xp)+' XP · +'+num(now.distance-before.distance)+' м · +'+(sky(p).sparks-before.sparks)+' ✦</small></div></div>'+
       (mined?'<div class="gold">Шахта · +'+mined.coins+' монет'+(mined.shards?' · +'+mined.shards+' оск.':'')+'</div><button class="secondary" data-act="mine">В шахту</button>':
         p.mine?.job?.active&&p.mine.job.index===index?'<button class="secondary" data-act="mine">В шахту · '+p.mine.job.count+' / '+p.mine.job.goal+'</button>':'')+
       now.stats.map((v,j)=>v>before.stats[j]?'<p>'+names[j]+' +'+num(v-before.stats[j])+'</p>':'').join('')+
@@ -285,7 +291,7 @@ function stop(){
   }
 }
 function snapshot(){
-  return {name:p.name,skin:p.skin,study:p.study?{points:p.study.points}:undefined,totals:p.totals,kneeling:p.kneeling||0,easy,wave:p.wave,worn:p.worn,rune:p.rune,house:p.house,perks:p.perks,weekCount:sum(p.weekly),index,count,running:workout.open,hint}
+  return {name:p.name,skin:p.skin,look:p.look,study:p.study?{points:p.study.points}:undefined,totals:p.totals,kneeling:p.kneeling||0,easy,wave:p.wave,worn:p.worn,rune:p.rune,house:p.house,perks:p.perks,weekCount:sum(p.weekly),index,count,running:workout.open,hint}
 }
 function connectionUI(){
   $('#pair').innerHTML=icon(mode?'Link2':'Smartphone')+'<span>'+(pages?'Установить игру':mode?'Соединение':'Подключить телефон')+'</span>'
@@ -370,7 +376,7 @@ const actions={
     await request.userChoice
     if(modal.open)installGuide()
   },
-  ...school.actions,...game.actions,...party.actions,...path.actions,...town,
+  ...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
   home:()=>{close();scrollTo({top:0,behavior:'smooth'})},close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{
@@ -401,7 +407,7 @@ const actions={
     const {item:gear,coins}=loot(p)
     save();drawProfile()
     show('Сундук открыт','<div class="loot">'+art('chest')+'</div>'+(gear?'<h3 style="color:'+gear.color+'">'+gear.grade+' · '+gear.name+'</h3>':'')+(coins?'<p class="gold">+'+coins+' монет</p><button class="secondary" data-act="shop">В магазин</button>':'')+
-    '<p>'+(gear?gear.effect+'<br>':'')+(item<0?'Звезда за цвета ✦':'Цвет · '+skins[item])+'</p>'+
+    '<p>'+(gear?gear.effect+'<br>':'')+(item<0?'+1 звезда плаща · обмен в «Призыве»':'Цвет · '+skins[item])+'</p>'+
     (gear?'':planButton(p,true))+(item<0?'':'<button class="secondary" data-act="wear" data-id="'+item+'">Применить цвет</button>')+(gear?'<button class="primary" data-act="gearTab" data-id="'+slots.indexOf(gear.slot)+'">В инвентарь</button>':''))
   },
   wear:i=>{if(p.inventory.includes(i)){p.skin=i;save();drawProfile();close();state.burst=performance.now()+700}}
@@ -410,12 +416,12 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]')
   if(!b||b.disabled)return
   const action=b.dataset.act
-  if(remote&&['house','mine','friends','shop','journal','book','tower','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
+  if(remote&&['calendar','summon','album','house','mine','friends','shop','journal','book','tower','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
   actions[action](Number(b.dataset.id))
 })
 modal.oncancel=e=>{e.preventDefault();close()}
 workout.oncancel=e=>{e.preventDefault();stop()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(p.exam||$('#seconds'))path.interrupt();stop()}else path.warning()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(p.exam||$('#seconds'))path.interrupt();stop()}else {path.warning();if(!remote){stars.checkIn();stars.redraw()}}})
 window.addEventListener('pageshow',path.warning)
 window.addEventListener('pagehide',()=>{if(p.exam||$('#seconds'))path.interrupt();party.leave();stop();disconnect()})
 $('#choices').innerHTML=exercises.map((ex,i)=>'<button data-act="choose" class="choice" data-id="'+i+'" style="--c:'+(i===3?'#bd9cff':colors[i%4])+'" title="'+gain(i)+'">'+icon('Check')+art(i)+ex.name+'<small>'+(i===3?'Сила +3 · Выносл. +2':gain(i))+'</small></button>').join('')

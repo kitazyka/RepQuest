@@ -41,7 +41,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
     viewer=!!remote
     ensureGear(data)
     state.gear=equipment(data)
-    const next=JSON.stringify([viewer,data.wave,data.prize,data.worn,data.totals,data.study?.points,data.charm,data.pet,data.kneeling,data.perks,data.potions,data.rune,data.gadgets,data.house])
+    const next=JSON.stringify([viewer,data.wave,data.prize,data.look,data.worn,data.totals,data.study?.points,data.charm,data.pet,data.kneeling,data.perks,data.potions,data.rune,data.gadgets,data.house])
     if(key!==next&&(!state.fight||state.fight.outcome!=='running'||viewer!==state.viewer)){
       key=next
       state.fight=encounter(data.prize?{...data,wave:data.wave-1}:data)
@@ -106,7 +106,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
       const {item:it,coins}=claimWave(p)
       save();refresh()
       show('Награда за волну '+(p.wave-1),'<div class="loot"><canvas data-pixel="chest"></canvas></div>'+
-        (it?itemRow(it,p):planButton(p,true))+(coins?'<p class="gold">+'+coins+' монет</p><button class="secondary" data-act="shop">В магазин</button>':'')+
+        '<p class="gold">За победу · '+((p.wave-1)%3?'+3 искры':'+6 искр')+'</p>'+(it?itemRow(it,p):planButton(p,true))+(coins?'<p class="gold">+'+coins+' монет</p><button class="secondary" data-act="shop">В магазин</button>':'')+
         '<button class="primary" data-act="inventory">Инвентарь</button><button class="secondary" data-act="close">К следующей волне</button>')
       paint()
       if((p.wave-1)%3===0&&p.story.length<unlocked(p)){
@@ -135,7 +135,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path)
     show('Инвентарь',
       '<button class="balance" data-act="shop">Магазин · '+p.coins+' монет →</button><div class="loadout"><canvas id="paper"></canvas><div><strong>'+ (['Рыцарь','Маг','','','Стрелок','Налётчик','Копейщик','Разведчик','','Берсерк','Арбалетчик','Чародей'][s.kind])+'</strong><br>HP '+s.hp+' · Броня '+s.armor+
       '<br>Урон '+s.damage+' · '+(1/s.speed).toFixed(2).replace('.',',')+' уд/с<br>Ослабление '+s.weaken+'% · Щит '+s.shield+'%</div></div>'+
-      planButton(p)+(s.set?'<p class="note">'+s.set+'/3 · '+setHint+'</p>':'')+
+      '<button class="secondary" data-act="album">Герои и звёздные питомцы →</button>'+planButton(p)+(s.set?'<p class="note">'+s.set+'/3 · '+setHint+'</p>':'')+
       '<button class="secondary" data-act="runes">Руна · '+(runes[p.rune]?.[0]||'выбрать')+'</button>'+
       '<div class="duo">'+
       '<button class="secondary" data-act="charms">'+(charms[p.charm]?.[0]||'Талисман')+'</button>'+

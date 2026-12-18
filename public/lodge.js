@@ -1,3 +1,4 @@
+import {petArt} from './costumes.js'
 import {tools,knight} from './art.js'
 import {equipment} from './battle.js'
 import {wood,windowView,furnishing,glow} from './interiors.js'
@@ -227,6 +228,7 @@ export function explore(p,show,commit,guest=false,busy=()=>false,navigate){
       if(!p.stations?.includes(v.key)){box(v.x-6,v.y-15,13,3,gold);box(v.x-1,v.y-20,3,13,gold);return}
       c.save();c.translate(v.x,v.y-5);c.scale(1.45,1.45);workstation(c,v.key,0,0,t);c.restore()
     }}))
+    if(p.look?.pet!=null)paint.push({y:companion.y,draw:()=>petArt(c,tools,p.look.pet,companion.x+(p.pet==null?0:15),companion.y-5,t)})
     if(p.pet!=null)paint.push({y:companion.y,draw:()=>familiar(c,p.pet,companion.x,companion.y,t)})
     paint.push({y:seat?167:player.y,draw(){
       const x=seat?47:Math.round(player.x),y=seat?160:Math.round(player.y)

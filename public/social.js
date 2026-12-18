@@ -18,7 +18,7 @@ const titles={raid:'На босса',duel:'Дуэль',vault:'Склеп дву�
 const modes=Object.keys(titles)
 const chat='<div id="chatLog" aria-live="polite"></div><form class="copyBox" id="chat"><input aria-label="Сообщение" maxlength="140" placeholder="Написать другу…" required><button class="secondary">Отправить</button></form>'
 const back=btn('friends','← К друзьям')
-const privacy='<p class="note">Основной канал — ppng.io. Карточка и сообщения шифруются на телефоне. Запасной — PeerJS с прямым соединением. Сервис подключения и при прямой связи второй игрок могут видеть ваш IP. По коду передаётся карточка героя с именем, уровнем, волной, характеристиками, снаряжением, руной, питомцем и обстановкой обеих комнат. Камера и история тренировок остаются на устройстве.</p>'
+const privacy='<p class="note">Основной канал — ppng.io. Карточка и сообщения шифруются на телефоне. Запасной — PeerJS с прямым соединением. Сервис подключения и при прямой связи второй игрок могут видеть ваш IP. По коду передаётся карточка героя с именем, уровнем, волной, характеристиками, снаряжением, руной, питомцем, звёздным обликом и обстановкой обеих комнат. Камера и история тренировок остаются на устройстве.</p>'
 function list(){
   try{
     const rows=JSON.parse(localStorage.getItem('rq-friends')||'[]')
@@ -152,7 +152,7 @@ export function social(getProfile,myCard,show,save){
     if(phase==='battle'||phase==='result'){
       if($('#sessionNote'))$('#sessionNote').textContent='Соединение закрыто. Для нового боя создайте комнату.'
       if($('#again'))$('#again').hidden=true
-    }else friends(reason==='peer-unavailable'?'Комната не найдена. Проверьте код и версию 1.9 на обоих устройствах.':reason==='relay'?'Канал HTTPS недоступен или время ожидания вышло. Создайте запасную комнату PeerJS.':'Связь прервалась или комната недоступна. Проверьте код и интернет. Создайте обычную комнату или обменяйтесь карточками.')
+    }else friends(reason==='peer-unavailable'?'Комната не найдена. Проверьте код и версию 2.0 на обоих устройствах.':reason==='relay'?'Канал HTTPS недоступен или время ожидания вышло. Создайте запасную комнату PeerJS.':'Связь прервалась или комната недоступна. Проверьте код и интернет. Создайте обычную комнату или обменяйтесь карточками.')
   }
   function connect(key,isHost){
     leave();verified=false;expected='';syncKey=null;notes=[];offline=false;me=myCard();host=isHost;other=null;phase='connect';nextMode=null
@@ -196,7 +196,7 @@ export function social(getProfile,myCard,show,save){
       return lobby()
     }
     if((host&&phase==='invite'&&m.type==='join')||(!host&&phase==='waiting'&&m.type==='welcome')){
-      if(m.version!==17)return friends('Обновите игру до версии 1.9 на обоих устройствах и создайте новую комнату.')
+      if(m.version!==17)return friends('Обновите игру до версии 2.0 на обоих устройствах и создайте новую комнату.')
       other=readCard(m.card)
       if(other&&blocked(other.id))return friends('Этот номер гостя заблокирован.')
       if(!other||other.id===me.id)return friends('Для боя нужны два разных героя.')

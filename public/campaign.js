@@ -1,3 +1,4 @@
+import {extra,charge} from './starlight.js'
 import {bonus} from './estate.js'
 import {week} from './engine.js'
 import {encounter,rankLoot,enemies} from './battle.js'
@@ -41,7 +42,7 @@ export function memory(p,i){
   return ''
 }
 export function delivery(p){
-  return '+'+(p.gadgets?.includes(8)?13:8)+' монет'+(p.story[11]===0?' и чертёж':p.story[11]===1?' и зелье':'')
+  return '+'+((p.gadgets?.includes(8)?13:8)+extra(p,3))+' монет'+(p.story[11]===0?' и чертёж':p.story[11]===1?' и зелье':'')
 }
 export const daily=()=>new Date().toLocaleDateString('sv-SE')
 export function prepare(p,now=new Date()){
@@ -71,7 +72,7 @@ export function mail(p,day=daily()){
   if(!p.story.length||p.paidDay===day)return false
   if(p.story[11]===0)p.plans++
   if(p.story[11]===1)p.potions++
-  p.paidDay=day;p.coins+=p.gadgets?.includes(8)?13:8
+  p.paidDay=day;p.coins+=(p.gadgets?.includes(8)?13:8)+extra(p,3)
   return true
 }
 export function sealType(p){
@@ -106,7 +107,8 @@ export function towerFight(p){
 export function clearFloor(p,f){
   if(!f.tower||f.week!==p.tower.week||f.floor!==p.tower.cleared+1||f.floor>12||f.outcome!=='won')return null
   p.tower.cleared++
-  const coins=5+f.floor+bonus(p,7)+(p.gadgets?.includes(6)?4:0)
+  charge(p,'tower')
+  const coins=5+f.floor+extra(p,2)+bonus(p,7)+(p.gadgets?.includes(6)?4:0)
   p.coins+=coins
   const shards=f.floor%3===0?(p.gadgets?.includes(3)?4:3):1
   p.shards+=shards
