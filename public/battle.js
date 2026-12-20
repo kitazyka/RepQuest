@@ -1,3 +1,4 @@
+import {guarded,direct,enemyTurn} from './tactics.js'
 import {extra as petBonus,charge,combatBonus} from './starlight.js'
 import {bonus,initEstate} from './estate.js'
 import {progress} from './engine.js'
@@ -196,6 +197,10 @@ function chase(a,b,range,pace,dt){
   return true
 }
 function hit(f,a,b,damage,type){
+  if(f.tactics&&a===f.hero){
+    if(guarded(f,b))damage=Math.ceil(damage*.42)
+    if(f.tactics.weak)damage=Math.ceil(damage*1.35)
+  }
   if(b.shield){
     const absorb=Math.min(b.shield,damage)
     damage-=absorb;b.shield-=absorb
@@ -214,7 +219,7 @@ function attack(f,h,s,foes,dt){
   const target=foes[0]
   const aim=f.mode==='raid'?{x:target.x,y:h.y}:target
   const opening=s.rune===5&&!h.hits
-  if(!chase(h,aim,opening?95:s.magic?67:s.kind===4||s.kind===10?84:s.kind===6?47:f.mode?39:26,36,dt)&&h.cool<=0){
+  if(!chase(h,aim,opening?95:s.magic?67:s.kind===4||s.kind===10?84:s.kind===6?47:f.mode?39:26,f.tactics?56:36,f.tactics?.hold?0:dt)&&h.cool<=0){
     h.cool=s.speed
     h.hits=(h.hits||0)+1
     if(h===f.hero)f.hits=h.hits
@@ -262,23 +267,26 @@ function decay(f,dt,units){
   }
 }
 export function tick(f,dt){
-  if(f.outcome!=='running')return
+  if(f.outcome!=='running'||f.trial)return
   dt=Math.min(.1,dt)
   const h=f.hero,s=f.stats
   decay(f,dt,[h,...f.mobs])
-  const foes=f.mobs.filter(m=>m.hp>0).sort((a,b)=>gap(h,a)-gap(h,b))
-  attack(f,h,s,foes,dt)
+  const canAttack=!f.tactics||direct(f,dt,hit)
+  const focus=f.tactics?.focus
+  const foes=f.mobs.filter(m=>m.hp>0).sort((a,b)=>a===focus?-1:b===focus?1:gap(h,a)-gap(h,b))
+  if(canAttack&&foes.length)attack(f,h,s,foes,dt)
   for(const m of foes){
     if(!m.hp)continue
-    if(!chase(m,h,m.range,17+f.zone*3,dt)&&m.cool<=0){
-      const amount=defend(s,m.power)
+    const damage=f.tactics?enemyTurn(f,m,dt,chase,hit):(!chase(m,h,m.range,17+f.zone*3,dt)&&m.cool<=0?m.power:0)
+    if(damage){
+      const amount=defend(s,damage)
       hit(f,m,h,amount,'enemy')
       if(s.thorns)hit(f,h,m,5,'slash')
       if(!h.hp&&s.phoenix&&!f.reborn){
         f.reborn=true;h.hp=Math.ceil(h.max/4)
         f.fx.push({x:h.x,y:h.y,damage:h.hp,type:'heal',life:.55})
       }
-      m.cool=m.kind===2?1.55:1.28
+      if(!f.tactics)m.cool=m.kind===2?1.55:1.28
       if(h.hp>0&&f.potion&&h.hp<h.max*.4){
         const heal=Math.ceil(h.max*(s.strongPotion ? .5 : .35))
         h.hp+=heal;f.potion=false;f.drink=true
@@ -291,7 +299,7 @@ export function tick(f,dt){
   else if(f.mobs.every(m=>!m.hp))f.outcome='won'
 }
 export function settle(p,f){
-  if(f.outcome!=='won'||f.wave!==p.wave||p.prize)return false
+  if(f.demo||f.outcome!=='won'||f.wave!==p.wave||p.prize)return false
   p.wave++
   if(f.wave<=(p.cleared||0))return true
   p.cleared=f.wave;p.prize=true

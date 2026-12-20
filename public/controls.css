@@ -1,0 +1,30 @@
+#controlMode,#actionBar{padding:8px 12px 0;border-top:1px solid var(--rule);background:var(--night)}
+#controlMode:not([hidden]){display:flex;align-items:center;gap:4px}
+#controlMode button,.fightInfo button{padding:0 9px;min-height:36px;border-radius:8px;font-size:13px;font-weight:600;color:var(--mist);border:1px solid transparent}
+#controlMode [aria-pressed=true]{color:var(--leaf);background:color-mix(in srgb,var(--leaf) 13%,transparent);border-color:color-mix(in srgb,var(--leaf) 37%,transparent)}
+#controlMode [data-act=forestDemo]{margin-left:auto;color:var(--honey)}
+.stage #controlMode [data-act=combatHelp],.stage #actionBar [data-act=combatHelp]{border-color:var(--rule);width:36px;flex-shrink:0}
+.stage #controlMode:not([hidden])~.path{border-top:none}
+.stage.steer :is(.location,.path,#paths,#storyNext){display:none!important}
+.stage.steer .world{touch-action:none;user-select:none;cursor:crosshair;aspect-ratio:1.75}
+.stage.steer .world:after{display:none}
+#actionBar{padding:6px 12px 13px}
+.fightInfo{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;margin-bottom:6px;color:var(--mist)}
+#vital{color:var(--leaf);font-variant-numeric:tabular-nums}
+#intent{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fightKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.fightKeys button{--key:var(--leaf);padding:8px 0 7px;display:grid;justify-items:center;gap:3px;color:var(--key);border:1px solid color-mix(in srgb,var(--key) 40%,transparent);background:color-mix(in srgb,var(--key) 10%,transparent);border-radius:11px;font-size:14px;touch-action:manipulation}
+.fightKeys button:nth-child(2){--key:var(--honey)}
+.fightKeys button:last-child{--key:#9acbff}
+[data-theme=light] .fightKeys button:last-child{--key:#295e99}
+.fightKeys button:disabled{opacity:1;--key:var(--mist)!important;background:transparent;border-color:var(--rule)}
+.fightKeys svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.fightKeys small{font-family:inherit;font-size:11px;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--mist)}
+@media(max-width:830px){
+  .stage.steer .world{aspect-ratio:1.58;flex:none}
+}
+@media(max-width:380px){
+  #controlMode,#actionBar{padding-inline:7px}
+  #controlMode button{font-size:12px;padding:0 5px}
+  .fightKeys button,.fightInfo{font-size:12px}
+}

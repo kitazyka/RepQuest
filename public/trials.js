@@ -15,8 +15,9 @@ const duels={
 export const hasTrial=wave=>Object.hasOwn(duels,wave)
 export function intercept(f){
   const boss=f.mobs[0]
-  if(!hasTrial(f.wave)||f.tower||f.mode||f.tried||!f.hero.hp||!boss||boss.hp>boss.max*.55)return false
+  if(f.demo||!hasTrial(f.wave)||f.tower||f.mode||f.tried||!f.hero.hp||!boss||boss.hp>boss.max*.55)return false
   f.tried=true
+  if(f.tactics)for(const m of f.mobs){m.cast=null;m.cool=Math.max(.6,m.cool)}
   // Even a critical hit that would kill the guardian starts the second phase.
   boss.hp=Math.max(boss.hp,Math.ceil(boss.max*.32))
   f.outcome='running'

@@ -1,3 +1,4 @@
+import {forestMob,floorFX,statusFX} from './arena.js'
 import {sprite,wild,railwayMob} from './actors.js'
 import {panorama} from './field.js'
 import {impacts} from './impacts.js'
@@ -499,6 +500,7 @@ function creature(c,m,z,t,stop){
   const eye=z===2?'#ffde5c':'#fff4bf'
 
   c.save();c.scale(-m.face,1)
+  if(m.role&&m.role!=='roots'){forestMob(c,{box,disk,line},m,t);c.restore();return}
   if(m.vault){
     const glow=m.awake?'#ff646c':'#70fff2'
     const metal=m.hit?'#fff':['#80a2fc','#45bfe4','#c485ed','#ec6c54','#f4bd55'][m.vault-1]
@@ -608,7 +610,7 @@ export function animate(canvas,state,onTick){
       }
     }
     const X=x=>Math.round(x*w/230)
-    if(f.outcome==='won'&&!f.players){
+    if(f.outcome==='won'&&!f.players&&!f.demo){
       const x=X(f.hero.x>151?f.hero.x-46:f.hero.x+42)
       const y=Math.round(f.hero.y-12+Math.sin(clock*.004)*2)
       disk(x,y,21,'#ffd65822');disk(x,y,16,'#ffe05835')
@@ -630,12 +632,14 @@ export function animate(canvas,state,onTick){
       const a=(j*113+clock*.003)%w,b=66+Math.sin(j*9+clock*.002)*29+j%25
       box(a,b,1,1,'#fff792');box(a-1,b-1,3,3,'#ffdb5522')
     }
+    const manual=f.tactics&&f.outcome==='running'
+    if(manual)floorFX({box,disk,line},f,X)
     const units=[...(f.players||[f.hero]),...f.mobs].filter(v=>v.hp>0).sort((a,b)=>a.y-b.y)
     const bars=[]
     for(const v of units){
       const hero=v===f.hero||v.seat===1,x=X(v.x),y=Math.round(v.y)
-      const flying=!hero&&!v.odd&&(v.kind===1||z===2&&v.kind!==2)
-      const height=hero?44:v.kind===2?48:v.odd?33:z===0&&stop<0?29:36
+      const flying=!hero&&!v.role&&!v.odd&&(v.kind===1||z===2&&v.kind!==2)
+      const height=hero?44:v.kind===2?48:v.role?39:v.odd?33:z===0&&stop<0?29:36
       disk(x,y,3,'#110d30a8',3.8)
       c.save()
       const wind=f.outcome==='running'&&!v.walk&&v.cool>0&&v.cool<.15?1-v.cool/.15:0
@@ -667,9 +671,10 @@ export function animate(canvas,state,onTick){
         if(x+dx<14||x+dx>w-14||top+dy<1||overlaps(x+dx,top+dy))continue
         bx=x+dx;top+=dy;break
       }
-      bars.push({x:bx,top,hp:v.hp/v.max,color:v.seat===1?'#73cbff':hero?'#59f7aa':'#ff5166'})
+      bars.push({v,x:bx,top,hp:v.hp/v.max,color:v.seat===1?'#73cbff':hero?'#59f7aa':'#ff5166'})
     }
     for(const b of bars){
+      if(manual)statusFX({box,line},f,b.v,b.x,b.top)
       box(b.x-13,b.top,26,4,ink)
       box(b.x-12,b.top+1,Math.ceil(24*b.hp),2,b.color)
     }

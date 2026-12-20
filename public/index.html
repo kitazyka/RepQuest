@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="field.css">
 <link rel="stylesheet" href="roster.css">
 <link rel="stylesheet" href="sections.css">
+<link rel="stylesheet" href="controls.css">
 <script src="appearance.js"></script>
 <script defer src="vendor/peerjs.min.js"></script>
 <script defer src="vendor/qr.js"></script>
@@ -46,6 +47,17 @@
 <div class="location"><small id="zone"></small><h1 id="area"></h1><div id="routeMarks" aria-hidden="true"><i></i><i></i><i></i></div></div>
 <button class="square" data-act="pause" id="pause" aria-label="Остановить анимацию"><i data-icon="Pause"></i></button>
 </div>
+<div id="controlMode" hidden>
+<button data-act="combatMode" data-id="0">Вручную</button><button data-act="combatMode" data-id="1">Авто</button>
+<button data-act="forestDemo">Проба в лесу</button><button data-act="combatHelp" aria-label="Как играть">?</button>
+</div>
+<div id="actionBar" hidden>
+<div class="fightInfo"><strong id="vital"></strong><span id="intent"></span><button data-act="combatHelp" aria-label="Как играть">?</button></div>
+<div class="fightKeys">
+<button data-act="ability" data-id="0"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 6 9 10 8-4 9-10V6ZM12 7v9M8 11h8"/></svg><b></b><small></small></button>
+<button data-act="ability" data-id="1"><svg viewBox="0 0 24 24"><path d="m8 13 9-10h4v4L11 16ZM4 11l9 9M8 16l-5 5"/></svg><b></b><small></small></button>
+<button data-act="evade"><svg viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-14 7 7-7 7"/></svg><b>Рывок</b><small></small></button>
+</div></div>
 <div class="path"><div class="grow">
 <strong id="waveLabel"></strong>
 <div id="waveHint"></div></div>

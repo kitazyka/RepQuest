@@ -1,3 +1,4 @@
+import {controls} from './controls.js'
 import {intercept,hasTrial} from './trials.js'
 import {equipmentHeader,paintMembers} from './roster.js'
 import {charms} from './market.js'
@@ -39,14 +40,15 @@ function itemRow(item,p,showAction=true){
 }
 export function adventure(state,getProfile,save,show,refresh,outfits,close,path,trial){
   let key='',viewer=false
+  const pad=controls(state,getProfile,show,close,()=>{key='';refresh()})
   function redraw(data,remote){
     viewer=!!remote
     ensureGear(data)
     state.gear=equipment(data)
     const next=JSON.stringify([viewer,data.wave,data.prize,data.look,data.worn,data.totals,data.study?.points,data.charm,data.pet,data.kneeling,data.perks,data.potions,data.rune,data.gadgets,data.house])
-    if(key!==next&&(!state.fight||state.fight.outcome!=='running'||viewer!==state.viewer)){
+    if(key!==next&&(!state.fight||!state.fight.demo&&state.fight.outcome!=='running'||viewer!==state.viewer)){
       key=next
-      state.fight=encounter(data.prize?{...data,wave:data.wave-1}:data)
+      state.fight=!viewer&&!data.prize?pad.create(data):encounter(data.prize?{...data,wave:data.wave-1}:data)
       if(data.prize){
         state.fight.mobs=[]
         state.fight.hero.x=92
@@ -69,15 +71,16 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path,
     const active=f.outcome==='running'
     const won=f.outcome==='won'
     const lost=f.outcome==='lost'
-    const seal=!viewer&&!active&&!won&&sealType(getProfile())
-    const label=seal?'Волна '+f.wave+' · Печать':won?'Победа · волна '+f.wave:lost?'Поражение · '+f.wave:'Волна '+f.wave+(f.boss?' · Босс':'')
-    const hint=seal?(seal==='math'?'Счётный замок':'Язык рун'):viewer?'Управление на телефоне':won?'Сундук за победу':lost?'Смените вещи или потренируйтесь':active?
+    const seal=!f.demo&&!viewer&&!active&&!won&&sealType(getProfile())
+    const label=f.demo?'Проба · '+(won?'Победа':lost?'Поражение':'Лес'):seal?'Волна '+f.wave+' · Печать':won?'Победа · волна '+f.wave:lost?'Поражение · '+f.wave:'Волна '+f.wave+(f.boss?' · Босс':'')
+    const hint=f.demo&&!active?(lost?'Попробуй сначала убрать ведьму':'Проба завершена · без наград'):seal?(seal==='math'?'Счётный замок':'Язык рун'):viewer?'Управление на телефоне':won?'Сундук за победу':lost?'Смените вещи или потренируйтесь':active?
       'HP '+f.hero.hp+' / '+f.hero.max+' · Врагов '+f.mobs.filter(m=>m.hp>0).length:
       f.boss?f.mobs[0].name+(hasTrial(f.wave)?' · испытание':' и стражи'):[...new Set(f.mobs.map(m=>m.name))].join(' · ')
-    const action=seal?'Решить':viewer?'На телефоне':won?'Открыть':lost?'Повторить':active?(state.paused?'Продолжить':'В бою'):'В бой'
+    const action=f.demo&&!active?'Вернуться':seal?'Решить':viewer?'На телефоне':won?'Открыть':lost?'Повторить':active?(state.paused?'Продолжить':'В бою'):'В бой'
     for(const [id,value] of [['#waveLabel',label],['#waveHint',hint],['#fight',action]]){
       if($(id).textContent!==value)$(id).textContent=value
     }
+    pad.render(f,viewer)
     $('#fight').disabled=viewer||active&&!state.paused
   }
   function advance(dt){
@@ -89,6 +92,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path,
       return
     }
     tick(f,dt)
+    if(f.demo){hud();return}
     if(f.drink){
       f.drink=false
       const p=getProfile()
@@ -108,6 +112,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path,
   function fight(){
     if(viewer)return
     const p=getProfile()
+    if(state.fight.demo)return pad.end()
     if(p.prize){
       const {item:it,coins}=claimWave(p)
       save();refresh()
@@ -126,7 +131,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path,
     if(sealType(p))return path.openSeal()
     if(state.paused){state.paused=false;refresh()}
     if(state.fight.outcome!=='running'){
-      state.fight=encounter(p)
+      state.fight=pad.create(p)
       state.fight.outcome='running'
     }
     hud()
@@ -232,5 +237,5 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path,
         '<button class="secondary" data-act="shop">К магазину</button>')
     paint()
   }
-  return {redraw,advance,hud,actions:{fight,shop,catalog,catalogRank:i=>{rank=i;catalog()},catalogSlot:i=>{section=i;catalog()},previewGear,makeGear,armory:weapons,inventory:()=>inventory(),gearTab:inventory,equip:dress,wavePrize:()=>{close();fight()}}}
+  return {redraw,advance,hud,actions:{...pad.actions,fight,shop,catalog,catalogRank:i=>{rank=i;catalog()},catalogSlot:i=>{section=i;catalog()},previewGear,makeGear,armory:weapons,inventory:()=>inventory(),gearTab:inventory,equip:dress,wavePrize:()=>{close();fight()}}}
 }
