@@ -1,3 +1,5 @@
+import {realm} from './realm.js'
+import {kingdom} from './kingdom.js'
 import {version,releaseFeed,agenda,todayPanel,collectToday} from './notice.js'
 import {trials,resolveTrial} from './trials.js'
 import {trails} from './trails.js'
@@ -88,7 +90,7 @@ try{
   if(saved){loadGuest(saved);returning=true}
 }catch{readError=true;notify('Не удалось прочитать сохранение. Запись отключена.')}
 if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
-ensureGear(p);prepare(p);curse(p)
+ensureGear(p);prepare(p);curse(p);realm(p)
 const school=learning(()=>p,show,save,drawProfile)
 const academy=classroom(()=>p,show,save,drawProfile)
 const path=journey(state,()=>p,show,save,drawProfile,close)
@@ -100,7 +102,8 @@ const trail=trails(()=>p,show,save,drawProfile)
 const stars=observatory(()=>p,show,save,drawProfile,state)
 const trial=trials(state,()=>p,show,i=>{
   index=i;save();drawProfile();modal.close();train()
-})
+},save)
+const domain=kingdom(()=>p,save,show,close,party,state)
 const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close,path,trial)
 save()
 function save(){
@@ -193,6 +196,7 @@ function drawProfile(){
   const {stats,xp,level}=progress(data)
   state.skin=data.skin
   game.redraw(data,remote)
+  if(!remote)domain.refresh()
   if(!remote)stars.checkIn()
   stars.redraw()
   $('#wallet').textContent=p.coins
@@ -400,6 +404,7 @@ function stop(){
     state.burst=performance.now()+800
     const now=progress(p)
     show('Подход завершён','<div class="reward">'+art(index)+'<div>'+$('#exercise').textContent+' × '+count+'<small>+'+num(now.xp-before.xp)+' XP · +'+num(now.distance-before.distance)+' м · +'+(sky(p).sparks-before.sparks)+' ✦</small></div></div>'+
+      '<p>Замок · +'+count+' дерева, заказов на лесопилке · +'+count+'</p><button class="secondary" data-act="toLand">Посмотреть владения</button>'+
       (mined?'<div class="gold">Шахта · +'+mined.coins+' монет'+(mined.shards?' · +'+mined.shards+' оск.':'')+'</div><button class="secondary" data-act="mine">В шахту</button>':
         p.mine?.job?.active&&p.mine.job.index===index?'<button class="secondary" data-act="mine">В шахту · '+p.mine.job.count+' / '+p.mine.job.goal+'</button>':'')+
       now.stats.map((v,j)=>v>before.stats[j]?'<p>'+names[j]+' +'+num(v-before.stats[j])+'</p>':'').join('')+
@@ -496,8 +501,8 @@ const actions={
     if(modal.open)installGuide()
   },
   today,collectToday:takeToday,goPractice:i=>{navigate('practice');actions.discipline(i)},
-  ...trial.actions,walletGuide,news,...trail.actions,...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
-  home:()=>navigate('home'),practice:()=>navigate('practice'),theme,close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
+  ...domain.actions,...trial.actions,walletGuide,news,...trail.actions,...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
+  toLand:()=>{navigate('home');domain.actions.worldMap()},home:()=>navigate('home'),practice:()=>navigate('practice'),theme,close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{
     const i=remote?remote.index:index
@@ -538,6 +543,7 @@ document.addEventListener('click',e=>{
   const action=b.dataset.act
   if(remote&&['today','roster','packInspect','packPet','packWear','calendar','summon','album','house','mine','friends','shop','journal','book','tower','name','inventory','history','quests','claim','wear'].includes(action)){notify('Откройте на телефоне');return}
   if(b.closest('nav')){
+    if(!remote&&action==='home'&&state.fight?.outcome!=='running')domain.actions.worldMap()
     if(!remote)navigate(action)
     return
   }

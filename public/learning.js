@@ -1,3 +1,4 @@
+import {effort} from './realm.js'
 import {lessonBonus,bonusLine,owlPanel,owlGuide} from './scholar.js'
 import {charge} from './starlight.js'
 import {advanceJob} from './estate.js'
@@ -23,11 +24,13 @@ export function standing(p,k){
   return {n,step,level,title:ranks[k][i],next:ranks[k][i+1],limit:([2,4,8,16][i]-1)*step}
 }
 export function register(p,k){
+  effort(p)
   const data=p.school??={wins:[oldScore(p),0,0,0],topics:{},day:'',daily:0}
   if(data.day!==today()){data.day=today();data.daily=0}
   data.daily++;data.wins[k]++
   rollover(p);p.weekStudy[k]++
   const bonus=lessonBonus(p,data.daily,charge(p,'lessons'))
+  bonus.land=p.realm.wood
   if(p.perks?.includes(9)&&data.daily===12){p.plans++;bonus.plan=true}
   if(p.mine?.job?.active&&p.mine.job.index===k+3){
     bonus.mine=advanceJob(p,k+3)||{progress:p.mine.job.count+' / '+p.mine.job.goal}

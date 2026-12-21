@@ -1,3 +1,4 @@
+import {effort} from './realm.js'
 import {charge,sky} from './starlight.js'
 export const exercises=[
   {name:'Отжимания',gain:[2,0,0],hint:'Телефон строго сбоку, чуть выше пола. Покажите кисти и стопы. Замрите в прямой планке на полсекунды.',start:'Примите упор на руках',move:'Согните руки и опустите корпус',back:'Вернитесь в упор'},
@@ -71,6 +72,7 @@ export function earn(p,i,session,easy=false){
   if(p.history[0]?.session!==session)p.history.unshift({session,i,count:0,easy:i===0&&easy})
   p.history[0].count++
   charge(p,'reps')
+  effort(p)
 }
 export function openChest(p,idx,random=Math.random){
   rollover(p)

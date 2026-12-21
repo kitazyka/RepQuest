@@ -1,0 +1,39 @@
+body:not(.viewer) .stage:not(.march)>:not(#domain,#worldTabs),body.viewer :is(#domain,#worldTabs),.stage.march #domain,.stage.steer.march #worldTabs{display:none!important}
+#worldTabs,.landTools,.landTitle,#invasion>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#worldTabs{padding:7px;background:var(--night);border-bottom:1px solid var(--rule)}
+#worldTabs button,.landTools button,.landTitle button{min-height:38px;color:var(--mist);font-weight:600;font-size:14px;padding:0 6px;border-radius:8px}
+#worldTabs button,.landTools button{flex:1}
+#worldTabs button[aria-pressed=true],.landTools button:first-child{background:color-mix(in srgb,var(--leaf) 14%,transparent);color:var(--leaf)}
+.landTitle{padding:4px 10px}
+.landTitle #province{font-size:16px;color:inherit;font-weight:700}
+.landTitle #timber{color:var(--honey)}
+#island,.visiting{display:block;width:100%;image-rendering:pixelated;cursor:pointer;touch-action:manipulation}
+#domain{background:var(--night)}
+#invasion{padding:13px 15px 3px;font-size:14px}
+#orders{font-variant-numeric:tabular-nums;color:var(--leaf);white-space:nowrap}
+#supply{appearance:none;display:block;width:100%;height:6px;margin:9px 0;border:none;border-radius:4px;overflow:hidden;background:var(--rule);accent-color:var(--leaf)}
+#supply::-webkit-progress-bar{background:var(--rule)}
+#supply::-webkit-progress-value{background:var(--leaf)}
+#report{font-size:13px;line-height:1.35;color:var(--mist)}
+#report button{font-weight:bold;font-size:inherit;color:var(--leaf);padding:3px 6px;min-height:30px}
+.landTools{padding:10px 12px 13px}
+.landTools button{border:1px solid var(--rule);min-height:43px;font-size:13px}
+.landTools button:last-child{flex:0 0 40px}
+.buildList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.buildList button,#content .provinceRow{padding:9px 6px;min-width:0;border:1px solid var(--rule);color:inherit;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px}
+.buildList button:disabled{opacity:.68}
+.buildList canvas{image-rendering:pixelated;width:68px;height:58px}
+.buildList small,.provinceRow small{color:var(--mist);font-size:12px;line-height:1.35}
+.buildList b,.provinceRow b{color:var(--leaf)}
+#content .provinceRow{margin-top:7px;align-items:flex-start;padding:12px}
+#content .provinceRow.active{border-color:var(--leaf)}
+@media(min-width:831px){
+  #domain{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch}
+  #island{width:min(100%,66.49vh);justify-self:center;height:auto;aspect-ratio:276/220}
+}
+@media(max-width:370px){.landTitle #province{font-size:14px}.landTools button{font-size:12px}.landTools{padding-inline:7px}}
+@media(max-height:760px) and (max-width:830px){
+  body[data-screen=home]:not(.viewer) main:has(.stage:not(.march)){display:flex;flex-direction:column}
+  body[data-screen=home] main:has(.stage:not(.march)) #constellation{order:2;margin:12px 0}
+  .landTools{padding-block:5px 9px}
+}

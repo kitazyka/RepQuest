@@ -21,7 +21,15 @@ export function controls(state,get,show,close,reset){
   try{auto=localStorage.getItem('rq-auto')==='1'}catch{}
   const stage=$('.stage'),world=$('.world'),mode=$('#controlMode'),bar=$('#actionBar')
   const hp=$('#vital'),intent=$('#intent'),keys=[...bar.querySelectorAll('.fightKeys button')]
-  function create(p){return auto?encounter(p):engage(encounter(p),p.look?.hero)}
+  function create(p){
+    const f=auto?encounter(p):engage(encounter(p),p.look?.hero)
+    if(f.boss){
+      const boss=f.mobs[0]
+      boss.hp=boss.max=Math.ceil(boss.max*(auto?1.8:1.35))
+      boss.power=Math.ceil(boss.power*1.17)
+    }
+    return f
+  }
   function available(){
     const f=state.fight
     return !state.viewer&&!state.paused&&f?.tactics&&!f.trial&&f.outcome==='running'&&

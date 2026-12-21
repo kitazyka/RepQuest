@@ -1,3 +1,4 @@
+import {validRealm} from './realm.js'
 import {validTrail} from './trails.js'
 import {validSky} from './starlight.js'
 import {validSchool} from './learning.js'
@@ -24,7 +25,7 @@ function checked(data){
      !ids(p.weekly,1e8)||p.weekly.length<4||p.weekly.length>10||!ids(p.inventory,7)||!ids(p.claimed,4)||p.weekStudy&&(!ids(p.weekStudy,1e8)||p.weekStudy.length!==4)||
      !Array.isArray(p.history)||!p.history.every(r=>natural(r?.i)&&r.i<10&&natural(r.session)&&natural(r.count)))throw Error('profile')
   ensureGear(p);prepare(p)
-  if(!validTrail(p.trail)||!validSky(p)||!validSchool(p.school)||!validDungeon(p.dungeon)||!ids(p.gear,items.length)||!ids(p.furniture,32)||!ids(p.runes,6)||!ids(p.gadgets,10)||
+  if(!validRealm(p.realm)||!validTrail(p.trail)||!validSky(p)||!validSchool(p.school)||!validDungeon(p.dungeon)||!ids(p.gear,items.length)||!ids(p.furniture,32)||!ids(p.runes,6)||!ids(p.gadgets,10)||
     !ids(p.story,2)||p.story.length>chapters.length||!p.words||typeof p.words!=='object'||
     ![p.plans,p.potions,p.chests,p.coins,p.shards,p.cleared,p.kneeling??0,p.stars??0].every(natural)||
     !heroCard(p,data.guestId)||p.exam)throw Error('profile')

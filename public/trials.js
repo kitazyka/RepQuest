@@ -37,7 +37,7 @@ export function resolveTrial(f,ok){
   }
   delete f.trial
 }
-export function trials(state,get,show,launch){
+export function trials(state,get,show,launch,save){
   const btn=(act,text,id=0)=>'<button class="secondary" data-act="'+act+'" data-id="'+id+'">'+text+'</button>'
   const quit=btn('forfeit','Принять удар и продолжить бой')
   function choose(){
@@ -45,6 +45,7 @@ export function trials(state,get,show,launch){
     if(!t)return
     show('Вторая фаза · '+f.mobs[0].name,'<div class="lore"><b>HP героя · '+f.hero.hp+' / '+f.hero.max+'</b><p>«'+t.line+'»</p></div>'+
       '<p>Разбей щит. Успех отнимет 25% максимального HP босса и задержит его удар. Ошибка или выход отнимут 45% твоего максимального HP.</p>'+
+      (get().realm?.pass>=8?btn('trialPass','Разбить щит за 8 повторов или ответов'):'')+
       '<h3>Учёба · '+t.total+' верных подряд</h3><div class="chooseTrial">'+btn('trialQuiz','Английский',0)+btn('trialQuiz','Математика',1)+'</div>'+
       '<h3>Или упражнение</h3>'+btn('trialMove',(t.exercise?'Приседания':'Отжимания')+' · '+t.done+' / '+t.goal)+
       '<p class="note">Без таймера. Можно делать подходами. Для отжиманий действует режим из занятий. Остановись, если тяжело.</p>'+quit)
@@ -89,5 +90,9 @@ export function trials(state,get,show,launch){
     else choose()
     return true
   }
-  return {choose,stop,actions:{trialMove:move,trialQuiz:quiz,forfeit:()=>finish(false)}}
+  return {choose,stop,actions:{trialPass:()=>{
+    if(!state.fight?.trial||get().realm?.pass<8||!get().realm)return
+    get().realm.pass=0;save()
+    finish(true,'Засчитаны восемь повторов или верных ответов.')
+  },trialMove:move,trialQuiz:quiz,forfeit:()=>finish(false)}}
 }

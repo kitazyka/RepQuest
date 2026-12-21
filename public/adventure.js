@@ -72,11 +72,12 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path,
     const won=f.outcome==='won'
     const lost=f.outcome==='lost'
     const seal=!f.demo&&!viewer&&!active&&!won&&sealType(getProfile())
-    const label=f.demo?'Проба · '+(won?'Победа':lost?'Поражение':'Лес'):seal?'Волна '+f.wave+' · Печать':won?'Победа · волна '+f.wave:lost?'Поражение · '+f.wave:'Волна '+f.wave+(f.boss?' · Босс':'')
-    const hint=f.demo&&!active?(lost?'Попробуй сначала убрать ведьму':'Проба завершена · без наград'):seal?(seal==='math'?'Счётный замок':'Язык рун'):viewer?'Управление на телефоне':won?'Сундук за победу':lost?'Смените вещи или потренируйтесь':active?
+    const pass=seal&&getProfile().realm?.pass>=8
+    const label=f.demo?'Проба · '+(won?'Победа':lost?'Поражение':'Лес'):seal?'Волна '+f.wave+(pass?' · Проход открыт':' · Печать'):won?'Победа · волна '+f.wave:lost?'Поражение · '+f.wave:'Волна '+f.wave+(f.boss?' · Босс':'')
+    const hint=f.demo&&!active?(lost?'Попробуй сначала убрать ведьму':'Проба завершена · без наград'):seal?(pass?'За занятия':'Любые занятия · '+(getProfile().realm?.pass||0)+' / 8'):viewer?'Управление на телефоне':won?'Сундук за победу':lost?'Смените вещи или потренируйтесь':active?
       'HP '+f.hero.hp+' / '+f.hero.max+' · Врагов '+f.mobs.filter(m=>m.hp>0).length:
       f.boss?f.mobs[0].name+(hasTrial(f.wave)?' · испытание':' и стражи'):[...new Set(f.mobs.map(m=>m.name))].join(' · ')
-    const action=f.demo&&!active?'Вернуться':seal?'Решить':viewer?'На телефоне':won?'Открыть':lost?'Повторить':active?(state.paused?'Продолжить':'В бою'):'В бой'
+    const action=f.demo&&!active?'Вернуться':seal?(pass?'В бой':'Снять'):viewer?'На телефоне':won?'Открыть':lost?'Повторить':active?(state.paused?'Продолжить':'В бою'):'В бой'
     for(const [id,value] of [['#waveLabel',label],['#waveHint',hint],['#fight',action]]){
       if($(id).textContent!==value)$(id).textContent=value
     }

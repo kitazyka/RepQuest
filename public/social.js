@@ -1,3 +1,5 @@
+import {unpack} from './realm.js'
+import {visitLand} from './kingdom.js'
 import {cast} from './starlight.js'
 import {vaultView,vaultBanner,paintGate,resetLabel} from './vault.js'
 import {checkpoint,record,floors} from './dungeon.js'
@@ -19,7 +21,7 @@ const titles={raid:'На босса',duel:'Дуэль',vault:'Склеп дву�
 const modes=Object.keys(titles)
 const chat='<div id="chatLog" aria-live="polite"></div><form class="copyBox" id="chat"><input aria-label="Сообщение" maxlength="140" placeholder="Написать другу…" required><button class="secondary">Отправить</button></form>'
 const back=btn('friends','← К друзьям')
-const privacy='<p class="note">Основной канал — ppng.io. Карточка и сообщения шифруются на телефоне. Запасной — PeerJS с прямым соединением. Сервис подключения и при прямой связи второй игрок могут видеть ваш IP. По коду передаётся карточка героя с именем, уровнем, волной, характеристиками, снаряжением, руной, питомцем, звёздным обликом и обстановкой обеих комнат. Камера и история тренировок остаются на устройстве.</p>'
+const privacy='<p class="note">Основной канал — ppng.io. Карточка и сообщения шифруются на телефоне. Запасной — PeerJS с прямым соединением. Сервис подключения и при прямой связи второй игрок могут видеть ваш IP. По коду передаётся карточка героя с именем, уровнем, волной, характеристиками, снаряжением, руной, питомцем, звёздным обликом и обстановкой обеих комнат, планом замка и волной обороны. Камера и история тренировок остаются на устройстве.</p>'
 function list(){
   try{
     const rows=JSON.parse(localStorage.getItem('rq-friends')||'[]')
@@ -123,7 +125,7 @@ export function social(getProfile,myCard,show,save){
       return
     }
     profile('Карточка друга',other,'<p class="note">Сохранено '+new Date(row.time).toLocaleString('ru')+'. Тренировка с копией героя проходит без наград. Для игры вдвоём создайте комнату.</p><p class="gold">Склеп вместе · '+checkpoint(getProfile(),other.id)+'/'+floors.length+'</p>'+
-      (other.house?btn('visit','В гости к герою'):'')+post.controls(row)+
+      (other.land?btn('visitLand','Владения · '+other.land[3]+' волн'):'')+(other.house?btn('visit','В гости к герою'):'')+post.controls(row)+
       (row.key?(row.auto?btn('syncNow','Обновить сейчас')+'<small id="syncState" role="status"></small>':'')+btn('syncFriend',row.auto?'Отключить автообмен':'Включить автообмен')+'<p class="note">При включении у обоих игра при запуске и открытии «Друзей» ищет второй телефон через ppng.io до 75 секунд и обменивается карточками. Оба должны быть в игре. Прежняя карточка доступна без сети.</p>':'')+choices()+btn('createRoom','Создать комнату')+btn('forget','Убрать из друзей')+btn('blockFriend','Заблокировать')+back)
     if(row.auto)reportSync(row.card.id,jobs.has(row.key)?'Ищем друга…':status.get(row.card.id)||'')
   }
@@ -139,8 +141,8 @@ export function social(getProfile,myCard,show,save){
     return '<div class="copyBox"><input id="share" aria-label="Код для друга" readonly><button data-act="copyCode" class="secondary">Копировать</button></div><small id="copyNote" role="status"></small>'
   }
   function cards(){
-    show('Обмен карточками','<p>Передайте другу код своего героя. В нём есть имя, номер гостя, уровень, волна, характеристики и снаряжение, а также руна, питомец и обстановка обеих комнат. Код можно прочитать и переслать.</p>'+codeBox()+
-      '<input id="incoming" placeholder="Вставьте карточку друга RQ1-…" maxlength="810" aria-label="Карточка друга"><small id="roomError" role="status"></small>'+btn('previewCard','Посмотреть героя',true)+back)
+    show('Обмен карточками','<p>Передайте другу код своего героя. В нём есть имя, номер гостя, уровень, волна, характеристики и снаряжение, а также руна, питомец и обстановка обеих комнат, план замка и волна обороны. Код можно прочитать и переслать.</p>'+codeBox()+
+      '<input id="incoming" placeholder="Вставьте карточку друга RQ1-…" maxlength="1160" aria-label="Карточка друга"><small id="roomError" role="status"></small>'+btn('previewCard','Посмотреть героя',true)+back)
     $('#share').value=encodeCard(myCard())
   }
   function preview(){
@@ -380,7 +382,11 @@ export function social(getProfile,myCard,show,save){
   window.addEventListener('online',()=>sync())
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
   window.addEventListener('pagehide',()=>{for(const job of jobs.values())job.abort()})
-  return {leave,sync,changed:post.changed,actions:{...cloud.actions,...post.actions,blockFriend,confirmBlock:()=>setBlock(true),unblockFriend:()=>setBlock(false),retryErase:post.sync,syncFriend,syncNow:()=>sync(other.id),visit:()=>visit(other,show),backToFriend:returnToCard,
+  function support(){
+    const row=list().filter(v=>!v.blocked&&v.card.land).sort((a,b)=>b.card.land[3]-a.card.land[3])[0]
+    return row?{name:row.card.name,level:Math.min(4,1+Math.floor(row.card.land[3]/5))}:null
+  }
+  return {leave,sync,support,changed:post.changed,actions:{visitLand:()=>visitLand(unpack(other.land),other,show),...cloud.actions,...post.actions,blockFriend,confirmBlock:()=>setBlock(true),unblockFriend:()=>setBlock(false),retryErase:post.sync,syncFriend,syncNow:()=>sync(other.id),visit:()=>visit(other,show),backToFriend:returnToCard,
     shareRoom:()=>navigator.share({text:$('#share').value}).catch(()=>{}),friends:()=>{friends();sync()},friend:i=>saved(list().findIndex(r=>r.card.id===showing[i])),cardCode:cards,previewCard:preview,copyCode:copy,
     forget:()=>{if(list().find(r=>r.card.id===other.id)?.mail)return post.stopPost();jobs.get(list().find(r=>r.card.id===other.id)?.key)?.abort();persist(list().filter(r=>r.card.id!==other.id));post.badge();friends()},
     storeCard:()=>remember(other)?saved(0):friends('Не удалось сохранить карточку. Карточку с почтой можно обновить только по защищённому соединению.'),

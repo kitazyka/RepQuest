@@ -1,3 +1,4 @@
+import {outpost,unpack} from './realm.js'
 import {validLook,cleanLook} from './starlight.js'
 import {validHouse,runes} from './estate.js'
 import {progress,week} from './engine.js'
@@ -5,7 +6,7 @@ import {items} from './battle.js'
 
 export function heroCard(p,id){
   const {stats,level}=progress(p)
-  return readCard({id,look:p.look,house:p.house,pet:p.pet,theme:p.theme,stations:p.stations,rune:p.rune,name:p.name,stats,level,wave:p.wave,floor:p.tower?.week===week()?p.tower.cleared:0,perks:p.perks,skin:p.skin,worn:p.worn})
+  return readCard({id,land:outpost(p.realm),look:p.look,house:p.house,pet:p.pet,theme:p.theme,stations:p.stations,rune:p.rune,name:p.name,stats,level,wave:p.wave,floor:p.tower?.week===week()?p.tower.cleared:0,perks:p.perks,skin:p.skin,worn:p.worn})
 }
 const int=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 export function readCard(c){
@@ -24,14 +25,14 @@ export function readCard(c){
     if(!(id===null&&slot!=='weapon')&&(!int(id,items.length-1)||items[id].slot!==slot))return null
     worn[slot]=id
   }
-  return {id:c.id,look:cleanLook(c.look),interior:{pet:style.pet??null,theme:style.theme??null,stations:[...(style.stations||[])]},house:c.house?[...c.house]:null,rune:c.rune??null,floor:c.floor??0,name:c.name,level:c.level,wave:c.wave,stats:[...c.stats],skin:c.skin,perks:[...c.perks],worn}
+  return {id:c.id,...(unpack(c.land)?{land:outpost(unpack(c.land))}:{}),look:cleanLook(c.look),interior:{pet:style.pet??null,theme:style.theme??null,stations:[...(style.stations||[])]},house:c.house?[...c.house]:null,rune:c.rune??null,floor:c.floor??0,name:c.name,level:c.level,wave:c.wave,stats:[...c.stats],skin:c.skin,perks:[...c.perks],worn}
 }
 export function encodeCard(card){
   const bytes=new TextEncoder().encode(JSON.stringify(readCard(card)))
   return 'RQ1-'+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
 }
 export function decodeCard(code){
-  if(!/^RQ1-[\w-]{1,800}$/.test(code))return null
+  if(!/^RQ1-[\w-]{1,1150}$/.test(code))return null
   try{
     const bytes=Uint8Array.from(atob(code.slice(4).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
     return readCard(JSON.parse(new TextDecoder().decode(bytes)))
