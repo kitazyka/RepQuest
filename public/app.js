@@ -1,7 +1,6 @@
 import {realm} from './realm.js'
 import {kingdom} from './kingdom.js'
 import {version,releaseFeed,agenda,todayPanel,collectToday} from './notice.js'
-import {trials,resolveTrial} from './trials.js'
 import {trails} from './trails.js'
 import {pathIcons} from './field.js'
 import {observatory} from './observatory.js'
@@ -11,7 +10,7 @@ import {classroom,drills} from './study.js'
 import {backups} from './backup.js'
 import {village} from './village.js'
 import {mineRep} from './estate.js'
-import {prepare,curse,unlocked,chapters} from './campaign.js'
+import {prepare,unlocked,chapters} from './campaign.js'
 import {journey} from './journey.js'
 import {social} from './social.js'
 import {heroCard} from './friends.js'
@@ -90,7 +89,7 @@ try{
   if(saved){loadGuest(saved);returning=true}
 }catch{readError=true;notify('Не удалось прочитать сохранение. Запись отключена.')}
 if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
-ensureGear(p);prepare(p);curse(p);realm(p)
+ensureGear(p);prepare(p);delete p.exam;delete p.cursed;delete p.openWave;realm(p)
 const school=learning(()=>p,show,save,drawProfile)
 const academy=classroom(()=>p,show,save,drawProfile)
 const path=journey(state,()=>p,show,save,drawProfile,close)
@@ -100,11 +99,8 @@ const town=village(state,()=>p,show,save,drawProfile,i=>{
 },v=>{if(typeof v==='boolean')easy=v;return easy},(action,id=0)=>actions[action](id))
 const trail=trails(()=>p,show,save,drawProfile)
 const stars=observatory(()=>p,show,save,drawProfile,state)
-const trial=trials(state,()=>p,show,i=>{
-  index=i;save();drawProfile();modal.close();train()
-},save)
 const domain=kingdom(()=>p,save,show,close,party,state)
-const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close,path,trial)
+const game=adventure(state,()=>p,save,show,()=>{drawProfile();drawPause()},outfits,close)
 save()
 function save(){
   if(readError)return
@@ -171,10 +167,6 @@ function show(title,html){
 }
 function close(){
   if(path.interrupt())return
-  if(state.fight?.trial&&!workout.open){
-    if(state.fight.trial.camera){trial.stop();return}
-    resolveTrial(state.fight,false);game.hud()
-  }
   party.leave()
   if(mode==='waiting')disconnect()
   modal.close()
@@ -349,8 +341,6 @@ let mined
 function miningStatus(){
   const job=p.mine?.job
   const label=$('#mining')
-  const challenge=state.fight?.trial
-  if(challenge?.camera){label.hidden=false;label.textContent='Щит босса · '+challenge.done+' / '+challenge.goal;return}
   label.hidden=!mined&&(!job?.active||job.index!==index)
   if(!label.hidden)label.textContent=mined?'Добыто · +'+mined.coins+' монет'+(mined.shards?' · +'+mined.shards+' оск.':''):'Шахта · '+job.count+' / '+job.goal
 }
@@ -368,12 +358,9 @@ function camera(){
     if(rep){
       earn(p,index,session,easy)
       if(!mined&&p.mine?.job?.active)mined=mineRep(p,index)
-      const challenge=state.fight?.trial
-      if(challenge?.camera)challenge.done++
       save();miningStatus()
       $('#count').textContent=++count
       $('#count').animate([{color:'#44f7ae',transform:'scale(1.2)'},{color:'#fff',transform:'scale(1)'}],{duration:380})
-      if(challenge?.camera&&challenge.done>=challenge.goal){stop();return}
       if(sound&&'speechSynthesis' in window){
         const voice=new SpeechSynthesisUtterance(String(count))
         voice.lang='ru-RU';voice.rate=1.25
@@ -398,7 +385,6 @@ function train(){
 function stop(){
   if(!workout.open)return
   stopCamera();window.speechSynthesis?.cancel();workout.close()
-  if(state.fight?.trial?.camera){drawProfile();trial.stop();return}
   if(count){
     drawProfile()
     state.burst=performance.now()+800
@@ -501,7 +487,7 @@ const actions={
     if(modal.open)installGuide()
   },
   today,collectToday:takeToday,goPractice:i=>{navigate('practice');actions.discipline(i)},
-  ...domain.actions,...trial.actions,walletGuide,news,...trail.actions,...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
+  ...domain.actions,walletGuide,news,...trail.actions,...stars.actions,...school.actions,...game.actions,...party.actions,...path.actions,...town,
   toLand:()=>{navigate('home');domain.actions.worldMap()},home:()=>navigate('home'),practice:()=>navigate('practice'),theme,close,quests:tasks,history:historyView,settings,about,train,stop,pair,join:joinPhone,
   variant:i=>{easy=i===1;save();drawProfile()},
   example:()=>{
@@ -559,8 +545,7 @@ document.addEventListener('keydown',e=>{
 })
 modal.oncancel=e=>{e.preventDefault();close()}
 workout.oncancel=e=>{e.preventDefault();stop()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(p.exam||$('#seconds'))path.interrupt();stop()}else {path.warning();if(!remote){stars.checkIn();stars.redraw();trail.redraw(false);refreshToday()}}})
-window.addEventListener('pageshow',path.warning)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(p.exam||$('#seconds'))path.interrupt();stop()}else {if(!remote){stars.checkIn();stars.redraw();trail.redraw(false);refreshToday()}}})
 window.addEventListener('pagehide',()=>{if(p.exam||$('#seconds'))path.interrupt();party.leave();stop();disconnect()})
 $('#choices').innerHTML=exercises.map((ex,i)=>'<button data-act="choose" class="choice" data-id="'+i+'" style="--c:'+(i===3?'#bd9cff':colors[i%4])+'" title="'+gain(i)+'">'+icon('Check')+art(i)+ex.name+'<small>'+(i===3?'Сила +3 · Выносл. +2':gain(i))+'</small></button>').join('')
 $('#drills').innerHTML=drills.map(([title,gain],i)=>'<button data-act="drill" data-id="'+i+'" style="--c:'+colors[i]+'"><span class="flashcard">'+['Aa','A_','Яа','A B'][i]+'</span><b>'+title+'</b><small>'+gain+'</small></button>').join('')

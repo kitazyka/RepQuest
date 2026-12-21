@@ -1,5 +1,3 @@
-import {english,math,mix} from './lessons.js'
-
 const duels={
   3:['Мои корни под всей деревней. Чем выдернешь почтовый ящик?',1,6],
   9:['На моём мосту ходят только вверх ногами. Удиви меня!',0,6],
@@ -36,63 +34,4 @@ export function resolveTrial(f,ok){
     if(!h.hp)f.outcome='lost'
   }
   delete f.trial
-}
-export function trials(state,get,show,launch,save){
-  const btn=(act,text,id=0)=>'<button class="secondary" data-act="'+act+'" data-id="'+id+'">'+text+'</button>'
-  const quit=btn('forfeit','Принять удар и продолжить бой')
-  function choose(){
-    const f=state.fight,t=f.trial
-    if(!t)return
-    show('Вторая фаза · '+f.mobs[0].name,'<div class="lore"><b>HP героя · '+f.hero.hp+' / '+f.hero.max+'</b><p>«'+t.line+'»</p></div>'+
-      '<p>Разбей щит. Успех отнимет 25% максимального HP босса и задержит его удар. Ошибка или выход отнимут 45% твоего максимального HP.</p>'+
-      (get().realm?.pass>=8?btn('trialPass','Разбить щит за 8 повторов или ответов'):'')+
-      '<h3>Учёба · '+t.total+' верных подряд</h3><div class="chooseTrial">'+btn('trialQuiz','Английский',0)+btn('trialQuiz','Математика',1)+'</div>'+
-      '<h3>Или упражнение</h3>'+btn('trialMove',(t.exercise?'Приседания':'Отжимания')+' · '+t.done+' / '+t.goal)+
-      '<p class="note">Без таймера. Можно делать подходами. Для отжиманий действует режим из занятий. Остановись, если тяжело.</p>'+quit)
-  }
-  function finish(ok,tip=''){
-    const f=state.fight
-    if(!f.trial)return
-    resolveTrial(f,ok)
-    show(ok?'Щит разбит':f.hero.hp?'Ответный удар':'Поражение',
-      '<p>'+tip+'</p><div class="lore"><b>HP героя · '+f.hero.hp+' / '+f.hero.max+'</b><p>'+
-      (ok?'Босс потерял четверть максимального здоровья и оглушён.':'Удар прошёл сквозь броню. Потеряно 45% максимального здоровья.')+'</p></div>'+
-      '<button class="primary" data-act="close">'+(f.hero.hp?'Продолжить бой':'Вернуться')+'</button>')
-  }
-  function quiz(k){
-    const f=state.fight,t=f.trial
-    if(!t)return
-    const q=k?math(f.wave):english(get(),t.seen)
-    if(k){
-      const a=Number(q.answer),b=Math.max(2,Math.floor(a/5))
-      q.options=mix([a,a+1,a+b,a>=b?a-b:a+2*b].map(String),Math.random)
-    }else t.seen.push(q.id)
-    show('Печать · '+(t.correct+1)+' / '+t.total,'<p>'+q.label+'</p><div class="studyTask">'+q.task+'</div>'+
-      '<div class="translations" id="bossQuestion">'+q.options.map(x=>'<button>'+x+'</button>').join('')+'</div>'+quit)
-    document.querySelectorAll('#bossQuestion button').forEach((el,i)=>el.onclick=()=>{
-      if(!el.isConnected||t!==f.trial)return
-      if(q.options[i]!==q.answer)return finish(false,q.tip)
-      if(++t.correct===t.total)return finish(true,'Все ответы верны.')
-      quiz(k)
-    })
-  }
-  function move(){
-    const t=state.fight.trial
-    if(!t)return
-    t.camera=true
-    launch(t.exercise)
-  }
-  function stop(){
-    const t=state.fight.trial
-    if(!t?.camera)return false
-    t.camera=false
-    if(t.done>=t.goal)finish(true,'Повторы засчитаны · '+t.done)
-    else choose()
-    return true
-  }
-  return {choose,stop,actions:{trialPass:()=>{
-    if(!state.fight?.trial||get().realm?.pass<8||!get().realm)return
-    get().realm.pass=0;save()
-    finish(true,'Засчитаны восемь повторов или верных ответов.')
-  },trialMove:move,trialQuiz:quiz,forfeit:()=>finish(false)}}
 }

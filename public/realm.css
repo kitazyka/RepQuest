@@ -29,7 +29,6 @@ body:not(.viewer) .stage:not(.march)>:not(#domain,#worldTabs),body.viewer :is(#d
 #content .provinceRow.active{border-color:var(--leaf)}
 @media(min-width:831px){
   #domain{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch}
-  #island{width:min(100%,66.49vh);justify-self:center;height:auto;aspect-ratio:276/220}
 }
 @media(max-width:370px){.landTitle #province{font-size:14px}.landTools button{font-size:12px}.landTools{padding-inline:7px}}
 @media(max-height:760px) and (max-width:830px){
@@ -37,3 +36,28 @@ body:not(.viewer) .stage:not(.march)>:not(#domain,#worldTabs),body.viewer :is(#d
   body[data-screen=home] main:has(.stage:not(.march)) #constellation{order:2;margin:12px 0}
   .landTools{padding-block:5px 9px}
 }
+#mapView{position:relative;overflow:hidden;background:#24536a;touch-action:none;user-select:none;isolation:isolate}
+#island{touch-action:none;image-rendering:auto;transform-origin:top left;cursor:grab}
+#island:active{cursor:grabbing}
+.mapZoom{display:flex;align-items:center;border:1px solid var(--rule);border-radius:10px}
+.mapZoom button{color:var(--mist);min-height:36px;font-size:20px;padding:0;width:34px;touch-action:manipulation}
+#zoomLevel{width:39px;font-size:12px}
+#invasion .attackLine{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#lanes{font-size:12px;color:var(--mist)}
+#rush{flex-shrink:0;min-height:39px;font-size:13px;font-weight:700;color:var(--leaf);border:1px solid var(--leaf);padding:4px 10px;border-radius:9px}
+#plotWarning:empty{display:none}
+#plotWarning{color:var(--honey)}
+.landTitle #province{font-size:14px;text-align:left}
+.landTitle #timber{font-size:12px;flex-shrink:0}
+@media(min-width:831px){#mapView{width:min(100%,75vh);justify-self:center}}
+#threat,#orders{font-size:clamp(11px,3vw,14px)}
+#invasion{padding-top:7px}
+@media(max-width:370px){#invasion{padding-inline:7px}.mapZoom button{width:28px}.landTitle #timber{font-size:11px}}
+#brushes{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:0 6px 6px}
+#brushes button{min-width:0;min-height:39px;font-size:clamp(10px,2.9vw,13px);padding:0 2px;color:var(--mist);border:1px solid var(--rule);border-radius:8px}
+#brushes [aria-pressed=true]{color:var(--leaf);background:color-mix(in srgb,var(--leaf) 13%,transparent);border-color:var(--leaf)}
+#mapView{background:#75b5d1}
+.visiting{image-rendering:auto;cursor:default}
+#invasion #threat{flex:1}
+#invasion #orders{min-width:64px;text-align:right}
+@media(max-width:370px){#invasion #orders{min-width:55px}#invasion .mapZoom button{width:26px}#invasion #zoomLevel{width:35px}}

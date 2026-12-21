@@ -1,11 +1,11 @@
 import {controls} from './controls.js'
-import {intercept,hasTrial} from './trials.js'
+import {intercept,hasTrial,resolveTrial} from './trials.js'
 import {equipmentHeader,paintMembers} from './roster.js'
 import {charms} from './market.js'
 import {familiar} from './sprites.js'
 import {departments} from './village.js'
 import {runes} from './estate.js'
-import {sealType,unlocked} from './campaign.js'
+import {unlocked} from './campaign.js'
 import {slots,prices,craft,route,armory,forge,odds,stock,buy,areas,items,grades,tints,ensureGear,equipment,equip,build,encounter,tick,settle,claimWave} from './battle.js'
 import {equipmentIcon,dressed,shopIcon} from './art.js'
 import {progress} from './engine.js'
@@ -38,7 +38,7 @@ function itemRow(item,p,showAction=true){
       (showAction&&!active?'<small>'+compare(p,item)+'</small>':'')+'</div>'+
     (showAction?'<button data-act="equip" data-id="'+item.id+'" '+(active&&item.slot==='weapon'?'disabled':'')+'>'+label+'</button>':'')+'</div>'
 }
-export function adventure(state,getProfile,save,show,refresh,outfits,close,path,trial){
+export function adventure(state,getProfile,save,show,refresh,outfits,close){
   let key='',viewer=false
   const pad=controls(state,getProfile,show,close,()=>{key='';refresh()})
   function redraw(data,remote){
@@ -71,13 +71,11 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path,
     const active=f.outcome==='running'
     const won=f.outcome==='won'
     const lost=f.outcome==='lost'
-    const seal=!f.demo&&!viewer&&!active&&!won&&sealType(getProfile())
-    const pass=seal&&getProfile().realm?.pass>=8
-    const label=f.demo?'Проба · '+(won?'Победа':lost?'Поражение':'Лес'):seal?'Волна '+f.wave+(pass?' · Проход открыт':' · Печать'):won?'Победа · волна '+f.wave:lost?'Поражение · '+f.wave:'Волна '+f.wave+(f.boss?' · Босс':'')
-    const hint=f.demo&&!active?(lost?'Попробуй сначала убрать ведьму':'Проба завершена · без наград'):seal?(pass?'За занятия':'Любые занятия · '+(getProfile().realm?.pass||0)+' / 8'):viewer?'Управление на телефоне':won?'Сундук за победу':lost?'Смените вещи или потренируйтесь':active?
+    const label=f.demo?'Проба · '+(won?'Победа':lost?'Поражение':'Лес'):won?'Победа · волна '+f.wave:lost?'Поражение · '+f.wave:'Волна '+f.wave+(f.boss?' · Босс':'')
+    const hint=f.demo&&!active?(lost?'Попробуй сначала убрать ведьму':'Проба завершена · без наград'):viewer?'Управление на телефоне':won?'Сундук за победу':lost?'Смените вещи или потренируйтесь':active?
       'HP '+f.hero.hp+' / '+f.hero.max+' · Врагов '+f.mobs.filter(m=>m.hp>0).length:
-      f.boss?f.mobs[0].name+(hasTrial(f.wave)?' · испытание':' и стражи'):[...new Set(f.mobs.map(m=>m.name))].join(' · ')
-    const action=f.demo&&!active?'Вернуться':seal?(pass?'В бой':'Снять'):viewer?'На телефоне':won?'Открыть':lost?'Повторить':active?(state.paused?'Продолжить':'В бою'):'В бой'
+      f.boss?f.mobs[0].name+(hasTrial(f.wave)?' · две фазы':' и стражи'):[...new Set(f.mobs.map(m=>m.name))].join(' · ')
+    const action=f.demo&&!active?'Вернуться':viewer?'На телефоне':won?'Открыть':lost?'Повторить':active?(state.paused?'Продолжить':'В бою'):'В бой'
     for(const [id,value] of [['#waveLabel',label],['#waveHint',hint],['#fight',action]]){
       if($(id).textContent!==value)$(id).textContent=value
     }
@@ -100,7 +98,7 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path,
       p.potions=Math.max(0,p.potions-1)
       save()
     }
-    if(intercept(f)){trial.choose();hud();return}
+    if(intercept(f))resolveTrial(f,true)
     if(settle(getProfile(),f)){
       if(!getProfile().prize){save();refresh();return}
       save()
@@ -129,7 +127,6 @@ export function adventure(state,getProfile,save,show,refresh,outfits,close,path,
       }
       return
     }
-    if(sealType(p))return path.openSeal()
     if(state.paused){state.paused=false;refresh()}
     if(state.fight.outcome!=='running'){
       state.fight=pad.create(p)

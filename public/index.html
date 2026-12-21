@@ -46,9 +46,12 @@
 <div id="worldTabs"><button data-act="worldMap" aria-pressed="true">Владения</button><button data-act="march" aria-pressed="false">Поход</button></div>
 <div id="domain">
 <div class="landTitle"><button data-act="provinces" id="province"></button><button data-act="sawmill" id="timber"></button></div>
-<canvas id="island" width="276" height="220" aria-label="Владения. Нажми на участок для строительства."></canvas>
-<div id="invasion"><div><b id="threat"></b><span id="orders"></span></div><progress id="supply" max="5" value="0"></progress>
-<div id="report" role="status"></div></div>
+<div id="plans" hidden><div id="brushes">
+<button data-act="brush" data-id="0">Стена</button><button data-act="brush" data-id="1">Ров</button><button data-act="brush" data-id="2">Насыпь</button><button data-act="brush" data-id="3">Снести</button><button data-act="brush" data-id="4">Здания</button>
+</div></div><div id="mapView"><canvas id="island" width="1088" height="774" aria-label="Владения. Нажми на участок для строительства."></canvas>
+</div>
+<div id="invasion"><div><b id="threat"></b><div class="mapZoom"><button data-act="rotateLand" aria-label="Повернуть остров">↻</button><button data-act="zoomMap" data-id="-1" aria-label="Отдалить">−</button><button data-act="zoomMap" data-id="0" aria-label="Вся карта" id="zoomLevel">100%</button><button data-act="zoomMap" data-id="1" aria-label="Приблизить">+</button></div><span id="orders"></span></div><progress id="supply" max="5" value="0"></progress>
+<div class="attackLine"><span id="lanes"></span><button data-act="rush" id="rush">Начать раньше</button></div><div id="report" role="status"></div></div>
 <div class="landTools"><button data-act="plots" id="plots">Строить</button><button data-act="recruit">Отряд</button><button data-act="provinces">Карта</button><button data-act="landGuide" aria-label="Как развивать замок">?</button></div>
 </div>
 

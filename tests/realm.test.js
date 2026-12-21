@@ -1,6 +1,8 @@
+import {blueprint,finishJobs} from '../public/masonry.js'
+import {at,routes,assign,interval,lanes,fortify,keep,loc,vicinity,spots} from '../public/frontier.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {realm,change,hire,effort,resolve,produce,goal,validRealm,simulate,unpack} from '../public/realm.js'
+import {realm,change,hire,effort,resolve,produce,validRealm,simulate,unpack} from '../public/realm.js'
 import {initial,earn} from '../public/engine.js'
 import {prepare} from '../public/campaign.js'
 import {ensureGear} from '../public/battle.js'
@@ -13,7 +15,7 @@ function guest(){
   prepare(p);ensureGear(p);realm(p)
   return p
 }
-test('Only accepted activities grant wood and waves, no retroactive purchase with coins',()=>{
+test('Only accepted activities grant wood and production orders, no retroactive purchase with coins',()=>{
   const p=guest(),r=p.realm
   p.coins=999999;p.totals[3]=5000
   assert.equal(resolve(r),0)
@@ -23,7 +25,7 @@ test('Only accepted activities grant wood and waves, no retroactive purchase wit
     solve(p,q,q.options.find(a=>a!==q.answer))
     solve(p,q,q.answer)
   }
-  assert.equal(r.charge,0)
+  assert.equal(r.logs,0)
   const q=lesson(p,0)
   mark(p,q,q.answer);mark(p,q,q.answer)
   for(const key of [100,200,300]){
@@ -31,16 +33,17 @@ test('Only accepted activities grant wood and waves, no retroactive purchase wit
     solve(p,q,q.answer);solve(p,q,q.answer)
   }
   earn(p,3,1)
-  assert.deepEqual([r.charge,r.wood,r.logs],[5,13,5])
-  assert.equal(resolve(r),1)
+  assert.deepEqual([r.wood,r.logs],[13,5])
+  assert.equal(resolve(r),0)
+  assert.equal(resolve(r,0,Date.now(),true),1)
   assert.equal(r.won,1)
   assert.equal(resolve(JSON.parse(JSON.stringify(r))),0)
 })
 test('Timber orders survive reloads, do not accrue before activity or double pay',()=>{
   const p={},r=realm(p,0)
   for(let i=0;i<6;i++)effort(p,1e8)
-  assert.equal(produce(r,1e8+89999),0)
-  assert.equal(produce(r,1e8+90000),1)
+  assert.equal(produce(r,1e8+59999),0)
+  assert.equal(produce(r,1e8+60000),1)
   assert.equal(produce(r,0),0)
   const copy=structuredClone(r)
   assert.equal(produce(copy,2e8),5)
@@ -48,29 +51,67 @@ test('Timber orders survive reloads, do not accrue before activity or double pay
   assert.equal(copy.wood,20)
   assert.equal(copy.won,0)
 })
-test('Defeat preserves progress, redesign costs no extra actions, replay awards nothing',()=>{
+
+test('The three-hour clock survives restart, early waves reset it and offline catch-up stops at a breach',()=>{
+  const r=realm({},100)
+  r.fort=6
+  assert.equal(resolve(r,0,100+interval-1),0)
+  assert.equal(resolve(r,0,100+interval),1)
+  assert.equal(r.next,100+interval*2)
+  const copy=JSON.parse(JSON.stringify(r))
+  assert.equal(resolve(copy,0,100+interval),0)
+  assert.equal(resolve(copy,0,500+interval,true),1)
+  assert.equal(copy.next,500+2*interval)
+  const away=500+12*interval
+  assert.ok(resolve(copy,0,away)>=1)
+  assert.ok(copy.won>=2);assert.ok(copy.blocked)
+  assert.equal(copy.next,away+interval)
+  const before=structuredClone(copy)
+  simulate(copy.report)
+  assert.deepEqual(copy,before)
+  assert.equal(resolve(copy,0,away),0)
+})
+test('Legacy plots and wood carry over, a closed ring forces a breach and automatic repair',()=>{
+  const old=realm({},200)
+  const p={realm:{map:old.map.slice(0,42),crew:1,wood:18,charge:4,won:17,at:1,logs:0,flag:0}}
+  const r=realm(p,500)
+  assert.equal(r.map.length,221);assert.equal(r.map[16],1);assert.equal(r.wood,22)
+  assert.equal(realm(p,501).wood,22);assert.equal(r.won,17)
+  for(const i of [at(7,6),at(9,6),at(8,5),at(8,7)])assert.ok(change(r,i,12,100))
+  assert.equal(r.queue.length,4)
+  finishJobs(r,50000)
+  const attack=simulate(r)
+  assert.ok(Object.keys(attack.damage).length>0)
+  resolve(r,0,50000,true)
+  assert.ok(r.queue.some(q=>q.tool==='repair'))
+  finishJobs(r,1e6)
+  assert.deepEqual(r.damage,{})
+  assert.ok(routes(r.map).every(p=>p.at(-1)===keep))
+  assert.equal(lanes(17).length,3);assert.equal(lanes(89).length,4)
+  assert.deepEqual(loc(keep),[8,6])
+})
+test('Orders move workers between guard posts and production. Stone unlocks a third worker',()=>{
   const p=guest(),r=p.realm
-  for(let i=0;i<35;i++)effort(p)
-  resolve(r)
-  assert.equal(r.won,3);assert.equal(r.blocked,true)
-  assert.equal(resolve(r),0)
-  assert.ok(change(r,18,0))
-  resolve(r)
-  assert.equal(r.won,4)
-  assert.ok(change(r,17,1))
-  resolve(r)
-  assert.equal(r.won,5)
-  const copy=structuredClone(r)
-  simulate(r.report)
-  assert.deepEqual(r,copy)
-  assert.equal(r.charge,0)
+  assert.ok(change(r,18,16));finishJobs(r,Date.now()+1e6)
+  assert.ok(!assign(r,0,2,17))
+  assert.ok(assign(r,0,2,18))
+  assert.ok(assign(r,1,0,17))
+  for(let i=0;i<24;i++)effort(p)
+  assert.equal(r.stone,24)
+  assert.ok(fortify(r)&&fortify(r))
+  assert.equal(r.orders.length,3)
+  assert.equal(r.stone,0)
+  assert.ok(change(r,18,-1))
+  assert.equal(r.orders[0][0],0)
+  assert.ok(validRealm(r))
 })
 test('Refunds, road, upgrades and recruitment rules',()=>{
   const r=realm({})
   assert.ok(!change(r,7,0)&&!change(r,6,-1)&&!change(r,18,2))
   assert.ok(change(r,18,0));assert.equal(r.wood,0)
   assert.ok(!change(r,18,0))
-  r.wood=16;assert.ok(change(r,18,0));assert.ok(change(r,18,-1))
+  finishJobs(r,Date.now()+1e6)
+  r.wood=16;assert.ok(change(r,18,0));finishJobs(r,Date.now()+1e6);assert.ok(change(r,18,-1))
   assert.equal(r.wood,24)
   assert.ok(!hire(r,0))
   r.won=1
@@ -87,27 +128,43 @@ test('Friends receive a bounded layout, no orders, timestamps or report',()=>{
   assert.ok(validRealm(p.realm))
   p.realm.map[7]=3;assert.ok(!validRealm(p.realm))
 })
-test('Every single discipline can take all six regions without gear, friends or buying stats',()=>{
+test('All 90 waves are reachable through any one discipline, without buying stats',()=>{
   for(const subject of [-1,0,100,200]){
     const p=guest(),r=p.realm
-    const plan=[[18,0],[17,1],[30,2],[15,2],[32,2],[31,2],[3,2],[4,2],[2,2],[16,0],[33,2],[1,2],[28,3],[35,3],[5,3],[13,3],[14,3],[27,3]]
-    change(r,31,-1)
-    let count=0
-    while(count<800&&r.won<30){
-      const amount=Math.max(15,goal(r.won)-r.charge)
-      for(let j=0;j<amount;j++){
+    change(r,18,16);finishJobs(r,Date.now()+1e6);assign(r,0,2,18)
+    const plan=[...new Set(routes(r.map,r.heights).flat())].filter(i=>spots.includes(i)).sort((a,b)=>vicinity(a,keep)-vicinity(b,keep))
+    for(let i=0;i<110&&r.won<90;i++){
+      for(let j=0;j<24;j++){
         if(subject<0)earn(p,1,1)
         else if(!subject){const q=lesson(p,0);mark(p,q,q.answer)}
         else{const q=task(p,subject);solve(p,q,q.answer)}
-        count++
-        resolve(r)
       }
       produce(r,Date.now()+1e7)
-      for(let i=1;i<=4;i++)for(const [pos,k] of plan){
-        if(!r.map[pos]&&i===1||i>1&&r.map[pos]===k*4+i-1)change(r,pos,k)
-        resolve(r)
+      fortify(r)
+      if(r.won>9)for(const a of [at(8,5),at(7,6),at(9,7),at(9,5)])change(r,a,15)
+      for(let l=0;l<4;l++)for(const a of plan){
+        if((!r.map[a]&&l===0)||r.map[a]===56+l)change(r,a,14)
       }
+      finishJobs(r,Date.now()+1e6)
+      resolve(r,0,Date.now(),true)
     }
-    assert.ok(r.won>=30,'discipline '+subject+' reached '+r.won)
+    assert.equal(r.won,90,'discipline '+subject+' reached '+r.won)
   }
+})
+test('Wall plans reserve lumber, support cancellation, stack layers and finish while away',()=>{
+  const r=realm({},0)
+  const a=at(6,7),b=at(9,7)
+  assert.equal(blueprint(r,a,b,'wall',100),4)
+  assert.equal(r.wood,4)
+  assert.equal(blueprint(r,a,a,'erase',100),1)
+  assert.equal(r.wood,5)
+  const copy=structuredClone(r)
+  assert.equal(finishJobs(copy,1e6),3)
+  assert.equal(copy.map[b],49)
+  assert.equal(blueprint(copy,b,b,'wall',1e6),1)
+  assert.equal(blueprint(copy,a,a,'dig',1e6),1)
+  finishJobs(copy,2e6)
+  assert.equal(copy.map[b],50)
+  assert.equal(copy.heights[a],-1)
+  assert.ok(validRealm(copy))
 })

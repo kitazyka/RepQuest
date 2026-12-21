@@ -1,5 +1,5 @@
 import {clockBonus} from './estate.js'
-import {chapters,delivery,memory,prepare,unlocked,decide,mail,daily,curse,sealType,towerFight,clearFloor,costs,exchange} from './campaign.js'
+import {chapters,delivery,memory,prepare,unlocked,decide,mail,daily,towerFight,clearFloor,costs,exchange} from './campaign.js'
 import {items,grades,tints,equipment,tick} from './battle.js'
 import {lessons,math,english,review} from './lessons.js'
 import {animate,equipmentIcon} from './art.js'
@@ -60,7 +60,7 @@ function portrait(i){
   c.restore()
 }
 export function journey(state,get,show,save,refresh,close){
-  let active,interval,chapter,session,practice=false
+  let active,interval,chapter,session
   const commit=()=>{save();refresh()}
   const banner='<canvas id="speaker" width="150" height="52"></canvas>'
   function journal(){
@@ -91,23 +91,7 @@ export function journey(state,get,show,save,refresh,close){
       '<p class="note">Повторение и примеры без наград. В разделе «Английский» на главной есть четыре режима с наградами.</p>'+
       known.map(l=>'<div class="vocab"><b>'+l.en+'</b><br>'+l.ru+'</div>').join(''))
   }
-  function openSeal(){
-    const type=sealType(get())
-    if(!type)return
-    if(get().realm?.pass>=8){
-      get().realm.pass=0
-      get().openWave=get().wave
-      commit()
-      $('#fight').click()
-      return
-    }
-    show('Печать Владыки','<p>Сними печать любыми занятиями · '+(get().realm?.pass||0)+' / 8. Подходит каждый повтор или верный ответ. Когда наберёшь восемь, просто войди в бой.</p>'+btn('practice','К занятиям',0,true)+'<h3>Или решить сейчас</h3><div class="lore"><b>'+(type==='math'?'Счётный замок':'Язык рун')+'</b><p>'+(type==='math'?'Решите один пример.':'Переведите три карточки по очереди.')+' На ответ даётся от 30 секунд. Бонус времени +'+clockBonus(get())+' с. За ошибку можно повторить попытку.</p></div>'+
-      '<p class="warning">Если во время вопроса закрыть окно, обновить страницу или свернуть игру, порча вернёт вас к первой волне этой локации. Прежние награды сохранятся.</p>'+
-      btn('beginSeal','Начать испытание',0,true)+btn('close','Позже'))
-  }
-  function begin(type,training=false){
-    if(!type)return
-    practice=training
+  function begin(type){
     session={type,ids:[],total:type==='math'?1:3}
     ask()
   }
@@ -117,14 +101,12 @@ export function journey(state,get,show,save,refresh,close){
     const q=session.type==='math'?math(p.wave):english(p,session.ids)
     q.seconds+=clockBonus(p)
     active=q
-    if(!practice){p.exam={wave:p.wave};save()}
     const until=Date.now()+q.seconds*1000
     q.deadline=until
-    show(practice?'Тренировка':'Печать Владыки',
+    show('Тренировка',
       '<div class="wallet"><b>'+(session.ids.length+1)+' / '+session.total+'</b><strong id="seconds">'+q.seconds+' с</strong></div>'+
       '<div class="track"><div id="clock"></div></div><p>'+q.label+'</p><h3 class="question">'+q.task+'</h3>'+
-      (q.options?q.options.map((x,i)=>btn('answer',x,i)).join(''):'<form id="solve"><input aria-label="Ответ" inputmode="numeric" pattern="[0-9]+" maxlength="8" required autocomplete="off" placeholder="Ответ"><button class="primary">Проверить</button></form>')+
-      (practice?'':'<p class="note">Не сворачивайте игру до ответа.</p>'))
+      (q.options?q.options.map((x,i)=>btn('answer',x,i)).join(''):'<form id="solve"><input aria-label="Ответ" inputmode="numeric" pattern="[0-9]+" maxlength="8" required autocomplete="off" placeholder="Ответ"><button class="primary">Проверить</button></form>'))
     if(!q.options)$('#solve').onsubmit=e=>{e.preventDefault();answer(Number($('#solve input').value))}
     interval=setInterval(()=>{
       const left=Math.max(0,until-Date.now())
@@ -142,28 +124,15 @@ export function journey(state,get,show,save,refresh,close){
     if(q.options)review(p,q.id,ok)
     if(ok)session.ids.push(q.id)
     const done=session.ids.length===session.total
-    if(done&&!practice)p.openWave=p.wave
     commit()
-    show(expired?'Время вышло':ok?done?practice?'Готово':'Печать снята':'Верно':'Попробуйте ещё',
+    show(expired?'Время вышло':ok?done?'Готово':'Верно':'Попробуйте ещё',
       '<div class="lore"><p>'+q.tip+'</p></div>'+
-      (done?practice?btn('book','К учебнику'):btn('unsealed','В бой',0,true):
+      (done?btn('book','К учебнику'):
       btn('nextQuestion',ok?'Дальше':'Ещё попытка',0,true)))
   }
   function interrupt(){
-    if(!active){
-      if(get().cursed&&$('#speaker')?.dataset.curse&&$('#modal').open&&!document.hidden){delete get().cursed;save()}
-      return false
-    }
     clearInterval(interval);active=null
-    if(practice)return false
-    if(curse(get()))commit()
-    warning()
-    return true
-  }
-  function warning(){
-    if(!get().cursed||document.hidden)return
-    show('Порча Владыки',banner+'<div class="lore"><b>«Ага! Жульничество!»</b><p>Владыка демонов заметил выход во время вопроса. Вы вернулись на первый этап этой локации. Герой, вещи, монеты и башня сохранены.</p></div>'+btn('close','Снова в путь',0,true))
-    portrait(5);$('#speaker').dataset.curse='true'
+    return false
   }
   function tower(){
     const p=get()
@@ -207,10 +176,9 @@ export function journey(state,get,show,save,refresh,close){
       }).join('')+btn('tower','К этажам'))
     if(found)equipmentIcon($('#made'),found)
   }
-  return {interrupt,warning,openSeal,scene,actions:{journal,scene,tower,ascend,relics,book,
+  return {interrupt,scene,actions:{journal,scene,tower,ascend,relics,book,
     respond:i=>{if(decide(get(),chapter,i))commit();scene(chapter)},
     mail:()=>{if(mail(get()))commit();journal()},
-    study:i=>begin(i?'math':'english',true),beginSeal:()=>begin(sealType(get())),answer,nextQuestion:ask,
-    unsealed:()=>{close();$('#fight').click()}
+    study:i=>begin(i?'math':'english'),answer,nextQuestion:ask
   }}
 }
