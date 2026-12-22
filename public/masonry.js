@@ -1,18 +1,16 @@
-import {total,loc,at,spots,kindOf,vicinity} from './frontier.js'
+import {deposit,dispatch,inCamp,resources} from './settlement.js'
+import {total,priorSpots,loc,at,spots,kindOf,vicinity} from './frontier.js'
 
 export const ground=Array.from({length:total},(_,i)=>{
   const [x,y]=loc(i)
-  if(x+y<3||x-y>12||y-x>9||x+y>24)return 3
-  if(x+y<5||x-y>10||y-x>7||x+y>22)return 2
-  if((x>11&&y<6)||(x<5&&y>7)||(x<3&&y<6))return 1
+  const rim=Math.abs(x-16)+Math.abs(y-12)
+  if(rim>=25)return 3
+  if(rim>=22)return 2
+  if(rim>=18||(x>22&&y<8)||(x<8&&y>16))return 1
   return 0
 })
 export const depth=(r,i)=>r.heights?.[i]??ground[i]
 export const stack=n=>kindOf(n)===12?n-48:0
-export const tree=i=>{
-  const [x,y]=loc(i)
-  return (x<4||x>12||y<2||y>10)&&((i*73+11)%17)<9
-}
 export function lineBetween(a,b){
   const [x,y]=loc(a),[u,v]=loc(b)
   const dx=Math.abs(u-x),dy=Math.abs(v-y),path=[a]
@@ -27,18 +25,23 @@ export function lineBetween(a,b){
 export function finishJobs(r,now){
   let done=0
   while(r.queue.length&&r.queue[0].end<=now){
-    const {i,tool}=r.queue.shift()
-    if(tool==='wall')r.map[i]=49+stack(r.map[i])
+    const {i,tool,end}=r.queue.shift()
+    if(tool==='haul'){
+      const {key,amount}=resources[deposit(i)]
+      r[key]+=amount
+    }
+    else if(tool==='wall')r.map[i]=49+stack(r.map[i])
     else if(tool==='dig')r.heights[i]--
     else if(tool==='raise')r.heights[i]++
     else if(tool==='repair')delete r.damage[i]
     else r.map[i]=tool
     done++
+    dispatch(r,end)
   }
   return done
 }
 export function schedule(r,i,tool,now,cost=0){
-  if(!spots.includes(i)||r.queue.some(q=>q.i===i)||r.queue.length>=60&&tool!=='repair')return false
+  if(!spots.includes(i)||inCamp(r,i)||r.orders.some(([job,j])=>job>=4&&i===j)||r.queue.some(q=>q.i===i)||r.queue.length>=60&&tool!=='repair')return false
   if(tool==='wall'&&(r.map[i]&&!stack(r.map[i])||stack(r.map[i])>=4||r.damage[i]))return false
   if(tool==='raise'&&(r.map[i]||r.heights[i]>=4))return false
   if(tool==='dig'&&(r.map[i]||r.heights[i]<=-1))return false
@@ -54,13 +57,12 @@ export function schedule(r,i,tool,now,cost=0){
   r.queue.sort((a,b)=>a.end-b.end)
   return true
 }
-export function blueprint(r,a,b,tool,now=Date.now()){
-  const path=lineBetween(a,b)
+export function blueprint(r,a,b,tool,now=Date.now(),path=lineBetween(a,b)){
   let count=0
   for(const i of path){
     if(tool==='erase'){
-      const id=r.queue.findIndex(q=>q.i===i)
-      if(id>=0){r.wood+=r.queue[id].cost;r.queue.splice(id,1);count++}
+      const id=r.queue.findIndex(q=>q.i===i&&q.tool!=='haul')
+      if(id>=0){if(!r.map[i])delete r.pins[i];r.wood+=r.queue[id].cost;r.queue.splice(id,1);count++}
       else if(stack(r.map[i])){
         if(!r.damage[i])r.wood++
         delete r.damage[i]
@@ -71,11 +73,13 @@ export function blueprint(r,a,b,tool,now=Date.now()){
   return count
 }
 export function validSite(r){
-  const index=i=>Number.isInteger(i)&&i>=0&&i<total
+  const allowed=r.map.length===221?priorSpots:spots
+  const index=i=>Number.isInteger(i)&&i>=0&&i<r.map.length
   const time=n=>Number.isSafeInteger(n)&&n>=0
-  return Array.isArray(r.heights)&&r.heights.length===total&&r.heights.every(v=>Number.isInteger(v)&&v>=-1&&v<=4)&&
+  return Array.isArray(r.heights)&&r.heights.length===r.map.length&&r.heights.every(v=>Number.isInteger(v)&&v>=-1&&v<=4)&&
     r.damage&&typeof r.damage==='object'&&Object.entries(r.damage).every(([i,v])=>index(+i)&&v===1)&&
-    Array.isArray(r.queue)&&r.queue.length<=spots.length&&r.queue.every(q=>q&&spots.includes(q.i)&&index(q.from)&&
+    Array.isArray(r.queue)&&r.queue.length<=allowed.length&&r.queue.every(q=>q&&allowed.includes(q.i)&&index(q.from)&&
       time(q.start)&&time(q.end)&&q.start<q.end&&time(q.hand)&&q.hand<r.orders.length&&time(q.cost)&&
-      (['repair','dig','raise','wall'].includes(q.tool)||Number.isInteger(q.tool)&&q.tool>0&&q.tool<=80))
+      (q.tool==='haul'?deposit(q.i)>=0&&r.orders[q.hand][0]===deposit(q.i)+4&&r.orders[q.hand][1]===q.i:
+        ['repair','dig','raise','wall'].includes(q.tool)||Number.isInteger(q.tool)&&q.tool>0&&q.tool<=80))
 }

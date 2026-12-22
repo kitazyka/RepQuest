@@ -5,7 +5,6 @@ body:not(.viewer) .stage:not(.march)>:not(#domain,#worldTabs),body.viewer :is(#d
 #worldTabs button,.landTools button{flex:1}
 #worldTabs button[aria-pressed=true],.landTools button:first-child{background:color-mix(in srgb,var(--leaf) 14%,transparent);color:var(--leaf)}
 .landTitle{padding:4px 10px}
-.landTitle #province{font-size:16px;color:inherit;font-weight:700}
 .landTitle #timber{color:var(--honey)}
 #island,.visiting{display:block;width:100%;image-rendering:pixelated;cursor:pointer;touch-action:manipulation}
 #domain{background:var(--night)}
@@ -30,8 +29,8 @@ body:not(.viewer) .stage:not(.march)>:not(#domain,#worldTabs),body.viewer :is(#d
 @media(min-width:831px){
   #domain{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch}
 }
-@media(max-width:370px){.landTitle #province{font-size:14px}.landTools button{font-size:12px}.landTools{padding-inline:7px}}
-@media(max-height:760px) and (max-width:830px){
+@media(max-width:370px){.landTools button{font-size:12px}.landTools{padding-inline:7px}}
+@media(max-width:830px){
   body[data-screen=home]:not(.viewer) main:has(.stage:not(.march)){display:flex;flex-direction:column}
   body[data-screen=home] main:has(.stage:not(.march)) #constellation{order:2;margin:12px 0}
   .landTools{padding-block:5px 9px}
@@ -40,24 +39,84 @@ body:not(.viewer) .stage:not(.march)>:not(#domain,#worldTabs),body.viewer :is(#d
 #island{touch-action:none;image-rendering:auto;transform-origin:top left;cursor:grab}
 #island:active{cursor:grabbing}
 .mapZoom{display:flex;align-items:center;border:1px solid var(--rule);border-radius:10px}
-.mapZoom button{color:var(--mist);min-height:36px;font-size:20px;padding:0;width:34px;touch-action:manipulation}
-#zoomLevel{width:39px;font-size:12px}
+.mapZoom button{color:var(--mist);min-height:36px;font-size:20px;padding:0;width:38px;touch-action:manipulation}
+#zoomLevel{width:57px;font-size:12px;font-weight:700;color:var(--leaf)}
 #invasion .attackLine{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 #lanes{font-size:12px;color:var(--mist)}
 #rush{flex-shrink:0;min-height:39px;font-size:13px;font-weight:700;color:var(--leaf);border:1px solid var(--leaf);padding:4px 10px;border-radius:9px}
-#plotWarning:empty{display:none}
-#plotWarning{color:var(--honey)}
-.landTitle #province{font-size:14px;text-align:left}
-.landTitle #timber{font-size:12px;flex-shrink:0}
-@media(min-width:831px){#mapView{width:min(100%,75vh);justify-self:center}}
+.landTitle #timber{min-width:0;white-space:pre-line;text-align:left;line-height:1.28;overflow-wrap:anywhere}
 #threat,#orders{font-size:clamp(11px,3vw,14px)}
 #invasion{padding-top:7px}
-@media(max-width:370px){#invasion{padding-inline:7px}.mapZoom button{width:28px}.landTitle #timber{font-size:11px}}
-#brushes{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:0 6px 6px}
-#brushes button{min-width:0;min-height:39px;font-size:clamp(10px,2.9vw,13px);padding:0 2px;color:var(--mist);border:1px solid var(--rule);border-radius:8px}
-#brushes [aria-pressed=true]{color:var(--leaf);background:color-mix(in srgb,var(--leaf) 13%,transparent);border-color:var(--leaf)}
-#mapView{background:#75b5d1}
+@media(max-width:370px){#invasion{padding-inline:7px}.mapZoom button{width:30px}}
 .visiting{image-rendering:auto;cursor:default}
-#invasion #threat{flex:1}
-#invasion #orders{min-width:64px;text-align:right}
-@media(max-width:370px){#invasion #orders{min-width:55px}#invasion .mapZoom button{width:26px}#invasion #zoomLevel{width:35px}}
+#mapView{width:100%;height:clamp(165px,calc(100dvh - 442px - env(safe-area-inset-bottom) - env(safe-area-inset-top)),60dvh);background:#4599ac}
+#island{position:absolute;inset:0;height:100%}
+#domain{min-width:0}
+#domain #province{color:var(--mist);font-size:13px;font-weight:600;min-height:30px}
+#invasion #threat{flex:0 1 auto}
+.landTitle{padding:4px 8px;gap:3px}
+.landTitle #timber{padding:0 3px;font-size:12px}
+#daylight{color:var(--honey)}
+#command{padding:6px;min-width:0}
+#command>div:not(#crewNote){display:flex;gap:5px}
+#command button{flex:1 0 auto;min-height:37px;font-size:clamp(11px,3vw,13px);padding:3px 6px;border:1px solid var(--rule);border-radius:8px;color:var(--mist)}
+#command button[aria-pressed=true]{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 13%,transparent);color:var(--leaf)}
+#command .commands button:last-child,#crewActions button{color:var(--leaf);font-weight:bold}
+#command button:disabled{opacity:.55}
+#crewRail{margin-top:5px;overflow-x:auto;scrollbar-width:thin}
+#crewRail button{display:grid;place-items:center;min-width:88px;font-weight:bold;gap:2px}
+#crewRail small{display:block;font-weight:400;font-size:11px}
+#crewNote{padding:5px 3px;color:var(--mist);font-size:12px;line-height:1.3}
+#crewActions{flex-wrap:wrap}
+@media(max-width:370px){#command button{padding-inline:3px}.mapZoom #zoomLevel{width:50px}#crewNote{font-size:11px}}
+:is(#plans,#command):not([hidden])~:is(#invasion,.landTools){display:none}
+#plans{padding:6px;min-width:0}
+#brushes{display:flex;gap:3px;padding:0}
+#brushes button{flex:auto;min-width:0;min-height:38px;font-size:clamp(11px,3vw,13px);padding:0 3px;color:var(--mist);border:1px solid var(--rule);border-radius:8px}
+#brushes button:last-child{color:var(--leaf);font-weight:bold}
+#shelf{display:grid;grid-template-columns:26px minmax(0,1fr) 26px;margin:6px -5px 0}
+#shelf>button{color:var(--leaf);font-size:23px;padding:0}
+#blueprints{position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+#blueprints::-webkit-scrollbar{display:none}
+#blueprints button{flex:0 0 94px;padding:1px 2px 4px;display:grid;justify-items:center;align-content:center;gap:2px;scroll-snap-align:start;
+  border:1px solid var(--rule);border-radius:10px;font-size:11.5px;line-height:1.12;color:inherit;background:color-mix(in srgb,var(--mist) 6%,transparent)}
+#blueprints b{font-weight:600;white-space:normal;overflow-wrap:anywhere}
+#blueprints small{font-size:11px;color:var(--honey)}
+#blueprints canvas{image-rendering:pixelated;width:42px;height:36px}
+#blueprints .locked canvas{filter:grayscale(.7);opacity:.7}
+#blueprints .locked small{color:var(--mist)}
+#brushes [aria-pressed=true],#blueprints [aria-pressed=true]{color:var(--leaf);background:color-mix(in srgb,var(--leaf) 13%,transparent);border-color:var(--leaf)}
+#buildFooter{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:6px 3px 1px;min-height:49px;flex-wrap:wrap}
+#planNote{flex:1 1 43%;font-size:12px;line-height:1.3;color:var(--mist)}
+#buildActions{display:flex;gap:5px}
+#buildActions.occupied{flex:1 0 auto;flex-wrap:wrap;max-width:100%}
+#buildActions button{flex:auto;min-height:40px;padding:4px 7px;border-radius:8px;font-size:12px;font-weight:650;color:var(--leaf);border:1px solid var(--rule)}
+#buildActions button:first-child{background:var(--leaf);color:var(--night)}
+#buildActions button:disabled{opacity:.6}
+@media(min-width:831px){
+  #mapView{height:clamp(315px,calc(100dvh - 480px),69dvh)}
+  #shelf{grid-template-columns:36px minmax(0,1fr) 36px}
+}
+@media(max-width:830px){
+  body[data-screen=home]:not(.viewer) main:has(.stage:not(.march)){width:min(98%,660px);padding-top:6px}
+  #worldTabs{padding:4px}
+}
+@media(max-width:370px){
+  .landTitle #timber{font-size:11px}
+  .landTitle{padding-inline:4px}
+  #brushes button{font-size:10.5px}
+  #buildActions button{padding-inline:5px}
+  #buildFooter{gap:4px}
+  #planNote{font-size:11px}
+}
+@media(max-height:690px) and (max-width:830px){
+  #mapView{height:clamp(158px,calc(100dvh - 434px - env(safe-area-inset-bottom) - env(safe-area-inset-top)),51dvh)}
+  #worldTabs{padding:1px 4px}
+  #worldTabs button,.landTitle button{min-height:34px}
+  #blueprints button{flex-basis:87px}
+  #blueprints canvas{width:35px;height:30px}
+  #shelf{margin-top:4px}
+  #planNote{line-height:1.2}
+  #buildFooter{padding-top:4px}
+  .landTools button{min-height:38px}
+}

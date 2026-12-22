@@ -12,7 +12,7 @@ function player(){
  ensureGear(p);prepare(p)
  return p
 }
-test('Потерянный кадр колена не ломает отжимание, устойчивое сгибание сбрасывает его',()=>{
+test('Скачки положения стопы не прерывают отжимание',()=>{
  for(const bad of [1,3]){
   let count=0,t=0
   const c=new Counter(0,true)
@@ -24,7 +24,7 @@ test('Потерянный кадр колена не ломает отжима�
     t+=60
    }
   }
-  assert.equal(count,bad===1?1:0)
+  assert.equal(count,1)
  }
 })
 test('Отжимание под углом, локоть не доходит до старого порога',()=>{

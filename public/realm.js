@@ -1,5 +1,6 @@
+import {position,pinFor,roomFor,garrison,cell,validCompany,dispatch,inCamp,deposit} from './settlement.js'
 import {finishJobs,ground,validSite,stack,depth,schedule} from './masonry.js'
-import {classic,spots,loc,at,keep,total,kindOf,solid,along,lanes,routes,interval,vicinity,workforce,workers,jobSites,walls} from './frontier.js'
+import {classic,priorSpots,spots,loc,at,keep,total,kindOf,solid,along,lanes,routes,interval,vicinity,workforce,workers,jobSites,walls} from './frontier.js'
 export {spots,kindOf} from './frontier.js'
 export const regions=['Зелёный мыс','Янтарные холмы','Северный фьорд','Лиловый бор','Коралловый берег','Лунный предел','Волчья гряда','Дикие топи','Стеклянный лес','Пепельная бухта','Сады тумана','Затонувший форт','Врата грозы','Алые дюны','Ледяное устье','Серебряный перевал','Тихий риф','Край рассвета']
 export const buildings=[
@@ -49,6 +50,13 @@ export function realm(p,now=Date.now()){
     r.wood+=r.charge||0
     delete r.charge;delete r.pass
   }
+  if(r.map.length===221){
+    r.map.push(...Array(total-221).fill(0))
+    if(r.heights)r.heights.push(...ground.slice(221))
+    // Previous siege results remain valid, but the new entry paths cannot replay them.
+    if(r.report)r.unseen=false
+  }
+  r.pins??={};r.dawn??=now;r.camps??=[];r.bows??=[];r.coal??=0;r.shifts??=3
   r.queue??=[];r.heights??=ground.slice();r.damage??={}
   r.next??=now+interval;r.stone??=0;r.fort??=0;r.orders??=initialOrders()
   if(kindOf(r.map[6])!==4){
@@ -59,41 +67,68 @@ export function realm(p,now=Date.now()){
 const integer=(n,max=1e9)=>Number.isInteger(n)&&n>=0&&n<=max
 export const upgradeable=k=>k>=0&&(k<=4||k>=12&&k<=17)
 const legacy=Array.from({length:42},(_,i)=>i).filter(i=>!classic.includes(i))
+const plotsFor=m=>m.length===42?legacy:m.length===221?priorSpots:spots
 function layout(m){
-  if(!Array.isArray(m)||![42,total].includes(m.length))return false
-  const allowed=m.length===42?legacy:spots
+  if(!Array.isArray(m)||![42,221,total].includes(m.length))return false
+  const allowed=plotsFor(m)
   return m.every((n,i)=>n===0||allowed.includes(i)&&integer(n,buildings.length*4)&&(upgradeable(kindOf(n))||rank(n)===1))
 }
 function validTeam(t){
   if(!layout(t.map)||!integer(t.flag,5)||!integer(t.crew,15)||!integer(t.won,1e6))return false
   if(t.map.length===42)return true
-  return integer(t.fort,6)&&Array.isArray(t.orders)&&t.orders.length===workforce(t)&&
-    t.orders.every(o=>Array.isArray(o)&&o.length===2&&integer(o[0],3)&&spots.includes(o[1])&&(!o[0]||kindOf(t.map[o[1]])===jobSites[o[0]]))
+  if(t.pins!=null&&(typeof t.pins!=='object'||Array.isArray(t.pins)||
+    Object.entries(t.pins).some(([i,n])=>!spots.includes(+i)||!integer(n,24))))return false
+  return (!t.camps&&!t.bows||validCompany(t))&&integer(t.fort,6)&&Array.isArray(t.orders)&&t.orders.length===workforce(t)&&
+    t.orders.every(o=>Array.isArray(o)&&o.length===2&&integer(o[0],6)&&plotsFor(t.map).includes(o[1])&&(o[0]>=4?!t.map[o[1]]&&deposit(o[1])===o[0]-4:!o[0]||kindOf(t.map[o[1]])===jobSites[o[0]]))
 }
 export function validRealm(r){
-  return r===undefined||!!r&&validTeam(r)&&[r.wood,r.logs,r.stone??0].every(n=>integer(n))&&integer(r.at,Number.MAX_SAFE_INTEGER)&&
+  return r===undefined||!!r&&validTeam(r)&&[r.wood,r.logs,r.stone??0,r.coal??0,r.shifts??0].every(n=>integer(n))&&integer(r.at,Number.MAX_SAFE_INTEGER)&&
     (r.map.length===42?integer(r.charge):integer(r.next,Number.MAX_SAFE_INTEGER)&&r.map.some(n=>kindOf(n)===4)&&validSite(r))&&
     (!r.report||validTeam(r.report)&&integer(r.report.hp,11)&&integer(r.report.ally,4)&&typeof r.report.win==='boolean')
 }
 const abc='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'
 export function outpost(r){
   if(!r||!validTeam(r))return
-  const cells=r.map.length===42?legacy:spots
+  const cells=plotsFor(r.map)
   // Use one printable character per plot. Values beyond 63 use the rest of the ASCII range.
   const text=cells.map(i=>alphabet[r.map[i]]).join('')
-  return cells===legacy?[text,r.crew,r.flag,r.won]:[text,r.crew,r.flag,r.won,r.fort,r.orders.map(o=>o.slice()),r.heights.map(h=>h+1).join('')]
+  const card=cells===legacy?[text,r.crew,r.flag,r.won]:[text,r.crew,r.flag,r.won,r.fort,r.orders.map(o=>o.slice()),r.heights.map(h=>h+1).join('')]
+  if(cells===spots){
+    const {camps,bows}=garrison(r,Date.now())
+    const pins=spots.filter(i=>r.map[i]).map(i=>abc[r.pins?.[i]??12]).join('')
+    if(camps.length||/[^C]/.test(pins)){
+      card.push(camps.map(({x,y})=>[x,y]),bows.map(({x,y,camp})=>[x,y,camp]))
+      if(/[^C]/.test(pins))card.push(pins)
+    }
+  }
+  return card
 }
 const alphabet=abc+'!#$%&()*+,./:;<=>?@[]^'
 export function unpack(v){
   if(!Array.isArray(v)||typeof v[0]!=='string')return
-  const old=v.length===4,cells=old?legacy:spots
-  if(![4,6,7].includes(v.length)||v[0].length!==cells.length)return
+  const old=v.length===4,cells=old?legacy:v[0].length===priorSpots.length?priorSpots:spots
+  if(![4,6,7,9,10].includes(v.length)||v[0].length!==cells.length)return
   const map=Array(total).fill(0)
   cells.forEach((i,j)=>map[i]=alphabet.indexOf(v[0][j]))
   const r={map,crew:v[1],flag:v[2],won:v[3],fort:old?0:v[4],orders:old?[[0,16],[0,17]]:v[5]}
   if(old&&map.some(n=>n>48))return
-  if(v.length===7&&(typeof v[6]!=='string'||!/^[0-5]{221}$/.test(v[6])))return
-  r.heights=v.length===7?[...v[6]].map(h=>Number(h)-1):ground.slice()
+  r.heights=ground.slice()
+  if(v.length>=9){
+    if(cells!==spots||![7,8].every(j=>Array.isArray(v[j])&&v[j].length<=6&&v[j].every(Array.isArray)))return
+    if(v.length===10){
+      const ids=spots.filter(i=>map[i])
+      if(typeof v[9]!=='string'||v[9].length!==ids.length)return
+      r.pins={}
+      ids.forEach((i,j)=>{if(v[9][j]!=='C')r.pins[i]=abc.indexOf(v[9][j])})
+    }
+    r.camps=v[7].map(([x,y])=>({x,y,ready:0}))
+    r.bows=v[8].map(([x,y,camp])=>({x,y,camp,ready:0}))
+  }
+  if(v.length>=7){
+    const len=cells===priorSpots?221:total
+    if(typeof v[6]!=='string'||v[6].length!==len||/[^0-5]/.test(v[6]))return
+    for(let i=0;i<len;i++)r.heights[i]=Number(v[6][i])-1
+  }
   if(validTeam(r))return r
 }
 export const millTime=r=>Math.ceil(90000/Math.max(1,r.map.reduce((s,n)=>s+(kindOf(n)===4?rank(n):0),0)+workers(r,1).length*.5))
@@ -107,29 +142,34 @@ export function effort(p,now=Date.now()){
   const r=realm(p,now)
   produce(r,now)
   if(!r.logs)r.at=now
-  r.wood++;r.logs++
+  r.wood++;r.logs++;r.shifts++
+  dispatch(r,now)
   for(const [job,i] of r.orders){
     if(job===2)r.stone+=rank(r.map[i])
     if(job===3)r.logs+=rank(r.map[i])
   }
 }
 export const refund=n=>stack(n)|| (n?buildings[kindOf(n)][1]*rank(n)*(rank(n)+1)/2:0)
-export function change(r,i,k,now=Date.now()){
-  if(!spots.includes(i)||!Number.isInteger(k)||r.queue.some(q=>q.i===i))return false
+export function change(r,i,k,now=Date.now(),p){
+  if(!spots.includes(i)||inCamp(r,i)||r.orders.some(([job,j])=>job>=4&&j===i)||!Number.isInteger(k)||r.queue.some(q=>q.i===i))return false
   produce(r,now)
   const old=r.map[i],type=kindOf(old)
+  const pin=pinFor(i,p)
+  if(!old&&p&&!roomFor(r,i,position(r,i,pin)))return false
   if(k===12)return schedule(r,i,"wall",now,1)
   if(k===-1){
     if(!old||type===4&&r.map.filter(n=>kindOf(n)===4).length===1)return false
-    r.wood+=refund(old);r.map[i]=0;delete r.damage[i]
+    r.wood+=refund(old);r.map[i]=0;delete r.damage[i];delete r.pins[i]
     for(const o of r.orders)if(o[1]===i&&o[0])o[0]=0
   }else{
     const b=buildings[k],level=old?rank(old)+1:1
     if(!b||r.won<b[2]||old&&(k!==type||!upgradeable(k)||level>4)||r.wood<b[1]*level)return false
-    if(b[1])return schedule(r,i,tile(k,level),now,b[1]*level)
-    r.map[i]=tile(k,level)
+    if(b[1]){
+      if(!schedule(r,i,tile(k,level),now,b[1]*level))return false
+    }else r.map[i]=tile(k,level)
+    if(!old&&pin!==12)r.pins[i]=pin
   }
-  if(k===4||type===4)r.at=Math.max(now,r.at)
+  if(k===-1&&type===4)r.at=Math.max(now,r.at)
   return true
 }
 export function hire(r,i){
@@ -143,16 +183,18 @@ export const radius=(k,l)=>({0:1.65,1:1.58,2:1.85,3:2.4,13:2.1,14:.25,15:2.2}[k]
 export function coverage(i,k,l,paths){
   return [...new Set(paths.flat())].filter(pos=>vicinity(i,pos)<=radius(k,l))
 }
+export const bowRange=(r,p)=>radius(0,2)+.24*(stack(r.map[cell(p)])+Math.max(0,depth(r,cell(p))))
 export function defenses(r){
   const units=[],beacons=spots.filter(i=>kindOf(r.map[i])===15)
-  function add(i,k,l,person){
-    const [x,y]=loc(i)
+  function add(i,k,l,person,point){
+    const {x,y}=point||position(r,i)
     const boost=beacons.reduce((b,j)=>vicinity(i,j)<=radius(15,rank(r.map[j]))?Math.max(b,rank(r.map[j])):b,0)
-    units.push({x,y,k,l,person,cool:0,i,range:radius(k,l)+.24*(stack(r.map[i])+Math.max(0,depth(r,i))),factor:1+.16*boost+.07*r.fort})
+    units.push({x,y,k,l,person,cool:0,i,range:point?bowRange(r,point):radius(k,l)+.24*(stack(r.map[i])+Math.max(0,depth(r,i))),factor:1+.16*boost+.07*r.fort})
   }
   r.map.forEach((n,i)=>{const k=kindOf(n);if(n&&(k<4||k===13||k===14))add(i,k,rank(n))})
   for(const [,i] of workers(r,0))add(i,0,1+Math.floor(r.fort/3),6)
   for(let i=0;i<3;i++)if(r.crew&(1<<i))add([0,17,33][i],i,2,i+1)
+  for(const archer of r.bows||[])add(cell(archer),0,2,7,archer)
   if(r.ally)add(32,0,r.ally,4)
   add(keep,0,1+Math.min(6,Math.floor(r.won/5)),5)
   return units
@@ -227,7 +269,7 @@ export function simulate(team){
 }
 
 function wave(r,ally,now){
-  const plan={map:r.map.slice(),damage:{...r.damage},heights:r.heights.slice(),crew:r.crew,flag:r.flag,won:r.won,ally,fort:r.fort,orders:r.orders.map(o=>o.slice())}
+  const plan={pins:{...r.pins},...garrison(r,now),dawn:r.dawn,map:r.map.slice(),damage:{...r.damage},heights:r.heights.slice(),crew:r.crew,flag:r.flag,won:r.won,ally,fort:r.fort,orders:r.orders.map(o=>o.slice())}
   const f=simulate(plan)
   r.report={...plan,win:f.hp>0,hp:f.hp,kills:f.kills}
   r.damage=f.damage

@@ -21,34 +21,28 @@ function set(i,soft=true,easy=false){
   }
 }
 
-test('Обычные отжимания не засчитываются при согнутых или невидимых ногах',()=>{
-  for(const cropped of [false,true]){
-    const s=set(0)
-    const adjust=p=>{
-      p[25]={x:.3,y:.81,visibility:cropped?0:1}
-      p[27]={x:.33,y:.57,visibility:cropped?0:1}
+for(const i of [0,2])for(const soft of [true,false]){
+  test((i?'Пресс':'Отжимания')+' без ног в кадре · '+(soft?'мягкий':'строгий'),()=>{
+    for(const easy of i?[false]:[true,false]){
+      const s=set(i,soft,easy)
+      for(const u of [0,1,0])s.feed(u,8,p=>{p.length=25})
+      assert.equal(s.count(),1)
+      for(const u of [1,0])s.feed(u,8,(p,j)=>{
+        for(let k=25;k<29;k++)p[k]={x:j%2,y:1-j%2,visibility:1}
+      })
+      assert.equal(s.count(),2)
+      s.feed(0,18,(p,j)=>{p[25].y=j%2;p[27].x=1-j%2})
+      assert.equal(s.count(),2)
     }
-    for(const u of [0,.45,0])s.feed(u,8,adjust)
-    assert.equal(s.count(),0)
-  }
-})
-test('Сгибание коленей в середине обычного повтора сбрасывает попытку',()=>{
-  for(const soft of [true,false]){
-    const s=set(0,soft)
-    s.feed(0);s.feed(.8)
-    const status=s.feed(.8,2,p=>{p[27].y=.44})
-    assert.equal(status.phase,0)
-    s.feed(0)
-    assert.equal(s.count(),0)
-    s.feed(.8);s.feed(0)
-    assert.equal(s.count(),1)
-  }
-})
-test('Лёгкие отжимания требуют согнутых коленей',()=>{
-  const s=set(0,true,true)
-  for(const u of [0,.8,0])s.feed(u)
+  })
+}
+test('Пресс требует подъёма плеч и возврата при неподвижном тазе',()=>{
+  const s=set(2)
+  s.feed(0);s.feed(1,8,p=>{p[23].x+=.26});s.feed(0)
   assert.equal(s.count(),0)
-  for(const u of [0,.8,0])s.feed(u,8,p=>Object.assign(p,illustration(0,u,true)))
+  s.feed(1)
+  assert.equal(s.count(),0)
+  s.feed(0)
   assert.equal(s.count(),1)
 })
 test('Подтягивания спиной, перестановка сторон и закрытый локоть',()=>{
@@ -176,40 +170,13 @@ test('Свободная одежда · смещение колена при п
         p[id+1]={...p[id],x:1-p[id].x};p[id].visibility=0
       }
     })
-    assert.equal(s.count(),soft?2:0)
+    assert.equal(s.count(),2)
   }
 })
-test('Короткий скачок только колена не сбрасывает повтор, устойчивый сгиб сбрасывает',()=>{
-  for(const frames of [3,7]){
-    const s=set(0)
-    s.feed(0);s.feed(.75)
-    s.feed(.75,frames,p=>p[25].y+=.17)
-    s.feed(0)
-    assert.equal(s.count(),frames===3?1:0)
-  }
-})
-test('Краткая потеря колена при стабильной стопе допускает спуск, но не старт и не зачёт',()=>{
-  const s=set(0),hide=p=>{p[25].visibility=0}
-  assert.equal(s.feed(0,8,hide).phase,0)
-  s.feed(0)
-  assert.equal(s.feed(.65,4,hide).phase,2)
-  s.feed(0,2,hide);assert.equal(s.count(),0)
-  s.feed(0);assert.equal(s.count(),1)
-  s.feed(.65,18,hide);s.feed(0)
-  assert.equal(s.count(),1)
-})
-test('Мягкий режим видит частично закрытый таз, но не принимает укороченную опору на колени',()=>{
+test('Мягкий режим видит частично закрытый таз и отжимания с колен',()=>{
   const s=set(0)
   for(const u of [0,.7,0])s.feed(u,8,p=>{p[23].visibility=.31;p[25].visibility=.27})
   assert.equal(s.count(),1)
   for(const u of [0,.8,0])s.feed(u,8,p=>Object.assign(p,illustration(0,u,true)))
-  assert.equal(s.count(),1)
-})
-test('Согнутая вторая нога не скрывается за прямой первой',()=>{
-  const s=set(0)
-  for(const u of [0,.7,0])s.feed(u,8,p=>{
-    const bent=illustration(0,u,true)
-    for(const j of [11,23,25,27])p[j+1]={...bent[j]}
-  })
-  assert.equal(s.count(),0)
+  assert.equal(s.count(),2)
 })

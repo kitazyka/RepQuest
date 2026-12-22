@@ -1,0 +1,95 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {at,assign} from '../public/frontier.js'
+import {finishJobs,blueprint} from '../public/masonry.js'
+import {defenses,realm,effort,validRealm,change,resolve,outpost,unpack} from '../public/realm.js'
+import {dispatch,fieldOrder,recall,train,setCamp,deploy} from '../public/settlement.js'
+
+test('Рабочий приносит груз только после возвращения. Рейсы заканчиваются без занятий',()=>{
+  const p={},r=realm(p,0)
+  const forest=at(18,9)
+  assert.ok(fieldOrder(r,0,forest))
+  assert.ok(!fieldOrder(r,1,forest))
+  assert.equal(dispatch(r,100),1)
+  assert.ok(!change(r,forest,0,105))
+  const due=r.queue[0].end
+  finishJobs(r,due-1)
+  assert.equal(r.wood,8)
+  const loaded=JSON.parse(JSON.stringify(r))
+  assert.ok(validRealm(loaded))
+  finishJobs(loaded,due)
+  assert.equal(loaded.wood,13)
+  finishJobs(loaded,100000)
+  assert.equal(loaded.wood,23)
+  assert.equal(loaded.shifts,0)
+  assert.equal(loaded.queue.length,0)
+  effort({realm:loaded},100001)
+  assert.equal(loaded.queue.length,1)
+  assert.equal(loaded.shifts,0)
+  recall(loaded,0);assign(loaded,0,0,40)
+  assert.equal(loaded.shifts,1)
+  finishJobs(loaded,200000)
+  assert.equal(loaded.wood,24)
+})
+test('Маршруты добычи не занимают рабочего одновременно со стройкой',()=>{
+  const r=realm({},0)
+  assert.ok(fieldOrder(r,0,at(19,10)))
+  assert.ok(fieldOrder(r,1,at(12,11)))
+  dispatch(r,100)
+  assert.ok(change(r,at(20,15),0,100))
+  const job=r.queue.find(v=>v.tool!== 'haul')
+  assert.ok(job.start>=r.queue.find(v=>v.hand===job.hand&&v.tool==='haul').end)
+  finishJobs(r,50000)
+  assert.equal(r.map[at(20,15)],1)
+  assert.ok(r.stone>=4&&r.coal>=2)
+  assert.ok(validRealm(r))
+})
+test('Свободное размещение лагеря и нескольких стрелков на одном участке. Учёт времени осады',()=>{
+  const r=realm({},0),p={x:18.4,y:13.1}
+  r.stone=10;r.wood=48;r.coal=6
+  assert.ok(!setCamp(r,{x:16,y:12},-1,1))
+  assert.ok(setCamp(r,p,-1,1))
+  assert.ok(!setCamp(r,{x:18.7,y:13.1},-1,2))
+  for(const x of [18,19])assert.ok(!change(r,at(x,13),5,12))
+  assert.ok(!train(r,0,12000))
+  assert.ok(train(r,0,12001))
+  assert.ok(!train(r,0,12002))
+  assert.ok(!deploy(r,0,{x:13.7,y:12},30000))
+  resolve(r,0,29900,true)
+  assert.equal(r.report.bows.length,0)
+  assert.ok(train(r,0,30001))
+  const i=at(14,12)
+  assert.ok(blueprint(r,i,i,'wall',31000))
+  finishJobs(r,48001)
+  assert.ok(deploy(r,0,{x:13.7,y:12},48001))
+  assert.ok(!deploy(r,1,{x:13.9,y:12},48001))
+  assert.ok(deploy(r,1,{x:14.3,y:12},48001))
+  assert.ok(!deploy(r,1,{x:16,y:12},48001))
+  resolve(r,0,48002,true)
+  const team=defenses(r.report).filter(u=>u.person===7)
+  assert.deepEqual(team.map(u=>u.x),[13.7,14.3])
+  assert.ok(team.every(u=>u.i===i&&u.range>2))
+  assert.ok(validRealm(r))
+  const friend=unpack(outpost(r))
+  assert.equal(friend.camps[0].x,p.x)
+  assert.equal(friend.bows[1].x,14.3)
+  assert.equal(friend.shifts,undefined)
+  r.bows[0].x=100
+  assert.ok(!validRealm(r))
+})
+test('Позиция башни между центрами участков сохраняется для боя и посещения друга',()=>{
+  const r=realm({},0)
+  r.wood=30
+  const i=at(19,13)
+  assert.ok(change(r,i,0,1,{x:19.4,y:12.8}))
+  assert.ok(!change(r,at(20,13),0,2,{x:19.6,y:12.8}))
+  finishJobs(r,50000)
+  for(const plan of [r,unpack(outpost(r))]){
+    const tower=defenses(plan).find(u=>u.i===i)
+    assert.equal(tower.x,19.4)
+    assert.equal(tower.y,12.8)
+  }
+  assert.ok(change(r,i,-1,50001))
+  assert.equal(r.pins[i],undefined)
+  assert.ok(validRealm(r))
+})

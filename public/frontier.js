@@ -1,14 +1,21 @@
-export const cols=17,rows=13,keep=41,total=cols*rows
+export const cols=33,rows=25,keep=41,total=cols*rows
 // Keep the original 7 × 6 plot IDs around the castle, including in old friend cards.
 const cells=Array.from({length:42},(_,i)=>[2+i%7,1+Math.floor(i/7)])
-for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+for(let y=0;y<13;y++)for(let x=0;x<17;x++){
   if(x<2||x>8||y<1||y>6)cells.push([x,y])
+}
+// Friend cards enumerate the old grid row by row, omitting the four gates and keep.
+const oldIds=[]
+cells.forEach(([x,y],i)=>{oldIds[x+17*y]=i;cells[i]=[x+8,y+6]})
+export const priorSpots=oldIds.filter(i=>![keep,7,oldIds[11],oldIds[152],oldIds[208]].includes(i))
+for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  if(x<8||x>24||y<6||y>18)cells.push([x,y])
 }
 const ids=[]
 cells.forEach(([x,y],i)=>{ids[x+y*cols]=i})
 export const loc=i=>cells[i]
 export const at=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows?ids[x+y*cols]:-1
-export const gates=[7,at(11,0),at(16,8),at(4,12)]
+export const gates=[at(0,8),at(19,0),at(32,14),at(12,24)]
 export const directions=['Запад','Север','Восток','Юг']
 export const spots=ids.filter(i=>i!==keep&&!gates.includes(i))
 export const classic=[7,8,9,10,11,12,19,26,25,24,23,22,29,36,37,38,39,40,41]
@@ -58,11 +65,11 @@ export function vicinity(i,j){
 export const interval=3*60*60*1000
 export const workerNames=['Бруно','Лина','Финн','Люся']
 export const workforce=r=>2+Number(r.fort>=2)+Number(r.fort>=4)
-export const jobs=['Дозор','Лесопилка','Каменоломня','Мастерская']
+export const jobs=['Дозор','Лесопилка','Каменоломня','Мастерская','Лесоруб','Каменщик','Углекоп']
 export const jobSites=[-1,4,16,17]
 export const workers=(r,job)=>r.orders.filter(o=>o[0]===job)
 export function assign(r,id,job,i){
-  if(!Number.isInteger(id)||id<0||id>=workforce(r)||!Number.isInteger(job)||!jobs[job]||!spots.includes(i))return false
+  if(!Number.isInteger(id)||id<0||id>=workforce(r)||!Number.isInteger(job)||job>3||!jobs[job]||!spots.includes(i))return false
   if(job&&kindOf(r.map[i])!==jobSites[job])return false
   r.orders[id]=[job,i]
   return true
@@ -73,6 +80,6 @@ export function fortify(r){
   if(r.fort>=6||r.stone<stoneCost(r))return false
   r.stone-=stoneCost(r)
   r.fort++
-  if(r.orders.length<workforce(r))r.orders.push([0,at(10,7)])
+  if(r.orders.length<workforce(r))r.orders.push([0,at(18,13)])
   return true
 }

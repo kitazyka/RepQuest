@@ -1,15 +1,16 @@
+import {position as buildingPoint,pinFor,roomFor,campCost,bowCost,fieldOrder,affordable,resources,deposit,dispatch,recall,inCamp,distance,campSite,setCamp,train,deploy,supplyAt} from './settlement.js'
 import {painter} from './valley.js'
 import {blueprint,lineBetween,finishJobs} from './masonry.js'
 import {mapView} from './mapview.js'
-import {routes,loc,keep,lanes,assign,workerNames,jobSites,jobs,fortify,stoneCost,directions,walls} from './frontier.js'
-import {realm,regions,region,upgradeable,coverage,spots,hire,change,crew,buildings,refund,rank,kindOf,produce,millTime,siege,step,resolve} from './realm.js'
+import {loc,keep,vicinity,lanes,assign,workerNames,jobSites,jobs,fortify,stoneCost,directions,walls} from './frontier.js'
+import {realm,regions,region,upgradeable,spots,hire,change,crew,buildings,refund,rank,kindOf,produce,millTime,siege,step,resolve} from './realm.js'
 import {building,colors} from './landscape.js'
 import {tools} from './art.js'
 
 const $=s=>document.querySelector(s)
 const btn=(a,t,i=0,main=false)=>'<button class="'+(main?'primary':'secondary')+'" data-act="'+a+'" data-id="'+i+'">'+t+'</button>'
 const size='width="1088" height="774"'
-const help='Каждый повтор или верный ответ даёт дерево и заказ на лесопилке. Назначь рабочих в «Отряде», чтобы добывать камень, усиливать крепость и защищать любой участок.'
+const help='Каждый повтор или верный ответ даёт дерево и заказ на лесопилке. Ещё за каждое занятие рабочий сможет сделать рейс. В «Поселении» выбери рабочего и коснись дерева, камня или угля. Пока есть рейсы, рабочий будет возвращаться с грузом. Забери его в дозор, когда хватит ресурсов. Построй лагерь на поляне и обучи до трёх лучников. Поставь их в проходах или на стенах. Кнопка ◑ над картой переключает автоматическую смену дня и ночи, ночь и день.'
 const wave=n=>'Волна '+(n+1)+(n%5===4?' · Босс':'')
 const allies=r=>crew.filter((_,i)=>r.crew&(1<<i)).map(c=>c[0]).join(', ')||'Только герой'
 
@@ -40,14 +41,22 @@ export function kingdom(get,save,show,close,party,state){
   }
 
   let turn=0,brush=4,preview=[],origin=-1
-  const hints=['Проведи линию или коснись клетки. Блок стоит 1 дерево. Высота до 4 блоков.','Проведи по земле, чтобы выкопать ров. Подъём замедляет врагов.','Насыпь · 1 дерево за слой. С высоты дозорные стреляют дальше.','Сними верхний блок или отмени чертёж. Дерево вернётся в запас.','Коснись участка для постройки или улучшения здания.']
-  let order=null,message='',lastSupport=0
+  const hints=['Рисуй стену с поворотами. Блок стоит 1 дерево, до 4 ярусов. Для сдвига карты используй два пальца.','Проведи по земле, чтобы выкопать ров. Подъём замедляет врагов.','Насыпь · 1 дерево за слой. С высоты дозорные стреляют дальше.','Сними верхний блок или отмени чертёж. Дерево вернётся в запас.','Коснись земли для постройки или здания для улучшения.']
+  let order=null,message='',lastSupport=0,light=0
   function display(){
     const r=land(),n=r.won,s=$('#supply')
     label('#province',region(n)+' ›')
-    label('#timber','Дерево '+r.wood+' · Камень '+r.stone)
+    label('#timber','Дерево '+r.wood+'\nКамень '+r.stone+' · Уголь '+r.coal)
+    $('#command').hidden=!order?.type
+    if(order?.type)company(r)
+    label('#daylight',['◑','☾','☀'][light])
     $('#plans').hidden=!editing||!!order
-    document.querySelectorAll('#brushes button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===brush)))
+    if(!editing||order){selected=-1;preview=[];origin=-1}
+    else{
+      document.querySelectorAll('#brushes [data-act="brush"]').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.id===brush)))
+      tray(r)
+    }
+    const canReplay=r.report?.map.length===r.map.length
     label('#plots',order?'Отмена':editing?'Готово':'Строить')
     label('#threat',play?wave(play.plan.won):wave(n))
     const remaining=Math.ceil(Math.max(0,r.next-Date.now())/1000)
@@ -58,11 +67,12 @@ export function kingdom(get,save,show,close,party,state){
     label('#rush',play?'Осада':r.blocked?'Повторить':'Начать раньше')
     s.max=play?play.f.enemies.length:10800;s.value=play?play.f.kills:10800-remaining
     const hint=message||(order?workerNames[order.id]+' · Укажи место для дозора на карте.':editing?hints[brush]:play?'Оборона идёт сама. '+btn('finishReplay','К итогу ›'):
+      r.queue.some(q=>q.tool==='haul')?'Идёт добыча · рейсов в запасе '+r.shifts:
       r.queue.length?'Рабочие на стройке · в очереди '+r.queue.length:
-      r.blocked?'Прорыв! Измени защиту и повтори волну. '+btn('replay','Посмотреть ›'):
-      r.report?(r.report.count>1?'За время отсутствия отбито '+r.report.count+' волн':'Волна '+(r.report.won+1)+' отбита')+' · Стены '+r.report.hp+'/'+walls(r.report)+' '+btn('replay','Повтор ›'):
+      r.blocked?'Прорыв! Измени защиту и повтори волну. '+(canReplay?btn('replay','Посмотреть ›'):''):
+      r.report?(r.report.count>1?'За время отсутствия отбито '+r.report.count+' волн':'Волна '+(r.report.won+1)+' отбита')+' · Стены '+r.report.hp+'/'+walls(r.report)+' '+(canReplay?btn('replay','Повтор ›'):''):
       produced?'Лесопилка дала '+produced+' дерева. '+btn('sawmill','Заказы ›'):
-      'Нажми «Строить» и проведи пальцем, чтобы возвести стену.')
+      'Открой «Поселение» и отправь рабочего за ресурсами.')
     if($('#report').dataset.hint!==hint){$('#report').dataset.hint=hint;$('#report').innerHTML=hint}
   }
   function refresh(early=false){
@@ -74,7 +84,7 @@ export function kingdom(get,save,show,close,party,state){
       ally=party.support();lastSupport=Date.now()
     }
     const changed=resolve(r,ally?.level||0,Date.now(),early===true)
-    const done=finishJobs(r,Date.now())
+    const done=finishJobs(r,Date.now())+dispatch(r,Date.now())
     if(changed||wood||done)save()
     if(done)message=''
     if(changed){order=null;message='';editing=false;produced=0;play=null}
@@ -82,13 +92,14 @@ export function kingdom(get,save,show,close,party,state){
   }
   function replay(){
     const r=land()
-    if(!r.report)return
+    if(!r.report||r.report.map.length!==r.map.length)return
+    camera.center(true)
     editing=false;order=null;message='';produced=0
     play={plan:r.report,f:siege(r.report),start:performance.now()}
     if(r.unseen){r.unseen=false;save()}
     display()
   }
-  function finishReplay(){play=null;display()}
+  function finishReplay(){play=null;camera.center();display()}
   function frame(t){
     if(!canvas.offsetWidth||document.hidden||$('dialog[open]')||state.viewer){
       if(play)play.start=t-play.f.t*65
@@ -104,14 +115,14 @@ export function kingdom(get,save,show,close,party,state){
       if(play.f.done)finishReplay()
       else display()
     }
-    paint(play?.plan||{...r,ally:ally?.level},get(),state.paused?0:t,play?.f,editing,turn,preview)
+    paint(play?.plan||{...r,ally:ally?.level},get(),state.paused?0:t,play?.f,editing,turn,preview,camera,selected,order?-1:choice,order,light,aimed)
   }
   function commit(){
     editing=false;order=null;message='';produced=0
     play=null;save();close();refresh()
   }
   function guide(){
-    show('Как растёт замок','<p>'+help+'</p><p>Волны идут раз в три часа. «Начать раньше» запускает атаку и новый отсчёт. Вне игры волны рассчитываются до первого поражения. Противники обходят стены или ломают их, если обход слишком длинный. Рабочие чинят проломы после осады. Башни стреляют автоматически. Каждый пропущенный враг снимает одно сердце стены. Босс разбивает ворота сразу.</p><p>Каждая пятая победа расширяет замок и открывает новый край. Каждые 90 волн начинается новый круг с теми же постройками. После поражения перестрой защиту или найми бойца. Ресурсы и постройки сохраняются.</p><p>Приближай двумя пальцами или кнопкой +. Перетаскивай карту. Нажми «Строить». Проведи линию стены. Для ещё одного яруса повтори линию. Выбери «Здания» для отдельных построек. Рабочие сами берут чертежи. При атаке учитываются только готовые блоки. Каждый рабочий помогает со стройкой. Дозорные на высоте стреляют дальше. Разбор возвращает дерево полностью. Деревья и украшения бесплатны.</p>'+btn('practice','К занятиям',0,true)+btn('close','К замку'))
+    show('Как растёт замок','<p>'+help+'</p><p>Волны идут раз в три часа. «Начать раньше» запускает атаку и новый отсчёт. Вне игры волны рассчитываются до первого поражения. Противники обходят стены или ломают их, если обход слишком длинный. Рабочие чинят проломы после осады. Башни стреляют автоматически. Каждый пропущенный враг снимает одно сердце стены. Босс разбивает ворота сразу.</p><p>Каждая пятая победа расширяет замок и открывает новый край. Каждые 90 волн начинается новый круг с теми же постройками. После поражения перестрой защиту или найми бойца. Ресурсы и постройки сохраняются.</p><p>Приближай двумя пальцами или кнопкой +. Перетаскивай карту. «Обзор» покажет весь остров. Нажми «Строить», выбери «Стена» и проведи линию. Для ещё одного яруса повтори линию. Выбери «Здания» для отдельных построек. Рабочие сами берут чертежи. При атаке учитываются только готовые блоки. Каждый рабочий помогает со стройкой. Дозорные на высоте стреляют дальше. Разбор возвращает дерево полностью. Деревья и украшения бесплатны.</p>'+btn('practice','К занятиям',0,true)+btn('close','К замку'))
   }
   function sawmill(){
     refresh()
@@ -159,6 +170,7 @@ export function kingdom(get,save,show,close,party,state){
     const r=land()
     produce(r)
     if(!assign(r,j,job,i))return
+    recall(r,j);dispatch(r,Date.now())
     commit()
     message=workerNames[j]+' · '+jobs[job]+' ('+position(i)+')'
     display()
@@ -168,41 +180,211 @@ export function kingdom(get,save,show,close,party,state){
       close();play=null;order={id:person};message='';editing=true;display()
     }else post(person,jobSites.indexOf(kindOf(land().map[i])),i)
   }
-  function plot(i){
-    const r=land(),v=r.map[i],k=kindOf(v),l=rank(v)
-    selected=i
-    const option=(j)=>{
-      const [name,cost,min,tip]=buildings[j],price=j===12?1:cost*(v?l+1:1)
-      const lock=r.won<min
-      const range=(j<4||j===13||j===14)?'<small>Клеток на пути · '+coverage(i,j,v?l+1:1,routes(r.map,r.heights)).length+'</small>':''
-      return '<button data-act="placeLand" data-id="'+j+'" '+(lock||price>r.wood?'disabled':'')+'><canvas width="42" height="36" data-land="'+j+'"></canvas><b>'+(v?'До ур. '+(l+1):name)+'</b><small>'+tip+'</small>'+range+'<strong>'+(lock?'После волны '+min:price?price+' дерева':'Бесплатно')+'</strong></button>'
-    }
-    show(v?buildings[k][0]:'Выбери постройку','<p id="plotWarning" role="status"></p><p>В запасе · '+r.wood+' дерева'+(v&&upgradeable(k)?' · Уровень '+l:'')+'</p>'+
-      (v?'<p>'+buildings[k][3]+'</p>'+(upgradeable(k)&&l<4?'<div class="buildList">'+option(k)+'</div>':'')+
-        (k===4&&r.map.filter(n=>kindOf(n)===4).length===1?'<p>Нужна хотя бы одна лесопилка.</p>':btn('placeLand','Разобрать'+(refund(v)?' · вернуть '+refund(v):''),-1)):
-        '<div class="buildList">'+[0,12,16,4,1,14,2,17,13,3,15].map(option).join('')+'</div><h3>Украшения</h3><div class="buildList">'+[5,6,7,8,9,10,11,18,19].map(option).join('')+'</div>')+btn('close','Назад'))
-    document.querySelectorAll('[data-land]').forEach(el=>building(tools(el.getContext('2d')),21,31,+el.dataset.land,1,0,colors[r.flag]))
+  function command(type='work',id=0,p=null){
+    if(play||state.viewer)return
+    order={type,id,p};editing=true;message=''
+    selected=-1;preview=[];origin=-1
+    display()
   }
-  const zoomMap=mapView(canvas,(x,y)=>{
+  function company(r){
+    const {type,id,p}=order,now=Date.now()
+    const time=end=>Math.ceil(Math.max(0,end-now)/1000)+' с'
+    const cards=$('#crewRail'),actions=$('#crewActions')
+    const button=(act,i,text,off=false,pressed=false)=>'<button data-act="'+act+'" data-id="'+i+'"'+(off?' disabled':'')+(pressed?' aria-pressed="true"':'')+'>'+text+'</button>'
+    let title='',rail='',buttons=''
+    for(const el of document.querySelectorAll('#command [data-act="rosterTab"]'))el.setAttribute('aria-pressed',String((type==='work'?0:1)===+el.dataset.id))
+    if(type==='work'){
+      rail=r.orders.map(([job],j)=>{
+        const trip=r.queue.find(q=>q.hand===j)
+        const status=trip?(trip.tool==='haul'?jobs[job]:'Стройка')+' · '+time(trip.end):job>=4?'Ждёт рейс':jobs[job]
+        return button('chooseHand',j,workerNames[j]+'<small>'+status+'</small>',false,j===id)
+      }).join('')
+      const [job]=r.orders[id]
+      if(p!=null){
+        const res=resources[supplyAt(r,p)]
+        title=res?res.name+' · +'+res.amount+' '+res.label+' за рейс. Выбери рабочего.':'Место занято.'
+        buttons=button('sendHand',p,'Отправить · '+workerNames[id],!res)+button('plotHere',p,'Строить здесь')
+      }else{
+        title='Рейсы · '+r.shifts+' в запасе. '+(r.shifts?'Выбери участок на карте или ближайший ресурс.':'Повтор или верный ответ даёт ещё один рейс.')
+        buttons=resources.map((v,j)=>button('nearest',j,v.name+' +'+v.amount)).join('')+
+          button('standDown',id,job>=4?'Отозвать':'Дозор')
+      }
+    }else{
+      rail=r.camps.map((v,j)=>button('chooseCamp',j,'Лагерь '+(j+1)+'<small>'+(v.ready>now?time(v.ready):r.bows.filter(b=>b.camp===j).length+' / 3')+'</small>',false,type==='camp'&&j===id)).join('')
+      if(r.camps.length<2)rail+=button('chooseCamp',-1,'+ Лагерь<small>8 дерева · 4 камня</small>',false,type==='camp'&&id===-1)
+      rail+=r.bows.map((b,j)=>button('chooseBow',j,'Лучник '+(j+1)+'<small>'+(b.ready>now?time(b.ready):'К дозору')+'</small>',b.ready>now,type==='bow'&&id===j)).join('')
+      if(type==='bow'){
+        title='Коснись места для лучника. Со стены он стреляет дальше.'
+        buttons=button('sendBow',id,'На позицию',!p)
+      }else if(id===-1||p){
+        const ok=p&&campSite(r,p,id)
+        title=p&&!ok?'Мало места. Подбери свободную поляну.':id===-1&&!affordable(r,campCost)?'Нужно 8 дерева и 4 камня. Отправь рабочих за ресурсами.':'Коснись поляны. Лагерь занимает несколько участков.'
+        buttons=button('pitch',id,id===-1?'Построить':'Перенести',!ok||id===-1&&!affordable(r,campCost))
+      }else{
+        const camp=r.camps[id],team=r.bows.filter(b=>b.camp===id)
+        const training=team.find(b=>b.ready>now)
+        title=camp.ready>now?'Разбиваем лагерь · '+time(camp.ready):training?'Тренировка · '+time(training.ready):team.length===3?'Лагерь полон. Выбери лучника и место в дозоре.':'Лучник · 5 дерева и 2 угля. Обучение займёт 18 с.'
+        buttons=button('trainBow',id,'Обучить лучника',camp.ready>now||training||team.length===3||!affordable(r,bowCost))
+      }
+    }
+    label('#crewNote',message||title)
+    for(const [el,html] of [[cards,rail],[actions,buttons]])if(el.dataset.value!==html){
+      const offset=el.scrollLeft
+      el.innerHTML=html;el.dataset.value=html;el.scrollLeft=offset
+    }
+  }
+  function sendHand(i){
+    const r=land(),id=order.id
+    if(fieldOrder(r,id,i)){
+      recall(r,id)
+      dispatch(r,Date.now())
+      save()
+      order.p=null
+      message=workerNames[id]+' · '+resources[deposit(i)].name+'. '+(r.queue.some(q=>q.hand===id&&q.tool==='haul')?'Новый рейс начался.':'Выйдет после стройки или занятия.')
+    }else message='Участок занят. Выбери другой.'
+    display()
+  }
+  function nearest(k){
+    const r=land()
+    const sites=spots.filter(i=>supplyAt(r,i)===k&&!r.queue.some(q=>q.i===i)&&!r.orders.some(([job,j])=>job>=4&&i===j))
+    const i=sites.sort((a,b)=>vicinity(keep,a)-vicinity(keep,b))[0]
+    if(i!=null)sendHand(i)
+    else{message='Нет свободных участков.';display()}
+  }
+  function standDown(id){
+    const r=land()
+    if(r.orders[id][0]<4){person=id;station(-1);return}
+    recall(r,id);assign(r,id,0,40);dispatch(r,Date.now())
+    save();command('work',id)
+  }
+  function pitch(id){
+    const r=land()
+    if(setCamp(r,order.p,id,Date.now())){
+      save();command('camp',id<0?r.camps.length-1:id)
+    }else{message='Проверь место и запас ресурсов.';display()}
+  }
+  function trainBow(id){
+    const r=land()
+    if(train(r,id,Date.now())){save();command('camp',id);$('#crewRail').scrollLeft=$('#crewRail').scrollWidth}
+  }
+  function sendBow(id){
+    if(deploy(land(),id,order.p,Date.now())){
+      save();order.p=null;message='Лучник '+(id+1)+' держит позицию.'
+    }else message='Укажи свободное место вне рва, замка и ворот.'
+    display()
+  }
+  let aimed=null,choice=0,deckKey=''
+  const options=[0,16,4,5,6,1,14,7,2,18,17,13,3,8,15,19,9,10,11]
+  function plot(i,p){
+    const r=land()
+    aimed=buildingPoint(r,i,r.map[i]?undefined:pinFor(i,p))
+    editing=true;brush=4;selected=i;message=''
+    display()
+  }
+  function selectLand(k){
+    if(land().map[selected])selected=-1
+    choice=k;message=''
+    display()
+    const deck=$('#blueprints'),card=deck.querySelector('[data-id="'+k+'"]')
+    if(card)deck.scrollLeft=card.offsetLeft-(deck.clientWidth-card.offsetWidth)/2
+  }
+  function tray(r){
+    const deck=$('#blueprints'),bar=$('#buildActions'),v=r.map[selected],k=v?kindOf(v):choice
+    const l=v?rank(v):0,[name,cost,min,tip]=buildings[k]
+    const lock=r.won<min,price=k===12?1:cost*(l+1)
+    const lastMill=k===4&&v&&r.map.filter(n=>kindOf(n)===4).length===1
+    const showDeck=brush===4&&!v
+    $('#shelf').hidden=!showDeck
+    if(showDeck){
+      const key=[r.flag,r.won].join('/')
+      if(key!==deckKey){
+        deckKey=key
+        deck.innerHTML=options.map(j=>{
+          const [title,cost,level]=buildings[j],locked=r.won<level
+          return '<button data-act="selectLand" data-id="'+j+'" class="'+(locked?'locked':'')+'">'+
+            '<canvas width="42" height="36" data-land="'+j+'"></canvas><b>'+title+'</b><small>'+
+            (locked?'Волна '+level:cost?'Дерево '+cost:'Бесплатно')+'</small></button>'
+        }).join('')
+        deck.querySelectorAll('canvas').forEach(el=>building(tools(el.getContext('2d')),21,31,+el.dataset.land,1,0,colors[r.flag]))
+      }
+      for(const el of deck.children)el.setAttribute('aria-pressed',String(+el.dataset.id===choice))
+    }
+    let note=message||hints[brush],buttons=''
+    if(brush===4){
+      const action=(j,text,disabled=false)=>'<button data-act="placeLand" data-id="'+j+'" '+(disabled?'disabled':'')+'>'+text+'</button>'
+      const tight=selected>=0&&!v&&!roomFor(r,selected,aimed)
+      const blocked=selected<0||tight||lock||price>r.wood||!!r.damage[selected]
+      const costText=price?' · '+price:''
+      if(v){
+        note=name+(upgradeable(k)?' · Ур. '+l:'')+' · '+tip
+        if(lastMill)note+=' Оставь хотя бы одну лесопилку.'
+        if(upgradeable(k)&&l<4)buttons+=action(k,'Улучшить'+costText,blocked)
+        if(!lastMill)buttons+=action(-1,'Разобрать'+(refund(v)?' +'+refund(v):''))
+        buttons+='<button data-act="brush" data-id="4">К списку</button>'
+      }else{
+        note=message||(tight?'Слишком близко. Сдвинь постройку. ':lock?'Откроется после волны '+min+'. ':price>r.wood?'Нужно ещё '+(price-r.wood)+' дерева. ':selected<0?'Укажи клетку. ':'')+tip
+        buttons=action(k,'Поставить'+costText,blocked)
+      }
+    }
+    label('#planNote',note)
+    bar.classList.toggle('occupied',!!v&&brush===4)
+    if(bar.dataset.actions!==buttons){bar.dataset.actions=buttons;bar.innerHTML=buttons}
+  }
+  function placeLand(k){
+    const r=land()
+    if(!editing||order||brush!==4||selected<0)return
+    if(change(r,selected,k,Date.now(),aimed)){
+      message=k<0?'Разобрано. Выбери место.':r.queue.some(q=>q.i===selected)?'Чертёж принят. Выбери следующий участок.':'Готово. Выбери следующий участок.'
+      selected=-1
+      save()
+    }else message='Проверь запас дерева и очередь работ.'
+    display()
+  }
+  const camera=mapView(canvas,(x,y)=>{
     if(play||state.viewer)return
     const i=paint.pick(x,y)
-    if(land().queue.some(q=>q.i===i)){message='Рабочие уже получили этот чертёж.';display();return}
+    const r=land(),p=paint.coords(x,y),camp=r.camps.findIndex(v=>distance(v,p)<=1.25)
+    if(order?.type){
+      if(order.type==='work'){
+        if(supplyAt(r,i)>=0)sendHand(i)
+        else{message='Коснись леса или залежей камня и угля.';display()}
+      }else if(i>=0){
+        order.p=p;message='';display()
+      }
+      return
+    }
+    if(!editing){
+      const bow=r.bows.findIndex(b=>b.ready<=Date.now()&&distance(b,p)<.38)
+      if(bow>=0)return command('bow',bow)
+      if(camp>=0)return command('camp',camp)
+      const hand=r.orders.findIndex(([job,j])=>j===i&&job>=4)
+      if(hand>=0)return command('work',hand)
+      if(supplyAt(r,i)>=0)return command('work',0,i)
+    }
+    if(!order&&editing&&r.orders.some(([job,j])=>j===i&&job>=4)){
+      message='Здесь идёт добыча. Отзови рабочего в «Поселении».';selected=-1;display();return
+    }
+    if(!order&&inCamp(r,i))return command('camp',camp>=0?camp:r.camps.findIndex(v=>inCamp({camps:[v]},i)))
+    if(r.queue.some(q=>q.i===i)){message='Рабочие уже получили этот чертёж.';display();return}
     if(order){
       if(spots.includes(i))post(order.id,0,i)
       else{message='Выбери участок вне ворот и замка.';display()}
-    }else if(spots.includes(i))plot(i)
+    }else if(spots.includes(i))plot(i,p)
+    else if(editing){message='Замок и ворота заняты. Выбери другую клетку.';display()}
     else if(i===keep)recruit()
     else if(i>=0)guide()
   },(x,y,phase)=>{
     const i=paint.pick(x,y)
     if(phase==='cancel'){preview=[];origin=-1;return false}
     if(!editing||order||play||brush===4||state.viewer)return false
-    if(phase==='start')origin=i
+    if(phase==='start'){origin=i;preview=i<0?[]:[i]}
     if(origin<0)return false
-    if(i>=0)preview=lineBetween(origin,i)
+    if(i>=0&&preview.at(-1)!==i)preview.push(...lineBetween(preview.at(-1),i).slice(1))
     if(phase==='end'){
-      const r=land(),n=i<0?0:blueprint(r,origin,i,['wall','dig','raise','erase'][brush])
+      const r=land(),held=preview.some(j=>inCamp(r,j)||r.orders.some(([job,k])=>job>=4&&k===j))
+      const n=i<0?0:blueprint(r,origin,i,['wall','dig','raise','erase'][brush],Date.now(),[...new Set(preview)])
       message=n?(brush===3?'Разобрано · ':'Чертежей принято · ')+n:'Проверь место, запас дерева и очередь работ.'
+      if(held&&brush!==3)message=(n?'Принято · '+n+'. ':'')+'Пропущены лагерь или место добычи. Рабочего можно отозвать.'
       origin=-1;preview=[]
       if(n)save()
       display()
@@ -213,10 +395,14 @@ export function kingdom(get,save,show,close,party,state){
   setInterval(()=>{if(!document.hidden&&!state.viewer)refresh()},1000)
   function loop(t){requestAnimationFrame(loop);frame(t)}
   requestAnimationFrame(loop)
-  return {refresh,actions:{zoomMap,rotateLand:()=>{turn=(turn+1)%4},brush:i=>{brush=i;message='';display()},labor,station,fortify:()=>{if(fortify(land()))commit()},rush:()=>{if(!play&&!order&&!land().unseen)refresh(true)},worldMap:()=>tabs(false),march:()=>tabs(true),provinces,replay,finishReplay,recruit,sawmill,landGuide:guide,
-    plots:()=>{play=null;message='';order=null;brush=0;editing=!editing;display()},
+  return {refresh,actions:{zoomMap:camera.zoom,rotateLand:()=>{turn=(turn+1)%4},brush:i=>{brush=i;selected=-1;message='';display()},labor,station,fortify:()=>{if(fortify(land()))commit()},rush:()=>{if(!play&&!order&&!land().unseen)refresh(true)},worldMap:()=>tabs(false),march:()=>tabs(true),provinces,replay,finishReplay,recruit,sawmill,landGuide:guide,
+    plots:()=>{play=null;message='';order=null;brush=4;editing=!editing;display()},
     crest:i=>{if(colors[i]){land().flag=i;commit()}},
-    placeLand:k=>{if(change(land(),selected,k))commit();else{$('#plotWarning').textContent='Проверь запас дерева и очередь работ.';$('#modal').scrollTop=0}},
+    rosterTab:k=>command(k?'camp':'work',k&&!land().camps.length?-1:0),
+    chooseHand:id=>command('work',id,order.p),chooseCamp:id=>command('camp',id),chooseBow:id=>command('bow',id),
+    sendHand,nearest,standDown,pitch,trainBow,sendBow,plotHere:i=>{order=null;plot(i)},
+    sunMode:()=>{light=(light+1)%3;message=['Автоматически · сутки за 3 минуты','Ночное освещение','Дневное освещение'][light];display()},
+    placeLand,selectLand,pageLand:dir=>{const el=$('#blueprints');el.scrollBy({left:el.clientWidth*dir*.85,behavior:'smooth'})},
     hireUnit:i=>{if(hire(land(),i))commit()}
   }}
 }

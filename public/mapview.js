@@ -1,46 +1,70 @@
 export function mapView(canvas,tap,draw){
-  const pointers=new Map(),parent=canvas.parentElement
-  let scale=1,x=0,y=0,base=null,tapped=false
+  const pointers=new Map(),label=document.querySelector('#zoomLevel')
+  let scale=0,x=0,y=0,w=0,h=0,W=0,H=0,fit=0,home=0
+  let base=null,painting=false
+  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
+  const bound=(pos,screen,world)=>screen>=world*scale?(screen-world*scale)/2:clamp(pos,screen-world*scale,0)
   function apply(){
-    x=Math.max(1-scale,Math.min(0,x))
-    y=Math.max(1-scale,Math.min(0,y))
-    canvas.style.transform='translate('+(x*100)+'%,'+(y*100)+'%) scale('+scale+')'
-    document.querySelector('#zoomLevel').textContent=Math.round(scale*100)+'%'
+    x=bound(x,w,W);y=bound(y,h,H)
+    const overview=scale<=fit+.001
+    label.textContent=overview?'К замку':'Обзор'
+    label.setAttribute('aria-label',overview?'Вернуться к замку':'Вся карта')
   }
-  function zoom(next,u=.5,v=.5,a=u,b=v){
+  function center(all=false){
+    scale=all?fit:home
+    x=(w-W*scale)/2;y=(h-H*scale)/2
+    apply()
+  }
+  function prepare(c,width,height){
+    const sw=canvas.clientWidth,sh=canvas.clientHeight
+    const ratio=Math.min(2,window.devicePixelRatio||1)
+    if(!sw||!sh)return
+    if(sw!==w||sh!==h||width!==W||height!==H){
+      const all=scale&&scale<=fit+.001
+      w=sw;h=sh;W=width;H=height
+      fit=Math.min(w/W,h/H)
+      home=Math.max(fit,clamp(w/525,.63,1.04))
+      center(all)
+    }
+    const dw=Math.round(w*ratio),dh=Math.round(h*ratio)
+    if(canvas.width!==dw||canvas.height!==dh){canvas.width=dw;canvas.height=dh}
+    c.setTransform(ratio,0,0,ratio,0,0)
+    c.fillStyle='#4599ac';c.fillRect(0,0,w,h)
+    c.translate(x,y);c.scale(scale,scale)
+  }
+  function zoom(next,u=w/2,v=h/2,a=u,b=v){
+    if(!scale)return
     const old=scale
-    scale=Math.min(4,Math.max(1,next))
+    scale=clamp(next,fit,Math.max(1.75,home*2))
     x=a-(u-x)*scale/old
     y=b-(v-y)*scale/old
     apply()
   }
   function point(e){
-    const b=parent.getBoundingClientRect()
-    return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]
+    const b=canvas.getBoundingClientRect()
+    return [e.clientX-b.left,e.clientY-b.top]
   }
   function gesture(){
     const [a,b=a]=[...pointers.values()]
-    return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],(a[1]-b[1])*canvas.height/canvas.width)]
+    return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])]
   }
-  let start=null
   function world(e){
     const [a,b]=point(e)
-    return [(a-x)*canvas.width/scale,(b-y)*canvas.height/scale]
+    return [(a-x)/scale,(b-y)/scale]
   }
   canvas.onpointerdown=e=>{
-    if(e.button!==0)return
+    if(e.button!==0||!scale)return
     canvas.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId,point(e))
-    start=pointers.size===1&&draw(...world(e),'start')?world(e):null
-    if(pointers.size>1)draw(0,0,'cancel')
-    tapped=false
     base=pointers.size===1?[e.clientX,e.clientY]:null
+    painting=!!base&&draw(...world(e),'start')
+    if(!base)draw(0,0,'cancel')
   }
   canvas.onpointermove=e=>{
     if(!pointers.has(e.pointerId))return
     if(base&&Math.hypot(e.clientX-base[0],e.clientY-base[1])<6)return
     base=null
-    if(start){draw(...world(e),'move');return}
+    if(painting){pointers.set(e.pointerId,point(e));draw(...world(e),'move');return}
     const [u,v,d]=gesture()
     pointers.set(e.pointerId,point(e))
     const [a,b,n]=gesture()
@@ -48,27 +72,16 @@ export function mapView(canvas,tap,draw){
   }
   canvas.onpointerup=e=>{
     if(!pointers.delete(e.pointerId))return
-    if(start){draw(...world(e),'end');start=null;base=null;return}
-    tapped=!!base&&!pointers.size
-    if(tapped){
-      const xy=world(e)
-      setTimeout(()=>{if(tapped){tapped=false;tap(...xy)}},100)
-    }
-    base=null
-  }
-  canvas.onclick=e=>{
-    if(!tapped)return
-    tapped=false
-    const [a,b]=point(e)
-    tap((a-x)*canvas.width/scale,(b-y)*canvas.height/scale)
+    if(painting)draw(...world(e),'end')
+    else if(base&&!pointers.size)tap(...world(e))
+    base=null;painting=false
   }
   canvas.onlostpointercapture=e=>{
-    if(pointers.delete(e.pointerId)){start=null;draw(0,0,'cancel')}
-    base=null
+    if(pointers.delete(e.pointerId)){base=null;painting=false;draw(0,0,'cancel')}
   }
   canvas.addEventListener('wheel',e=>{
     e.preventDefault()
     zoom(scale*Math.exp(-e.deltaY*.002),...point(e))
   },{passive:false})
-  return step=>zoom(step===0?1:scale*(step>0?1.5:1/1.5))
+  return {prepare,center,zoom:step=>step===0?center(scale>fit+.001):zoom(scale*(step>0?1.4:1/1.4))}
 }

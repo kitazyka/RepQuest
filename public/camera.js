@@ -16,22 +16,14 @@ function draw(points,ready,t,index){
   c.clearRect(0,0,w,h)
   // Fade a missing joint briefly for visual continuity. Never pass these
   // interpolated points back to the counter.
-  overlay=Array.from({length:33},(_,j)=>{
+  overlay=Array.from({length:index===0||index===2?25:29},(_,j)=>{
     const point=points?.[j],old=overlay[j]
-    const leg=index===0&&j>=23&&j<=28
-    if(!point||point.visibility<(leg ? .28:.36)||point.x<0||point.x>1||point.y<0||point.y>1)return old&&t-old.t<170?old:null
+    const hip=index===0&&j>=23
+    if(!point||point.visibility<(hip ? .28:.36)||point.x<0||point.x>1||point.y<0||point.y>1)return old&&t-old.t<170?old:null
     if(!old||t-old.t>170)return {...point,t}
     const d=Math.hypot((point.x-old.x)*w,(point.y-old.y)*h)
     if(d>Math.min(w,h)*.28&&t-old.t<125)return old
-    // Hold isolated knee spikes for a couple of frames, not a genuine
-    // movement of the whole leg. This is display-only smoothing.
-    const knee=leg&&(j===25||j===26)
-    if(knee&&t-old.t<145&&d>Math.min(w,h)*.10){
-      const stable=[j-2,j+2].every(k=>overlay[k]&&points[k]&&
-        Math.hypot((points[k].x-overlay[k].x)*w,(points[k].y-overlay[k].y)*h)<d*.4)
-      if(stable)return old
-    }
-    const a=1-Math.exp(-(t-old.t)/(knee?105:78))
+    const a=1-Math.exp(-(t-old.t)/78)
     return {x:old.x+a*(point.x-old.x),y:old.y+a*(point.y-old.y),t}
   })
   c.strokeStyle=ready?'#52f0b5':'#ffd05b';c.lineWidth=Math.max(3,w/195)

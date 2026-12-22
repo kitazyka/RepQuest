@@ -32,7 +32,7 @@ export function encodeCard(card){
   return 'RQ1-'+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
 }
 export function decodeCard(code){
-  if(!/^RQ1-[\w-]{1,1650}$/.test(code))return null
+  if(!/^RQ1-[\w-]{1,4800}$/.test(code))return null
   try{
     const bytes=Uint8Array.from(atob(code.slice(4).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
     return readCard(JSON.parse(new TextDecoder().decode(bytes)))
@@ -85,7 +85,7 @@ export function room(code,host,onReady,onMessage,onEnd){
       if(!host)onReady()
     })
     c.on('data',payload=>{
-      if(ended||typeof payload!=='string'||payload.length>2400)return fail()
+      if(ended||typeof payload!=='string'||payload.length>3700)return fail()
       let msg
       try{msg=JSON.parse(payload)}catch{return fail()}
       if(!msg||typeof msg.type!=='string')return fail()

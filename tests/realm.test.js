@@ -1,8 +1,8 @@
 import {blueprint,finishJobs} from '../public/masonry.js'
-import {at,routes,assign,interval,lanes,fortify,keep,loc,vicinity,spots} from '../public/frontier.js'
+import {at,gates,routes,assign,interval,lanes,fortify,keep,loc,vicinity,spots} from '../public/frontier.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {realm,change,hire,effort,resolve,produce,validRealm,simulate,unpack} from '../public/realm.js'
+import {realm,change,hire,effort,resolve,produce,validRealm,simulate,outpost,unpack} from '../public/realm.js'
 import {initial,earn} from '../public/engine.js'
 import {prepare} from '../public/campaign.js'
 import {ensureGear} from '../public/battle.js'
@@ -75,9 +75,9 @@ test('Legacy plots and wood carry over, a closed ring forces a breach and automa
   const old=realm({},200)
   const p={realm:{map:old.map.slice(0,42),crew:1,wood:18,charge:4,won:17,at:1,logs:0,flag:0}}
   const r=realm(p,500)
-  assert.equal(r.map.length,221);assert.equal(r.map[16],1);assert.equal(r.wood,22)
+  assert.equal(r.map.length,825);assert.equal(r.map[16],1);assert.equal(r.wood,22)
   assert.equal(realm(p,501).wood,22);assert.equal(r.won,17)
-  for(const i of [at(7,6),at(9,6),at(8,5),at(8,7)])assert.ok(change(r,i,12,100))
+  for(const i of [at(15,12),at(17,12),at(16,11),at(16,13)])assert.ok(change(r,i,12,100))
   assert.equal(r.queue.length,4)
   finishJobs(r,50000)
   const attack=simulate(r)
@@ -88,7 +88,7 @@ test('Legacy plots and wood carry over, a closed ring forces a breach and automa
   assert.deepEqual(r.damage,{})
   assert.ok(routes(r.map).every(p=>p.at(-1)===keep))
   assert.equal(lanes(17).length,3);assert.equal(lanes(89).length,4)
-  assert.deepEqual(loc(keep),[8,6])
+  assert.deepEqual(loc(keep),[16,12])
 })
 test('Orders move workers between guard posts and production. Stone unlocks a third worker',()=>{
   const p=guest(),r=p.realm
@@ -107,7 +107,7 @@ test('Orders move workers between guard posts and production. Stone unlocks a th
 })
 test('Refunds, road, upgrades and recruitment rules',()=>{
   const r=realm({})
-  assert.ok(!change(r,7,0)&&!change(r,6,-1)&&!change(r,18,2))
+  assert.ok(!change(r,gates[0],0)&&!change(r,6,-1)&&!change(r,18,2))
   assert.ok(change(r,18,0));assert.equal(r.wood,0)
   assert.ok(!change(r,18,0))
   finishJobs(r,Date.now()+1e6)
@@ -126,7 +126,7 @@ test('Friends receive a bounded layout, no orders, timestamps or report',()=>{
   assert.equal(unpack(['!'.repeat(23),0,0,0]),undefined)
   assert.equal(unpack([card.land[0],99,0,0]),undefined)
   assert.ok(validRealm(p.realm))
-  p.realm.map[7]=3;assert.ok(!validRealm(p.realm))
+  p.realm.map[gates[0]]=3;assert.ok(!validRealm(p.realm))
 })
 test('All 90 waves are reachable through any one discipline, without buying stats',()=>{
   for(const subject of [-1,0,100,200]){
@@ -141,7 +141,7 @@ test('All 90 waves are reachable through any one discipline, without buying stat
       }
       produce(r,Date.now()+1e7)
       fortify(r)
-      if(r.won>9)for(const a of [at(8,5),at(7,6),at(9,7),at(9,5)])change(r,a,15)
+      if(r.won>9)for(const a of [at(16,11),at(15,12),at(17,13),at(17,11)])change(r,a,15)
       for(let l=0;l<4;l++)for(const a of plan){
         if((!r.map[a]&&l===0)||r.map[a]===56+l)change(r,a,14)
       }
@@ -153,7 +153,7 @@ test('All 90 waves are reachable through any one discipline, without buying stat
 })
 test('Wall plans reserve lumber, support cancellation, stack layers and finish while away',()=>{
   const r=realm({},0)
-  const a=at(6,7),b=at(9,7)
+  const a=at(14,13),b=at(17,13)
   assert.equal(blueprint(r,a,b,'wall',100),4)
   assert.equal(r.wood,4)
   assert.equal(blueprint(r,a,a,'erase',100),1)
@@ -167,4 +167,24 @@ test('Wall plans reserve lumber, support cancellation, stack layers and finish w
   assert.equal(copy.map[b],50)
   assert.equal(copy.heights[a],-1)
   assert.ok(validRealm(copy))
+})
+test('Расширение острова 2.7 сохраняет стройку, рельеф, часы и старые карточки',()=>{
+  const p=guest(),r=p.realm
+  r.map.length=r.heights.length=221
+  r.heights[37]=4
+  assert.ok(change(r,37,0,500))
+  const old=outpost(r),next=r.next
+  assert.equal(old[0].length,216)
+  assert.ok(validRealm(r))
+  assert.deepEqual(unpack(old).map.slice(0,221),r.map)
+  assert.equal(unpack(old).heights[37],4)
+  realm(p);realm(p)
+  assert.equal(r.map.length,825)
+  assert.equal(spots.length,820)
+  assert.equal(r.next,next)
+  finishJobs(r,50000)
+  assert.equal(r.map[37],1)
+  for(const i of [at(0,0),at(32,24),at(32,0),at(0,24)])assert.ok(change(r,i,5))
+  assert.deepEqual(unpack(outpost(r)).map,r.map)
+  assert.ok(validRealm(r))
 })

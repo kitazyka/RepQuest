@@ -19,9 +19,9 @@ export async function channel(code){
   }
   async function get(route,signal){
     const r=await fetch(await address(route),{cache:'no-store',signal,credentials:'omit',referrerPolicy:'no-referrer'})
-    if(!r.ok||Number(r.headers.get('content-length'))>4096)throw Error('receive')
+    if(!r.ok||Number(r.headers.get('content-length'))>5120)throw Error('receive')
     const body=await r.text()
-    if(body.length>4096)throw Error('size')
+    if(body.length>5120)throw Error('size')
     const bytes=Uint8Array.from(atob(body),c=>c.charCodeAt(0))
     const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:utf.encode(route)},key,bytes.slice(12))
     return JSON.parse(new TextDecoder().decode(decoded))

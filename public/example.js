@@ -57,6 +57,7 @@ export function runExample(canvas,label,index,soft=true,easy=false){
     const time=(t-start)%3400
     const u=(1-Math.cos(Math.PI*Math.min(1,Math.max(0,1-Math.abs(1700-time)/1030))))/2
     const points=illustration(index,u,easy)
+    if(index===0||index===2)points.length=25
     const result=counter.step(points,400,250,t)
     if(result.rep)count++
     label.textContent=result.hint+' · '+count
@@ -65,12 +66,14 @@ export function runExample(canvas,label,index,soft=true,easy=false){
     ctx.lineWidth=7;ctx.lineCap='round';ctx.lineJoin='round'
     ctx.strokeStyle='#5c5974'
     ctx.beginPath();ctx.moveTo(46,index===3?24:225);ctx.lineTo(354,index===3?24:225);ctx.stroke()
+    ctx.save()
+    if(index===0||index===2)ctx.translate(index===0?-68:76,0)
     ctx.strokeStyle=color
     for(const ids of [[11,23,25,27],[11,13,15],[11,12,24,23],[12,14,16],[24,26,28]]){
       ctx.beginPath()
       for(const id of ids){
         const p=points[id]
-        if(!p.visibility)break
+        if(!p?.visibility)break
         ctx.lineTo(p.x*400,p.y*250)
       }
       ctx.stroke()
@@ -80,6 +83,7 @@ export function runExample(canvas,label,index,soft=true,easy=false){
       ctx.fillStyle=id===0?'#ab8afd':'#fff'
       ctx.beginPath();ctx.arc(p.x*400,p.y*250,id===0?16:6,0,Math.PI*2);ctx.fill()
     }
+    ctx.restore()
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
