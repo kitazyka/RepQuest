@@ -25,14 +25,15 @@ export function readCard(c){
     if(!(id===null&&slot!=='weapon')&&(!int(id,items.length-1)||items[id].slot!==slot))return null
     worn[slot]=id
   }
-  return {id:c.id,...(unpack(c.land)?{land:outpost(unpack(c.land))}:{}),look:cleanLook(c.look),interior:{pet:style.pet??null,theme:style.theme??null,stations:[...(style.stations||[])]},house:c.house?[...c.house]:null,rune:c.rune??null,floor:c.floor??0,name:c.name,level:c.level,wave:c.wave,stats:[...c.stats],skin:c.skin,perks:[...c.perks],worn}
+  const land=unpack(c.land)
+  return {id:c.id,...(land?{land:outpost(land)}:{}),look:cleanLook(c.look),interior:{pet:style.pet??null,theme:style.theme??null,stations:[...(style.stations||[])]},house:c.house?[...c.house]:null,rune:c.rune??null,floor:c.floor??0,name:c.name,level:c.level,wave:c.wave,stats:[...c.stats],skin:c.skin,perks:[...c.perks],worn}
 }
 export function encodeCard(card){
   const bytes=new TextEncoder().encode(JSON.stringify(readCard(card)))
   return 'RQ1-'+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
 }
 export function decodeCard(code){
-  if(!/^RQ1-[\w-]{1,4800}$/.test(code))return null
+  if(!/^RQ1-[\w-]{1,9100}$/.test(code))return null
   try{
     const bytes=Uint8Array.from(atob(code.slice(4).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
     return readCard(JSON.parse(new TextDecoder().decode(bytes)))
@@ -85,7 +86,7 @@ export function room(code,host,onReady,onMessage,onEnd){
       if(!host)onReady()
     })
     c.on('data',payload=>{
-      if(ended||typeof payload!=='string'||payload.length>3700)return fail()
+      if(ended||typeof payload!=='string'||payload.length>6800)return fail()
       let msg
       try{msg=JSON.parse(payload)}catch{return fail()}
       if(!msg||typeof msg.type!=='string')return fail()

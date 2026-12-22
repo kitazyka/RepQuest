@@ -142,7 +142,7 @@ export function social(getProfile,myCard,show,save){
   }
   function cards(){
     show('Обмен карточками','<p>Передайте другу код своего героя. В нём есть имя, номер гостя, уровень, волна, характеристики и снаряжение, а также руна, питомец и обстановка обеих комнат, план замка и волна обороны. Код можно прочитать и переслать.</p>'+codeBox()+
-      '<input id="incoming" placeholder="Вставьте карточку друга RQ1-…" maxlength="4804" aria-label="Карточка друга"><small id="roomError" role="status"></small>'+btn('previewCard','Посмотреть героя',true)+back)
+      '<input id="incoming" placeholder="Вставьте карточку друга RQ1-…" maxlength="9104" aria-label="Карточка друга"><small id="roomError" role="status"></small>'+btn('previewCard','Посмотреть героя',true)+back)
     $('#share').value=encodeCard(myCard())
   }
   function preview(){

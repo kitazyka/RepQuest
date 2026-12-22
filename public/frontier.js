@@ -1,4 +1,4 @@
-export const cols=33,rows=25,keep=41,total=cols*rows
+export const cols=49,rows=37,keep=41,total=cols*rows
 // Keep the original 7 × 6 plot IDs around the castle, including in old friend cards.
 const cells=Array.from({length:42},(_,i)=>[2+i%7,1+Math.floor(i/7)])
 for(let y=0;y<13;y++)for(let x=0;x<17;x++){
@@ -8,16 +8,26 @@ for(let y=0;y<13;y++)for(let x=0;x<17;x++){
 const oldIds=[]
 cells.forEach(([x,y],i)=>{oldIds[x+17*y]=i;cells[i]=[x+8,y+6]})
 export const priorSpots=oldIds.filter(i=>![keep,7,oldIds[11],oldIds[152],oldIds[208]].includes(i))
-for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+for(let y=0;y<25;y++)for(let x=0;x<33;x++){
   if(x<8||x>24||y<6||y>18)cells.push([x,y])
+}
+// Keep plot IDs stable for buildings, trips, workers and damage on the old island.
+export const shiftX=8,shiftY=6
+const island=[]
+cells.forEach(([x,y],i)=>{island[x+y*33]=i;cells[i]=[x+shiftX,y+shiftY]})
+export const islandSpots=island.filter(i=>![keep,island[8*33],island[19],island[14*33+32],island[24*33+12]].includes(i))
+for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  if(x<shiftX||x>=33+shiftX||y<shiftY||y>=25+shiftY)cells.push([x,y])
 }
 const ids=[]
 cells.forEach(([x,y],i)=>{ids[x+y*cols]=i})
 export const loc=i=>cells[i]
 export const at=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows?ids[x+y*cols]:-1
-export const gates=[at(0,8),at(19,0),at(32,14),at(12,24)]
+export const gates=[at(0,14),at(27,0),at(48,20),at(20,36)]
 export const directions=['Запад','Север','Восток','Юг']
 export const spots=ids.filter(i=>i!==keep&&!gates.includes(i))
+const buildable=new Set(spots)
+export const isPlot=i=>buildable.has(i)
 export const classic=[7,8,9,10,11,12,19,26,25,24,23,22,29,36,37,38,39,40,41]
 const neighbors=cells.map(([x,y])=>[at(x-1,y),at(x+1,y),at(x,y-1),at(x,y+1)].filter(j=>j>=0))
 export function lanes(won){
@@ -63,13 +73,40 @@ export function vicinity(i,j){
   return Math.hypot(x-u,y-v)
 }
 export const interval=3*60*60*1000
-export const workerNames=['Бруно','Лина','Финн','Люся']
-export const workforce=r=>2+Number(r.fort>=2)+Number(r.fort>=4)
-export const jobs=['Дозор','Лесопилка','Каменоломня','Мастерская','Лесоруб','Каменщик','Углекоп']
+export const handName=id=>'Рабочий '+(id+1)
+export const hireLimit=4
+export const workforce=r=>2+Number(r.fort>=2)+Number(r.fort>=4)+(r.hired||0)+(r.born||0)
+export const hirePrice=r=>({wood:8+4*(r.hired||0),stone:2*(r.hired||0)})
+function join(r,job=0){
+  const [cx,cy]=loc(keep)
+  const offsets=[[1,1],[1,-1],[-1,-1],[-2,1],[0,2],[2,0],[-2,-1],[2,1],[-1,2],[1,2]]
+  const [x,y]=offsets[r.orders.length-2]
+  r.orders.push([job,at(cx+x,cy+y)])
+}
+export function hireHand(r){
+  const {wood,stone}=hirePrice(r)
+  if((r.hired||0)>=hireLimit||r.wood<wood||r.stone<stone||r.orders.length!==workforce(r))return false
+  r.wood-=wood;r.stone-=stone;r.hired=(r.hired||0)+1
+  join(r,7)
+  return true
+}
+export const jobs=['Дозор','Лесопилка','Каменоломня','Мастерская','Лесоруб','Каменщик','Углекоп','Авто']
+export const harvesting=job=>job>=4&&job<=6
+export const generation=12*60*60*1000
+export const houseKind=20
+export const beds=r=>1+Math.min(3,r.map.reduce((count,n)=>count+Number(kindOf(n)===houseKind),0))
+export function grow(r,atTime){
+  if(!r.nextBirth||r.nextBirth>atTime)return false
+  if(r.born>=beds(r)){r.nextBirth=0;return false}
+  r.born++
+  join(r,7)
+  r.nextBirth=r.born<beds(r)?atTime+generation:0
+  return true
+}
 export const jobSites=[-1,4,16,17]
 export const workers=(r,job)=>r.orders.filter(o=>o[0]===job)
 export function assign(r,id,job,i){
-  if(!Number.isInteger(id)||id<0||id>=workforce(r)||!Number.isInteger(job)||job>3||!jobs[job]||!spots.includes(i))return false
+  if(!Number.isInteger(id)||id<0||id>=workforce(r)||!Number.isInteger(job)||job>3||!jobs[job]||!isPlot(i))return false
   if(job&&kindOf(r.map[i])!==jobSites[job])return false
   r.orders[id]=[job,i]
   return true
@@ -80,6 +117,6 @@ export function fortify(r){
   if(r.fort>=6||r.stone<stoneCost(r))return false
   r.stone-=stoneCost(r)
   r.fort++
-  if(r.orders.length<workforce(r))r.orders.push([0,at(18,13)])
+  if(r.orders.length<workforce(r))join(r)
   return true
 }

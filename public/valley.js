@@ -1,5 +1,5 @@
-import {position,deposit,inCamp,resources,supplyAt,cell,campSite} from './settlement.js'
-import {total,loc,at,keep,gates,cols,rows,lanes,kindOf,along,routes} from './frontier.js'
+import {schoolOf,position,deposit,inCamp,resources,supplyAt,cell,campSite} from './settlement.js'
+import {harvesting,total,loc,at,keep,gates,cols,rows,lanes,kindOf,along,routes} from './frontier.js'
 import {ground,stack,depth,lineBetween} from './masonry.js'
 import {building,colors} from './landscape.js'
 import {radius,bowRange} from './realm.js'
@@ -66,7 +66,7 @@ function stronghold(c,g,x,y,r,edit){
 }
 function placeSprite(c,g,x,y,k,l,color,edit){
   c.save();c.translate(x,y+16)
-  const s=edit?1.38:1.72
+  const s=edit?1.34:k===4||k===17||k===16?1.58:1.72
   c.scale(s,s)
   g.disk(1,0,4,'#1c462f55',3)
   building(g,0,0,k,l,0,color)
@@ -135,7 +135,7 @@ function rocks(g,x,y,k){
     box(x+u-7,y+v-5,3,3,k===2?'#837aca':'#cbd8e8')
   }
 }
-function campArt(g,x,y,t,progress=1){
+function campArt(g,x,y,t,progress=1,type=0){
   const {box,disk,line}=g
   disk(x,y+3,36,'#36503666',1.64);disk(x,y,34,'#c59b64',1.62)
   disk(x,y-2,32,'#e1ba7a',1.62)
@@ -148,8 +148,14 @@ function campArt(g,x,y,t,progress=1){
   }
   box(x-41,y-22,85,5,'#8e4837')
   if(progress<1){
-    for(const u of [-28,0,28]){box(x+u-6,y-8,11,30,'#81523d');box(x+u-6,y-9,11,5,'#ffcf91')}
-    box(x-30,y-20,60,8,'#132f47');box(x-28,y-18,56*progress,4,'#7aeac8')
+    for(let j=0;j<Math.floor(6*progress);j++)for(let u=-3;u<4;u++){
+      box(x+u*12-5,y+9-j*6,11,6,'#533f44');box(x+u*12-5,y+9-j*6,10,5,'#f3c592')
+    }
+    if(progress>.3)for(const u of [-36,0,36]){
+      box(x+u-3,y-34,6,52,'#633b37');box(x+u-2,y-34,3,49,'#eba558')
+    }
+    if(progress>.65)for(const d of [-1,1])line(x-18,y-43,x-18+d*24,y-10,4,'#ffe2a2')
+    box(x-30,y+22,60,8,'#132f47');box(x-28,y+24,56*Math.max(0,progress),4,'#7aeac8')
     return
   }
   for(const u of [-19,31]){
@@ -158,11 +164,20 @@ function campArt(g,x,y,t,progress=1){
       for(let j=0;j<21;j++){
         const w=Math.round(j*1.14)
         box(x+u-w-2,y-36+j*2,w*2+4,4,'#39243e')
-        box(x+u-w,y-36+j*2,w*2,2,j%6<2?'#e7f2ce':'#26778a')
+        box(x+u-w,y-36+j*2,w*2,2,j%6<2?'#e7f2ce':['#26778a','#bb4733','#435ba7'][type])
         box(x+u,y-36+j*2,w,2,'#18365666')
         if(j>10)box(x+u-j+10,y-36+j*2,(j-10)*2,2,'#38243c')
       }
       box(x+u,y-48,3,13,'#49253a');box(x+u+2,y-48,15,8,'#ff6940')
+    }else if(type===1){
+      for(const d of [-1,1]){
+        line(x+u-15*d,y+4,x+u+12*d,y-29,7,'#3d323b')
+        line(x+u-8*d,y-4,x+u+12*d,y-29,4,'#e7fcff')
+        line(x+u-15*d,y-11,x+u-2*d,y+2,4,'#ffe178')
+      }
+    }else if(type===2){
+      disk(x+u,y-11,16,'#362f48');disk(x+u,y-11,14,'#ecaf4d');disk(x+u,y-11,11,'#385496')
+      box(x+u-2,y-22,4,21,'#ffe48f');box(x+u-9,y-16,18,4,'#ffe48f')
     }else{
       disk(x+u,y-11,14,'#613a35');disk(x+u,y-12,12,'#fff2c6')
       disk(x+u,y-12,9,'#bc4942');disk(x+u,y-12,6,'#fff2c6');disk(x+u,y-12,3,'#db3b30')
@@ -185,6 +200,62 @@ function archery(g,x,y,t){
   const motion=Math.round(Math.sin(t*.006))
   for(const d of [-1,1])line(x+10,y-12+d*12+motion,x+17,y-12+motion,3,'#884323')
   box(x+9,y-23+motion,1,23,'#fff6dc')
+}
+function soldier(g,x,y,t,type){
+  if(!type)return archery(g,x,y,t)
+  const {disk,box,line}=g,ink='#232238',trim=type===1?'#e34236':'#3077ae'
+  disk(x,y,4,'#21284070',3.3)
+  for(const d of [-1,1])box(x+d*5-3,y-9,6,9,ink)
+  y+=Math.round(Math.sin(t/190))
+  box(x-11,y-20,22,16,ink);box(x-9,y-19,18,13,trim);box(x-5,y-17,10,9,'#bbc7cf')
+  disk(x,y-23,12,ink);disk(x,y-24,10,'#7892af')
+  box(x-6,y-32,10,5,'#c7e4f2');box(x-11,y-25,22,8,ink)
+  for(const d of [-1,1])box(x+d*5-1,y-23,3,4,'#ffe5a0')
+  box(x-2,y-31,4,16,'#ffe0a2');box(x-3,y-39,7,9,trim);box(x-8,y-39,8,4,trim)
+  if(type===1){
+    line(x+9,y-7,x+21,y-31,6,ink);line(x+9,y-7,x+21,y-31,3,'#ecfbff')
+    line(x+5,y-16,x+18,y-10,4,'#ffc450')
+    box(x-15,y-16,9,12,ink);box(x-13,y-14,5,8,trim)
+  }else{
+    for(const [w,h,col] of [[13,23,ink],[11,20,'#ffc16b'],[9,17,trim]]){
+      for(let j=0;j<h;j++){
+        const span=Math.min(w,(h-j)*2)
+        box(x-span+4,y-19+j,span*2,1,col)
+      }
+    }
+    box(x+2,y-17,4,13,'#fff5b4');box(x-2,y-13,12,3,'#fff5b4')
+  }
+}
+function construction(c,g,x,y,tool,u,flag,t){
+  const progress=Math.max(0,(u-.32)/.68)
+  const wall=tool==='wall'
+  const {box,line}=g
+  if(typeof tool==='number'||wall){
+    // Leave the entire plan visible as a faint silhouette behind finished rows.
+    const build=()=>wall?rampart(g,x,y,1,[false,false,false,false]):placeSprite(c,g,x,y,kindOf(tool),(tool-1)%4+1,flag,false)
+    c.save();c.globalAlpha=.31;build();c.restore()
+    for(const d of [-1,1]){
+      box(x+d*21-2,y-22,4,42,'#684027');box(x+d*21-1,y-22,2,42,'#e1a95e')
+    }
+    const height=wall?32:64,course=Math.floor(progress*8)
+    for(let j=0;j<Math.min(3,course+1);j++)for(let k=0;k<4;k++){
+      box(x-20+k*10,y+13-j*5,9,5,'#563d3e')
+      box(x-20+k*10,y+13-j*5,8,4,'#e6b583')
+    }
+    if(course){
+      const built=height*course/8
+      c.save();c.beginPath();c.rect(x-31,y+20-built,62,built);c.clip();build();c.restore()
+      if(progress<.87)line(x-21,y+12,x+20,y+12-built*.7,3,'#724528')
+    }
+    if(progress>0){
+      const xx=x-16+(Math.floor(t/140)*11)%34,yy=y+13-height*progress
+      box(xx,yy,7,4,'#ffdea3');box(xx+6,yy-5,3,3,'#ffe391')
+    }
+  }else{
+    box(x-24,y-21,48,42,'#4ab6da99')
+    c.strokeStyle='#e0ffff';c.lineWidth=3;c.strokeRect(x-23,y-20,46,40)
+  }
+  box(x-20,y+21,40,5,'#17314d');box(x-19,y+22,38*u,3,'#87ffe6')
 }
 function lightWorld(c,g,lights,night,t){
   if(night<.01)return
@@ -216,25 +287,53 @@ function lightWorld(c,g,lights,night,t){
   }
   c.restore()
 }
-function landscape(r,a,edit,damage){
-  const layer=document.createElement('canvas'),[width,height]=bounds(a)
-  layer.width=width;layer.height=height
+// Position and route data only change when the terrain or defenses change.
+function layout(r,a){
+  const [width,height]=bounds(a)
+  const tiles=Array.from({length:total},(_,i)=>{
+    const [x,y]=project(...loc(i),depth(r,i),a)
+    return {x,y,i}
+  })
+  const grid=tiles.slice().sort((i,j)=>i.y-j.y)
+  return {tiles,grid,width,height,paths:routes(r.map,r.heights),layers:[]}
+}
+// Pad the viewport so short pans don't rasterize the ground again. Zoomed-out
+// views use smaller buffers. The normal view and the building view are reused.
+function viewLayer(ctx,scene,r,a,edit,damage){
+  const {a:s,e:tx,f:ty,d:sy}=ctx.getTransform()
+  const {width,height}=scene
+  const x0=Math.max(0,-tx/s),y0=Math.max(0,-ty/sy)
+  const x1=Math.min(width,(ctx.canvas.width-tx)/s),y1=Math.min(height,(ctx.canvas.height-ty)/sy)
+  const factor=Math.min(1,2**Math.ceil(Math.log2(Math.max(.25,s,sy))))
+  const prior=scene.layers[+edit]
+  if(prior&&prior.factor===factor&&x0>=prior.left-1&&y0>=prior.top-1&&x1<=prior.right+1&&y1<=prior.bottom+1)return prior
+  const left=Math.max(0,Math.floor((x0-168)/8)*8),top=Math.max(0,Math.floor((y0-150)/8)*8)
+  const right=Math.min(width,Math.ceil((x1+168)/8)*8),bottom=Math.min(height,Math.ceil((y1+150)/8)*8)
+  const layer=prior?.layer||document.createElement('canvas')
+  const w=Math.ceil((right-left)*factor),h=Math.ceil((bottom-top)*factor)
+  if(layer.width!==w)layer.width=w
+  if(layer.height!==h)layer.height=h
   const c=layer.getContext('2d'),g=tools(c),z=Math.floor(r.won/5)%6
+  c.setTransform(factor,0,0,factor,-left*factor,-top*factor)
   const {box,disk}=g,active=lanes(r.won%90)
-  const spot=i=>project(...loc(i),depth(r,i),a)
-  const order=Array.from({length:total},(_,i)=>i).sort((i,j)=>spot(i)[1]-spot(j)[1])
-  box(0,0,width,height,'#4599ac')
-  for(let j=0;j<800;j++)box(j*643%width,j*739%height,8+j%18,3,'#9befe670')
-  coast(g,width,height)
-  const grid=[],mines=[],lights=[]
-  for(const i of order){
-    const h=depth(r,i),[x,y]=spot(i),[u,v]=loc(i)
+  const spot=i=>[scene.tiles[i].x,scene.tiles[i].y]
+  const grid=scene.grid.filter(p=>p.x>=left-82&&p.x<=right+82&&p.y>=top-76&&p.y<=bottom+108)
+  box(left,top,w/factor,h/factor,'#4599ac')
+  if(left<48||top<48||right>width-48||bottom>height-48){
+    for(let j=0;j<800;j++)box(j*643%width,j*739%height,8+j%18,3,'#9befe670')
+    coast(g,width,height)
+  }
+  const mines=[],lights=[],builds=[]
+  for(const {x,y,i} of grid){
+    const h=depth(r,i),[u,v]=loc(i)
     const left=x-28,top=y-25
     const base=grass[z][(Math.floor(u/3)+Math.floor(v/3)+Math.round(Math.sin(u*.75+v)))%4]
     box(left,top,56,66,'#614a55')
     box(left,top,56,62,'#ae7657')
     box(left,top,56,54,'#537954')
-    box(left,top,56,50,h<0?'#976a50':base)
+    // Cover the last fractional texel of each face at overview scale.
+    const topY=Math.floor(top*factor)/factor
+    box(left,topY,56,Math.ceil((top+50-topY)*factor)/factor,h<0?'#976a50':base)
     if(h<0){
       box(left+2,top+2,52,10,'#5e4545')
       box(left+2,top+8,52,38,'#b58661')
@@ -268,9 +367,8 @@ function landscape(r,a,edit,damage){
       }
     }
 
-    grid.push({x,y,i})
   }
-  const paths=routes(r.map,r.heights),road=new Set()
+  const paths=scene.paths,road=new Set()
   for(const lane of active){
     const path=paths[lane]
     for(let j=0;j<path.length-1;j++){
@@ -294,10 +392,11 @@ function landscape(r,a,edit,damage){
     let {x,y}=tile
     if(r.map[i]&&r.pins?.[i]!=null){const p=position(r,i);[x,y]=project(p.x,p.y,depth(r,i),a)}
     const n=r.map[i],k=kindOf(n),gate=gates.indexOf(i)
+    if(n&&!damage[i]&&!stack(n))builds.push({x,y,i,k})
     if(i===keep){
       lights.push([x,y+11,125],[x-21,y-17,47],[x+21,y-17,47])
     }else if(gate>=0&&active.includes(gate))lights.push([x,y,88])
-    else if(!damage[i]&&n&&(k<=4||[9,10,13,15,17,18].includes(k))){
+    else if(!damage[i]&&n&&(k<=4||[9,10,13,15,17,18,20].includes(k))){
       lights.push([x,y-(k===13||k===15?19:1),k===15?120:65,[1,3,10,13].includes(k)])
     }
     if(i===keep)stronghold(c,g,x,y,r,edit)
@@ -333,7 +432,7 @@ function landscape(r,a,edit,damage){
       }
     }
   }
-  return {layer,grid,lights,mines}
+  return scene.layers[+edit]={layer,left,top,right,bottom,factor,lights,mines,builds}
 }
 function worker(g,x,y,col,carry,t,guard=false){
   const {box,disk,line}=g,ink='#2e263c',step=Math.round(Math.sin(t*.009))
@@ -375,21 +474,43 @@ function sea(c,w,h,t){
 }
 export function painter(canvas){
   const c=canvas.getContext('2d'),g=tools(c)
-  let bg,key='',a=0
-  function paint(r,p,t,f,edit=false,turn=0,preview=[],camera,selected=-1,choice=-1,order=null,light=0,aimed=null){
+  let scene,structures=[],sites=[],key='',a=0,hits=[],displayScale=1
+  function paint(r,p,t,f,edit=false,turn=0,preview=[],camera,selected=-1,choice=-1,order=null,light=0,aimed=null,school=0){
     a=turn
     const damage=f?.damage||r.damage||{}
     const gridMode=edit&&!order
-    const hash=[JSON.stringify(r.pins),JSON.stringify(r.camps),r.map.join(),r.heights.join(),r.fort,r.flag,r.won,a,+gridMode,Object.keys(damage)].join('|')
-    if(hash!==key){
-      bg=landscape(r,a,gridMode,damage);key=hash
+    const hash=[r.fort,r.flag,r.won,a,Object.keys(damage)].join('|')
+    if(!scene||scene.map!==r.map||key!==hash){
+      scene=layout(r,a);scene.map=r.map;key=hash
     }
-    if(camera)camera.prepare(c,bg.layer.width,bg.layer.height)
-    else c.setTransform(canvas.width/bg.layer.width,0,0,canvas.height/bg.layer.height,0,0)
-    c.imageSmoothingEnabled=c.getTransform().a<1
-    sea(c,bg.layer.width,bg.layer.height,t)
-    c.drawImage(bg.layer,0,0)
-    const spot=i=>project(...loc(i),depth(r,i),a)
+    if(camera)camera.prepare(c,scene.width,scene.height)
+    else c.setTransform(canvas.width/scene.width,0,0,canvas.height/scene.height,0,0)
+    displayScale=camera?.scale||1
+    const bg=viewLayer(c,scene,r,a,gridMode,damage)
+    c.imageSmoothingEnabled=c.getTransform().a<bg.factor
+    sea(c,scene.width,scene.height,t)
+    c.drawImage(bg.layer,bg.left,bg.top,bg.layer.width/bg.factor,bg.layer.height/bg.factor)
+    structures=bg.builds;sites=bg.mines
+    if(!gridMode&&displayScale>.39)for(const {x,y,k} of structures){
+      if(k===4){
+        const angle=t*.005
+        for(let j=0;j<4;j++){
+          g.box(x-4+7*Math.cos(angle+j*Math.PI/2),y+5+7*Math.sin(angle+j*Math.PI/2),2,2,'#fffae6')
+        }
+        if(r.logs||r.orders.some(([job])=>job===1)){
+          const u=t%850/850
+          g.box(x-18-9*u,y+9-14*Math.sin(Math.PI*u),3,3,'#ffdf84')
+        }
+      }else if(k===17){
+        for(let j=0;j<3;j++){
+          const u=(t/2400+j/3)%1
+          c.globalAlpha=(1-u)*.74
+          g.disk(x+11+9*u,y-35-u*22,3+Math.floor(u*3),'#ffecd3')
+        }
+        c.globalAlpha=1
+      }
+    }
+    const spot=i=>[scene.tiles[i].x,scene.tiles[i].y]
     const point=(path,d)=>{
       const i=Math.floor(d),h=depth(r,path[i]),h2=depth(r,path[i+1]??path[i])
       return project(...along(d,path),h+(h2-h)*(d-i),a)
@@ -398,12 +519,27 @@ export function painter(canvas){
       const [x,y]=spot(gates[lane])
       diamond(c,x,y-28+Math.sin(t*.005)*4,9,'#ff553b')
     }
+    hits=[]
+    function figure(type,id,x,y,color,carry=false){
+      const chosen=order?.type===type&&order.id===id&&(order.type!=='bow'||!order.p)
+      const tag={type,id,x,y:y-16}
+      hits.push(tag)
+      if(chosen){
+        c.beginPath();c.ellipse(x,y-2,20,9,0,0,Math.PI*2)
+        c.fillStyle='#15394b96';c.fill()
+        c.strokeStyle='#fff7ae';c.lineWidth=3;c.stroke()
+        const bob=Math.round(Math.sin(t*.006)*2)
+        poly(c,[[x-9,y-47+bob],[x+9,y-47+bob],[x,y-38+bob]],'#fff4a3')
+      }
+      if(type==='bow')soldier(g,x,y,t,schoolOf(r,r.bows[id]))
+      else worker(g,x,y,color,carry,t+id*90,type==='hero')
+    }
     const now=Date.now(),busy=new Set()
     const marker=p=>project(p.x,p.y,depth(r,cell(p)),a)
     const lights=bg.lights.slice()
     for(const camp of r.camps||[]){
       const [x,y]=marker(camp)
-      campArt(g,x,y,t,Math.min(1,1-(camp.ready-now)/12000))
+      campArt(g,x,y,t,Math.min(1,1-(camp.ready-now)/12000),camp.type??0)
       if(camp.ready<=now)lights.push([x+2,y+12,113])
     }
     const phase=Math.cos(2*Math.PI*((now-(r.dawn||0))%180000)/180000)
@@ -427,20 +563,24 @@ export function painter(canvas){
         c.beginPath();c.ellipse(x,y-9,tileW*bowRange(r,b),tileH*bowRange(r,b),0,0,Math.PI*2)
         c.fillStyle='#b9ffbd33';c.fill();c.strokeStyle='#d5fff9';c.lineWidth=2;c.stroke()
       }
-      archery(g,x,y,t)
+      figure('bow',j,x,y)
+      if(f&&schoolOf(r,b)===2){
+        const shield=f.shields.find(u=>u.id===j)
+        g.box(x-13,y-46,26,4,'#25344a');g.box(x-12,y-45,24*shield.guard/48,2,'#83ecff')
+      }
     }
     if(order?.p&&['camp','bow'].includes(order.type)){
       const p=order.p,[x,y]=marker(p),bow=order.type==='bow'
-      const size=bow?bowRange(r,p):1.28
+      const size=bow?bowRange(r,{...p,camp:r.bows[order.id].camp}):1.28
       c.beginPath();c.ellipse(x,y,tileW*size,tileH*size,0,0,Math.PI*2)
       c.strokeStyle=bow||campSite(r,p,order.id)?'#d5fff9':'#ff6458'
       c.lineWidth=4;c.stroke()
       c.globalAlpha=.7
-      if(bow)archery(g,x,y+9-stack(r.map[cell(p)])*6,t)
-      else campArt(g,x,y,t)
+      if(bow)soldier(g,x,y+9-stack(r.map[cell(p)])*6,t,schoolOf(r,r.bows[order.id]))
+      else campArt(g,x,y,t,1,order.id<0?school:r.camps[order.id].type??0)
       c.globalAlpha=1
     }
-    if(gridMode)for(const [job,i] of r.orders)if(job>=4){
+    if(gridMode)for(const [job,i] of r.orders)if(harvesting(job)){
       const [x,y]=spot(i)
       c.beginPath();c.arc(x,y,21,0,Math.PI*2);c.fillStyle='#8c343770';c.fill()
       g.line(x-9,y-9,x+9,y+9,4,'#ffe6b1');g.line(x-9,y+9,x+9,y-9,4,'#ffe6b1')
@@ -465,7 +605,7 @@ export function painter(canvas){
     }
     for(const i of preview){
       const [x,y]=spot(i)
-      const denied=inCamp(r,i)||r.orders.some(([job,j])=>job>=4&&i===j)
+      const denied=inCamp(r,i)||r.orders.some(([job,j])=>harvesting(job)&&i===j)
       g.box(x-26,y-23,52,46,denied?'#eb4a47bc':'#ffe071bd')
     }
     for(const q of r.queue||[]){
@@ -476,34 +616,36 @@ export function painter(canvas){
         const u=Math.min(1,(now-q.start)/(q.end-q.start)),path=lineBetween(q.from,q.i)
         const d=Math.min(1,u/.39,(1-u)/.39),cut=u>.39&&u<.61
         const [tx,ty]=point(path,(path.length-1)*d)
-        worker(g,tx+9,ty+10+(cut?Math.sin(t/65)*4:0),'#ffbd50',u>=.61,t)
+        figure('work',q.hand,tx+9,ty+10+(cut?Math.sin(t/65)*4:0),'#ffbd50',u>=.61)
         if(u>=.61&&deposit(q.i)>0)rocks(g,tx+9,ty-31,deposit(q.i))
         g.box(x-19,y+18,38,5,'#17314d');g.box(x-18,y+19,36*u,3,'#87ffe6')
         continue
       }
-      c.globalAlpha=.6
-      g.box(x-24,y-21,48,42,'#4ab6da')
-      c.strokeStyle='#e0ffff';c.lineWidth=3;c.strokeRect(x-23,y-20,46,40)
-      c.globalAlpha=1
-      if(now<q.start||busy.has(q.hand))continue
+      const u=Math.min(1,Math.max(0,(now-q.start)/(q.end-q.start)))
+      if(q.tool!=='camp')construction(c,g,x,y,q.tool,u,colors[r.flag],t)
+      if(!u||busy.has(q.hand))continue
       busy.add(q.hand)
-      const u=Math.min(1,(now-q.start)/(q.end-q.start)),path=lineBetween(q.from,q.i)
-      const [tx,ty]=point(path,(path.length-1)*Math.min(1,u*1.3))
-      worker(g,tx,ty,'#ffbd50',u<.76,t)
-      g.box(x-19,y-21,38,5,'#17314d');g.box(x-18,y-20,36*u,3,'#87ffe6')
+      const path=lineBetween(q.from,q.i)
+      const [tx,ty]=point(path,(path.length-1)*Math.min(1,u/.32))
+      const working=u>=.32
+      figure('work',q.hand,tx-(working?23:0),ty+12+(working?Math.sin(t/74)*3:0),'#ffbd50',!working)
     }
     if(!edit||choice===-1)r.orders.forEach(([job,i],j)=>{
       if(busy.has(j))return
       const [x,y]=marker(position(r,i))
-      worker(g,x+(j%2?12:-12),y+9-(damage[i]?0:stack(r.map[i])*6),job?'#ffbf43':'#68c4ff',false,t+j*90)
+      const slot=r.orders.slice(0,j).filter(([,at])=>at===i).length
+      const post=!job&&!r.map[i]
+      const dx=post?(slot%3===0?0:slot%3===1?26:-26):(slot%2?1:-1)*(x<scene.width/2?-1:1)*30
+      const dy=post?5+Math.floor(slot/3)*26:20+Math.floor(slot/2)*26
+      figure('work',j,x+dx,y+dy-(damage[i]?0:stack(r.map[i])*6),job?'#ffbf43':'#68c4ff')
     })
-    if(!edit)for(let j=0;j<4;j++)if(r.crew&(1<<j)){
+    if(!gridMode)for(let j=0;j<4;j++)if(r.crew&(1<<j)){
       const [x,y]=spot([0,17,33,27][j])
-      worker(g,x+10,y+9,colors[j],false,t)
+      figure('crew',j,x+17,y+14,colors[j])
     }
     if(r.ally){const [x,y]=spot(32);pennant(c,x,y,'#47efff')}
     const [hx,hy]=spot(keep)
-    if(!edit)worker(g,hx-31,hy+28,colors[p.skin%6],false,t,true)
+    if(!gridMode)figure('hero',0,hx-31,hy+28,colors[p.skin%6])
     if(!f)return
     for(const m of f.enemies){
       if(!m.hp||m.at>f.t)continue
@@ -525,23 +667,54 @@ export function painter(canvas){
     for(const s of f.shots){
       const [x,y]=project(s.u.x,s.u.y,depth(r,s.u.i??keep),a)
       const [u,v]=project(s.x,s.y,depth(r,at(Math.round(s.x),Math.round(s.y))),a)
+      if(s.u.k===21||s.u.k===22){
+        c.beginPath();c.arc(x,y-6,32+(4-s.life)*5,-2.5,1.9)
+        c.strokeStyle=s.u.k===21?'#fff5bd':'#86eaff';c.lineWidth=s.life+1;c.stroke()
+        continue
+      }
       g.line(x,y-26,u,v-10,2,['#ffed91','#9bffff','#ff8844','#f39aff'][s.u.k]||'#59faff')
       g.disk(u,v-10,s.life+1,'#ffffb4')
     }
   }
+  paint.invalidate=()=>{key=''}
+  paint.actor=(u,v)=>{
+    let best=null,score=Infinity
+    for(const entry of hits){
+      const dx=Math.abs(entry.x-u),dy=Math.abs(entry.y-v)
+      const reach=Math.max(16,Math.min(32,18/displayScale))
+      const weight=(dx/reach)**2+(dy/Math.max(22,reach))**2
+      if(weight<=1&&weight<score){score=weight;best=entry}
+    }
+    return best
+  }
+  paint.structure=(u,v)=>{
+    let best=null,score=Infinity
+    for(const entry of structures){
+      const dx=Math.abs(entry.x-u),dy=Math.abs(entry.y-7-v)
+      const d=dx*dx+dy*dy
+      if(dx<=21&&dy<=22&&d<score){score=d;best=entry}
+    }
+    if(!best)for(const entry of sites){
+      const dx=Math.abs(entry.x-u),dy=Math.abs(entry.y-(deposit(entry.i)===0?10:4)-v)
+      if(dx<=19&&dy<=22)return entry
+    }
+    return best
+  }
+  paint.locate=(type,id)=>hits.find(p=>p.type===type&&p.id===id)
   paint.pick=(u,v)=>{
-    if(!bg)return -1
-    // The top face, never a tall sprite, owns the touch.
-    for(let j=bg.grid.length-1;j>=0;j--){
-      const {x,y,i}=bg.grid[j]
-      if(u>=x-28&&u<x+28&&v>=y-25&&v<y+25)return i
+    if(!scene)return -1
+    // A height change can shift a tile vertically by at most 12 world pixels.
+    const tx=(u-scene.width/2)/tileW,ty=(v-scene.height/2)/tileH
+    for(let row=Math.round(ty)+1;row>=Math.round(ty)-1;row--){
+      const [x,y]=rotate(Math.round(tx),row,(4-a)%4)
+      const tile=scene.tiles[at(x+(cols-1)/2,y+(rows-1)/2)]
+      if(tile&&v>=tile.y-25&&v<tile.y+25)return tile.i
     }
     return -1
   }
-  paint.coords=(u,v)=>{
-    const i=paint.pick(u,v)
+  paint.coords=(u,v,i=paint.pick(u,v))=>{
     if(i<0)return {x:-1,y:-1}
-    const {x,y}=bg.grid.find(g=>g.i===i)
+    const {x,y}=scene.tiles[i]
     const [dx,dy]=rotate((u-x)/tileW,(v-y)/tileH,(4-a)%4)
     const [col,row]=loc(i)
     return {x:Math.round((col+dx)*10)/10,y:Math.round((row+dy)*10)/10}
