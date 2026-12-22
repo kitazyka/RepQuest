@@ -2,7 +2,7 @@ import {schoolOf,position,deposit,inCamp,resources,supplyAt,cell,campSite} from 
 import {harvesting,total,loc,at,keep,gates,cols,rows,lanes,kindOf,along,routes} from './frontier.js'
 import {ground,stack,depth,lineBetween} from './masonry.js'
 import {building,colors} from './landscape.js'
-import {radius,bowRange} from './realm.js'
+import {radius,bowRange,postAt,heroRank,reach} from './realm.js'
 import {tools} from './art.js'
 
 const grass=[['#92bf62','#99c567','#94c265','#9cc96b'],['#e1ac55','#eab963','#d59d49','#ebb75c'],['#dcf6ff','#cfe8ff','#ecf6ff','#dbf3ee'],['#c590c5','#cf98da','#b487c4','#d29fd2'],['#e8c473','#edc575','#e9bb78','#fbd985'],['#7799b5','#8c9ec4','#879bc9','#7b8fa8']]
@@ -434,7 +434,7 @@ function viewLayer(ctx,scene,r,a,edit,damage){
   }
   return scene.layers[+edit]={layer,left,top,right,bottom,factor,lights,mines,builds}
 }
-function worker(g,x,y,col,carry,t,guard=false){
+function worker(g,x,y,col,carry,t,guard=false,role=0){
   const {box,disk,line}=g,ink='#2e263c',step=Math.round(Math.sin(t*.009))
   disk(x,y,4,'#29384a5a',3.3)
   for(const d of [-1,1])box(x+d*5-3,y-5,6,6+d*step,ink)
@@ -451,6 +451,12 @@ function worker(g,x,y,col,carry,t,guard=false){
     box(x-3,y-36,7,6,col);box(x-7,y-36,6,3,col)
     line(x+8,y-7,x+17,y-25,5,ink);line(x+8,y-7,x+17,y-25,3,'#fff8d6')
     line(x+5,y-14,x+15,y-9,3,'#ffb934')
+  }else if(role===1){
+    line(x+13,y-1,x+13,y-30,4,ink);disk(x+13,y-32,5,'#a9fdff')
+    box(x-11,y-28,22,5,'#6255a9');box(x-6,y-35,12,8,'#807ae4');box(x-3,y-40,6,6,'#aeb4ff')
+  }else if(role===2){
+    line(x+5,y-9,x+19,y-17,10,ink);line(x+6,y-10,x+19,y-18,5,'#716683')
+    box(x+16,y-21,6,9,'#ffb954')
   }else if(carry){
     box(x-13,y-48,26,13,ink);box(x-11,y-46,23,9,'#a85e3a')
     disk(x+8,y-42,4,'#ffce87');box(x+7,y-43,3,3,'#91422e')
@@ -474,6 +480,7 @@ function sea(c,w,h,t){
 }
 export function painter(canvas){
   const c=canvas.getContext('2d'),g=tools(c)
+  const walking=new Map()
   let scene,structures=[],sites=[],key='',a=0,hits=[],displayScale=1
   function paint(r,p,t,f,edit=false,turn=0,preview=[],camera,selected=-1,choice=-1,order=null,light=0,aimed=null,school=0){
     a=turn
@@ -521,7 +528,22 @@ export function painter(canvas){
     }
     hits=[]
     function figure(type,id,x,y,color,carry=false){
-      const chosen=order?.type===type&&order.id===id&&(order.type!=='bow'||!order.p)
+      const key=type+id,move=walking.get(key)
+      if(move){
+        const dx=x-move.x,dy=y-move.y,d=Math.hypot(dx,dy)
+        const u=(performance.now()-move.start)/Math.max(300,Math.min(1650,d*5))
+        if(f||!t||u>=1||d<4||a!==move.turn)walking.delete(key)
+        else{
+          c.save()
+          c.setLineDash([6,7]);c.lineWidth=3;c.strokeStyle='#fff9c6'
+          c.beginPath();c.moveTo(move.x+dx*u,move.y+dy*u);c.lineTo(x,y);c.stroke()
+          c.restore()
+          diamond(c,x,y,10,'#343045');diamond(c,x,y,6,'#ffe997')
+          x=move.x+dx*u
+          y=move.y+dy*u-4*Math.abs(Math.sin(u*d*.085))
+        }
+      }
+      const chosen=order?.type===type&&order.id===id
       const tag={type,id,x,y:y-16}
       hits.push(tag)
       if(chosen){
@@ -532,7 +554,10 @@ export function painter(canvas){
         poly(c,[[x-9,y-47+bob],[x+9,y-47+bob],[x,y-38+bob]],'#fff4a3')
       }
       if(type==='bow')soldier(g,x,y,t,schoolOf(r,r.bows[id]))
-      else worker(g,x,y,color,carry,t+id*90,type==='hero')
+      else if(type==='crew'&&id===0)soldier(g,x,y,t,0)
+      else{
+        worker(g,x,y,color,carry,t+id*90,type==='hero',type==='crew'?id:0)
+      }
     }
     const now=Date.now(),busy=new Set()
     const marker=p=>project(p.x,p.y,depth(r,cell(p)),a)
@@ -545,6 +570,14 @@ export function painter(canvas){
     const phase=Math.cos(2*Math.PI*((now-(r.dawn||0))%180000)/180000)
     const night=light===2?0:light===1?1:Math.max(0,Math.min(1,.5-phase))
     lightWorld(c,g,lights,edit?night*.74:night,t)
+    if(order&&(order.type==='hero'||order.type==='crew'||order.type==='work'&&!r.orders[order.id][0])){
+      const hero=order.type==='hero',work=order.type==='work'
+      const i=work?r.orders[order.id][1]:postAt(r,hero?0:order.id+1)
+      const [x,y]=marker(position(r,i))
+      const size=reach(r,i,hero||work?0:order.id,hero?heroRank(r):work?1+Math.floor(r.fort/3):2)
+      c.beginPath();c.ellipse(x,y,tileW*size,tileH*size,0,0,Math.PI*2)
+      c.fillStyle='#b9ffbd33';c.fill();c.strokeStyle='#e2fff9';c.lineWidth=2;c.stroke()
+    }
     if(order?.type==='work'){
       for(const {i,x,y} of bg.mines){
         const id=deposit(i)
@@ -569,15 +602,13 @@ export function painter(canvas){
         g.box(x-13,y-46,26,4,'#25344a');g.box(x-12,y-45,24*shield.guard/48,2,'#83ecff')
       }
     }
-    if(order?.p&&['camp','bow'].includes(order.type)){
-      const p=order.p,[x,y]=marker(p),bow=order.type==='bow'
-      const size=bow?bowRange(r,{...p,camp:r.bows[order.id].camp}):1.28
-      c.beginPath();c.ellipse(x,y,tileW*size,tileH*size,0,0,Math.PI*2)
-      c.strokeStyle=bow||campSite(r,p,order.id)?'#d5fff9':'#ff6458'
+    if(order?.p&&order.type==='camp'){
+      const [x,y]=marker(order.p)
+      c.beginPath();c.ellipse(x,y,tileW*1.28,tileH*1.28,0,0,Math.PI*2)
+      c.strokeStyle=campSite(r,order.p,order.id)?'#d5fff9':'#ff6458'
       c.lineWidth=4;c.stroke()
       c.globalAlpha=.7
-      if(bow)soldier(g,x,y+9-stack(r.map[cell(p)])*6,t,schoolOf(r,r.bows[order.id]))
-      else campArt(g,x,y,t,1,order.id<0?school:r.camps[order.id].type??0)
+      campArt(g,x,y,t,1,order.id<0?school:r.camps[order.id].type??0)
       c.globalAlpha=1
     }
     if(gridMode)for(const [job,i] of r.orders)if(harvesting(job)){
@@ -634,18 +665,22 @@ export function painter(canvas){
       if(busy.has(j))return
       const [x,y]=marker(position(r,i))
       const slot=r.orders.slice(0,j).filter(([,at])=>at===i).length
-      const post=!job&&!r.map[i]
+      const post=!job&&(!r.map[i]||stack(r.map[i]))
       const dx=post?(slot%3===0?0:slot%3===1?26:-26):(slot%2?1:-1)*(x<scene.width/2?-1:1)*30
       const dy=post?5+Math.floor(slot/3)*26:20+Math.floor(slot/2)*26
-      figure('work',j,x+dx,y+dy-(damage[i]?0:stack(r.map[i])*6),job?'#ffbf43':'#68c4ff')
+      const patrol=!job&&!f&&!stack(r.map[i])?Math.round(Math.sin(t*.0016+j)*8):0
+      const sawing=job===1&&r.logs&&t?Math.max(0,Math.sin(t*.012))*5:0
+      figure('work',j,x+dx+patrol,y+dy-sawing-(damage[i]?0:stack(r.map[i])*6),job?'#ffbf43':'#68c4ff')
     })
-    if(!gridMode)for(let j=0;j<4;j++)if(r.crew&(1<<j)){
-      const [x,y]=spot([0,17,33,27][j])
-      figure('crew',j,x+17,y+14,colors[j])
+    if(!gridMode){
+      for(let j=0;j<3;j++)if(r.crew&(1<<j)){
+        const i=postAt(r,j+1),[x,y]=marker(position(r,i))
+        figure('crew',j,x+(r.map[i]&&!stack(r.map[i])?23:0),y+9-stack(r.map[i])*6,colors[j])
+      }
+      const gate=postAt(r,0),[x,y]=marker(position(r,gate))
+      figure('hero',0,x-(gate===keep?31:0),y+(gate===keep?28:9-stack(r.map[gate])*6),colors[p.skin%6])
     }
     if(r.ally){const [x,y]=spot(32);pennant(c,x,y,'#47efff')}
-    const [hx,hy]=spot(keep)
-    if(!gridMode)figure('hero',0,hx-31,hy+28,colors[p.skin%6])
     if(!f)return
     for(const m of f.enemies){
       if(!m.hp||m.at>f.t)continue
@@ -701,6 +736,12 @@ export function painter(canvas){
     return best
   }
   paint.locate=(type,id)=>hits.find(p=>p.type===type&&p.id===id)
+  paint.tile=i=>scene?.tiles[i]
+  paint.walk=(type,id)=>{
+    const start=paint.locate(type,id)
+    if(start&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      walking.set(type+id,{x:start.x,y:start.y+16,turn:a,start:performance.now()})
+  }
   paint.pick=(u,v)=>{
     if(!scene)return -1
     // A height change can shift a tile vertically by at most 12 world pixels.

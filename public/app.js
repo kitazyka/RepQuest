@@ -90,6 +90,8 @@ try{
 }catch{readError=true;notify('Не удалось прочитать сохранение. Запись отключена.')}
 if(!guestId)guestId=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
 ensureGear(p);prepare(p);delete p.exam;delete p.cursed;delete p.openWave;realm(p)
+// A new settlement puts the first worker on gathering duty. Keep saved orders intact.
+if(!returning&&!readError)p.realm.orders[0][0]=7
 const school=learning(()=>p,show,save,drawProfile)
 const academy=classroom(()=>p,show,save,drawProfile)
 const path=journey(state,()=>p,show,save,drawProfile,close)

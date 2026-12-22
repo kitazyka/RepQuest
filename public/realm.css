@@ -135,3 +135,22 @@ body:not(.viewer) .stage:not(.march)>:not(#domain,#worldTabs),body.viewer :is(#d
   #domain:has(#command:not([hidden])) #mapView{height:clamp(128px,calc(100dvh - 440px),195px)}
   #command #crewNote{padding-block:3px}
 }
+#crewTitle{font-size:14px;font-weight:700;color:var(--honey);padding:8px 3px 1px}
+#command #crewActions button{background:color-mix(in srgb,var(--leaf) 7%,transparent);color:var(--leaf);font-weight:600}
+#command #crewActions button[aria-pressed=true]{background:color-mix(in srgb,var(--leaf) 19%,transparent)}
+#crewNote{line-height:1.35;min-height:2.7em}
+#command .commands button{font-weight:600}
+#command .crewRow[hidden],#command #crewTitle[hidden]{display:none}
+.specialists{display:grid;gap:8px}
+.specialists article{background:var(--night);border:1px solid var(--rule);border-radius:11px;padding:12px}
+#content .specialists p{margin:4px 0 7px;font-size:14px}
+.specialists strong{color:var(--leaf)}
+.specialists small{color:var(--mist)}
+.landTools{gap:4px;padding-inline:6px}
+.landTools button{padding-inline:3px}
+.landTools button:last-child{flex-basis:32px}
+@media(max-width:370px){
+  .landTools button{font-size:11.5px}
+  #command #crewActions button{padding-inline:2px}
+  #command #crewRail button{min-width:80px;padding-inline:4px}
+}

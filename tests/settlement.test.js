@@ -2,8 +2,48 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {generation,beds,at,assign,hireHand,fortify,workforce,loc,keep} from '../public/frontier.js'
 import {finishJobs,blueprint} from '../public/masonry.js'
-import {step,siege,defenses,realm,effort,validRealm,change,resolve,outpost,unpack} from '../public/realm.js'
+import {postAt,postGuard,roadPost,step,siege,defenses,realm,effort,validRealm,change,resolve,outpost,unpack} from '../public/realm.js'
 import {recruitClass,dispatch,fieldOrder,recall,train,setCamp,deploy} from '../public/settlement.js'
+
+test('Герой и нанятые защитники держат назначенные позиции в бою, повторе и карточке друга',()=>{
+  const r=realm({},100)
+  assert.equal(postAt(r,0),keep)
+  const first=roadPost(r)
+  assert.ok(siege(r).paths[0].includes(first))
+  assert.ok(!postGuard(r,1,first))
+  assert.ok(postGuard(r,0,first))
+  r.crew=15
+  assert.ok(!postGuard(r,1,first))
+  for(let id=1;id<=3;id++)assert.ok(postGuard(r,id,roadPost(r)))
+  assert.ok(!postGuard(r,4,roadPost(r)))
+  assert.ok(!postGuard(r,0,6))
+  const saved=r.posts.slice()
+  resolve(r,0,200,true)
+  assert.ok(postGuard(r,0,keep))
+  assert.ok(validRealm(r))
+  for(const plan of [r.report,unpack(outpost(r.report))]){
+    assert.deepEqual(plan.posts,saved)
+    const units=defenses(plan)
+    for(const [id,person] of [5,1,2,3].entries())assert.equal(units.find(u=>u.person===person).i,saved[id])
+  }
+  const bad=outpost(r)
+  bad[10][2][0]=-1
+  assert.equal(unpack(bad),undefined)
+  assert.equal(postAt(r,0),keep)
+})
+test('Позиции на стене разрешены, во рву и на стройке запрещены',()=>{
+  const r=realm({},100),i=at(26,18)
+  r.heights[i]=-1
+  assert.ok(!postGuard(r,0,i))
+  r.heights[i]=0
+  assert.ok(change(r,i,0,100))
+  assert.ok(!postGuard(r,0,i))
+  finishJobs(r,50000)
+  assert.ok(!postGuard(r,0,i))
+  r.map[i]=49
+  assert.ok(postGuard(r,0,i))
+  assert.ok(defenses(r).find(u=>u.person===5).range>1.8)
+})
 
 test('Рабочий приносит груз только после возвращения. Рейсы заканчиваются без занятий',()=>{
   const p={},r=realm(p,0)

@@ -186,8 +186,12 @@ export function recruitClass(r,id,now){
   staffSchools(r,now)
   return true
 }
+export function canGuard(r,i){
+  return isPlot(i)&&r.heights[i]>=0&&!inCamp(r,i)&&!r.damage[i]&&
+    (!r.map[i]||[12,14].includes(kindOf(r.map[i])))&&!r.queue.some(q=>q.i===i&&q.tool!=='haul')
+}
 export function deploy(r,id,p,now){
-  if(!r.bows[id]||r.bows[id].ready>now||!pointOK(p)||!spots.includes(cell(p))||r.heights[cell(p)]<0)return false
+  if(!r.bows[id]||r.bows[id].ready>now||!pointOK(p)||!canGuard(r,cell(p)))return false
   if(r.bows.some((q,j)=>j!==id&&distance(q,p)<.36))return false
   Object.assign(r.bows[id],p)
   return true

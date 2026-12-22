@@ -25,10 +25,17 @@ export function mapView(canvas,tap,draw,actor){
     if(!sw||!sh)return
     if(sw!==w||sh!==h||width!==W||height!==H){
       const all=scale&&scale<=fit+.001
+      // The command panel can change the canvas height mid-selection.
+      const keepView=scale&&!all&&width===W&&height===H
+      const u=keepView?(w/2-x)/scale:0,v=keepView?(h/2-y)/scale:0
+      const zoomed=scale>home+.001
       w=sw;h=sh;W=width;H=height
       fit=Math.min(w/W,h/H)
       home=Math.max(fit,clamp(w/525,.63,1.04))
-      center(all)
+      if(keepView){
+        scale=zoomed?clamp(scale,home,Math.max(1.75,home*2)):home
+        x=w/2-u*scale;y=h/2-v*scale;apply()
+      }else center(all)
     }
     const dw=Math.round(w*ratio),dh=Math.round(h*ratio)
     if(canvas.width!==dw||canvas.height!==dh){canvas.width=dw;canvas.height=dh}

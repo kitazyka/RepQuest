@@ -1,10 +1,10 @@
-import {schoolOf,position,pinFor,roomFor,garrison,cell,validCompany,dispatch,inCamp,deposit} from './settlement.js'
+import {schoolOf,position,pinFor,roomFor,garrison,cell,validCompany,dispatch,inCamp,deposit,canGuard} from './settlement.js'
 import {finishJobs,ground,validSite,stack,depth,schedule} from './masonry.js'
-import {generation,houseKind,beds,harvesting,classic,priorSpots,islandSpots,shiftX,shiftY,hireLimit,spots,loc,at,keep,total,kindOf,solid,along,lanes,routes,interval,vicinity,workforce,workers,jobSites,walls} from './frontier.js'
+import {isPlot,generation,houseKind,beds,harvesting,classic,priorSpots,islandSpots,shiftX,shiftY,hireLimit,spots,loc,at,keep,total,kindOf,solid,along,lanes,routes,interval,vicinity,workforce,workers,jobSites,walls} from './frontier.js'
 export {spots,kindOf} from './frontier.js'
 export const regions=['Зелёный мыс','Янтарные холмы','Северный фьорд','Лиловый бор','Коралловый берег','Лунный предел','Волчья гряда','Дикие топи','Стеклянный лес','Пепельная бухта','Сады тумана','Затонувший форт','Врата грозы','Алые дюны','Ледяное устье','Серебряный перевал','Тихий риф','Край рассвета']
 export const buildings=[
-  ['Лучники',8,0,'Частые выстрелы по первой цели.'],
+  ['Башня лучников',8,0,'Сама стреляет во врагов. Для найма лучников открой «Войска».'],
   ['Мороз',14,1,'Замедляет врага на 1,5 с. Особенно полезен на поворотах.'],
   ['Мортира',22,2,'Накрывает взрывом группу врагов.'],
   ['Маяк',42,5,'Дальнобойный луч пробивает броню.'],
@@ -27,10 +27,10 @@ export const buildings=[
   ['Жилой дом',12,0,'Место для нового жителя. До трёх домов на остров.']
 ]
 export const crew=[
-  ['Тая',18,1,'Стреляет со стороны въезда.'],
-  ['Нора',48,4,'Замедляет врагов в центре.'],
-  ['Рэй',90,8,'Бьёт по площади у ворот.'],
-  ['Ива',150,15,'Крепость выдерживает ещё два прорыва.']
+  ['Тая',18,1,'Часто стреляет в первого врага в круге.','Лучница'],
+  ['Нора',48,4,'Замедляет врагов, чтобы башни успели выстрелить.','Чародейка льда'],
+  ['Рэй',90,8,'Бьёт по группе врагов вокруг цели.','Канонир'],
+  ['Ива',150,15,'Остаётся в замке. Стены выдержат ещё два прорыва.','Инженер']
 ]
 
 export const tile=(kind,level=1)=>kind*4+level
@@ -81,6 +81,8 @@ function validTeam(t){
   if(t.map.length===42)return true
   if(t.pins!=null&&(typeof t.pins!=='object'||Array.isArray(t.pins)||
     Object.entries(t.pins).some(([i,n])=>!spots.includes(+i)||!integer(n,24))))return false
+  if(t.posts!==undefined&&(!Array.isArray(t.posts)||t.posts.length!==4||
+    t.posts.some((i,j)=>!(j===0&&i===keep)&&!isPlot(i))))return false
   return integer(t.born??0,4)&&integer(t.hired??0,hireLimit)&&(!t.camps&&!t.bows||validCompany(t))&&integer(t.fort,6)&&Array.isArray(t.orders)&&t.orders.length===workforce(t)&&
     t.orders.every(o=>Array.isArray(o)&&o.length===2&&integer(o[0],7)&&plotsFor(t.map).includes(o[1])&&(o[0]===7|| (harvesting(o[0])?!t.map[o[1]]&&deposit(o[1])===o[0]-4:!o[0]||kindOf(t.map[o[1]])===jobSites[o[0]])))
 }
@@ -122,7 +124,7 @@ export function outpost(r){
     const {camps,bows}=garrison(r,Date.now())
     const pins=cells.filter(i=>r.map[i]).map(i=>abc[r.pins?.[i]??12]).join('')
     card.push(camps.map(({x,y,type})=>[x,y,type??0]),bows.map(({x,y,camp})=>[x,y,camp]),cells===spots?pack(pins):pins)
-    if(cells===spots)card.push([r.hired||0,r.born||0])
+    if(cells===spots)card.push(r.posts?[r.hired||0,r.born||0,r.posts.slice()]:[r.hired||0,r.born||0])
   }
   return card
 }
@@ -135,8 +137,9 @@ export function unpack(v){
   if(text?.length!==cells.length)return
   const map=Array(total).fill(0)
   cells.forEach((i,j)=>map[i]=alphabet.indexOf(text[j]))
-  if(current&&(!Array.isArray(v[10])||v[10].length!==2))return
+  if(current&&(!Array.isArray(v[10])||![2,3].includes(v[10].length)))return
   const r={map,crew:v[1],flag:v[2],won:v[3],fort:old?0:v[4],orders:old?[[0,16],[0,17]]:v[5],hired:current?v[10][0]:0,born:current?v[10][1]:0}
+  if(current&&v[10].length===3)r.posts=v[10][2]
   if(old&&map.some(n=>n>48))return
   r.heights=ground.slice()
   if(v.length>=9){
@@ -223,16 +226,35 @@ export function bowRange(r,p){
   const type=schoolOf(r,p)
   return type===1?1.18:type===2?1.04:radius(0,2)+.24*(stack(r.map[cell(p)])+Math.max(0,depth(r,cell(p))))
 }
+export const defaultPosts=[keep,0,17,33]
+export const postAt=(r,id)=>r.posts?.[id]??defaultPosts[id]
+export const reach=(r,i,k,l)=>radius(k,l)+.24*(stack(r.map[i])+Math.max(0,depth(r,i)))
+export const heroRank=r=>1+Math.min(6,Math.floor(r.won/5))
+export function postGuard(r,id,i){
+  if(!integer(id,3)||id&&!(r.crew&(1<<(id-1))))return false
+  if(!(id===0&&i===keep)&&!canGuard(r,i))return false
+  const posts=r.posts||defaultPosts
+  if(posts.some((at,j)=>at===i&&id!==j&&(!j||r.crew&(1<<(j-1)))))return false
+  r.posts=posts.slice()
+  r.posts[id]=i
+  return true
+}
+export function roadPost(r){
+  const lane=lanes(r.won%90)[0],path=routes(r.map,r.heights)[lane]
+  const taken=new Set([postAt(r,0),...workers(r,0).map(o=>o[1]),...r.bows.map(cell)])
+  for(let j=0;j<3;j++)if(r.crew&(1<<j))taken.add(postAt(r,j+1))
+  return path.slice(1,-2).reverse().find(i=>canGuard(r,i)&&!taken.has(i))
+}
 export function defenses(r){
   const units=[],beacons=spots.filter(i=>kindOf(r.map[i])===15)
   function add(i,k,l,person,point){
     const {x,y}=point||position(r,i)
     const boost=beacons.reduce((b,j)=>vicinity(i,j)<=radius(15,rank(r.map[j]))?Math.max(b,rank(r.map[j])):b,0)
-    units.push({x,y,k,l,person,cool:0,i,range:point?bowRange(r,point):radius(k,l)+.24*(stack(r.map[i])+Math.max(0,depth(r,i))),factor:1+.16*boost+.07*r.fort})
+    units.push({x,y,k,l,person,cool:0,i,range:point?bowRange(r,point):reach(r,i,k,l),factor:1+.16*boost+.07*r.fort})
   }
   r.map.forEach((n,i)=>{const k=kindOf(n);if(n&&(k<4||k===13||k===14))add(i,k,rank(n))})
   for(const [,i] of workers(r,0))add(i,0,1+Math.floor(r.fort/3),6)
-  for(let i=0;i<3;i++)if(r.crew&(1<<i))add([0,17,33][i],i,2,i+1)
+  for(let i=0;i<3;i++)if(r.crew&(1<<i))add(postAt(r,i+1),i,2,i+1)
   for(const [id,b] of (r.bows||[]).entries()){
     const type=schoolOf(r,b)
     add(cell(b),[0,21,22][type],2,7+type,b)
@@ -241,7 +263,7 @@ export function defenses(r){
     if(type===2)unit.guard=48
   }
   if(r.ally)add(32,0,r.ally,4)
-  add(keep,0,1+Math.min(6,Math.floor(r.won/5)),5)
+  add(postAt(r,0),0,heroRank(r),5)
   return units
 }
 export function siege(r){
@@ -322,7 +344,7 @@ export function simulate(team){
 }
 
 function wave(r,ally,now){
-  const plan={born:r.born||0,hired:r.hired||0,pins:{...r.pins},...garrison(r,now),dawn:r.dawn,map:r.map.slice(),damage:{...r.damage},heights:r.heights.slice(),crew:r.crew,flag:r.flag,won:r.won,ally,fort:r.fort,orders:r.orders.map(o=>o.slice())}
+  const plan={posts:r.posts?.slice(),born:r.born||0,hired:r.hired||0,pins:{...r.pins},...garrison(r,now),dawn:r.dawn,map:r.map.slice(),damage:{...r.damage},heights:r.heights.slice(),crew:r.crew,flag:r.flag,won:r.won,ally,fort:r.fort,orders:r.orders.map(o=>o.slice())}
   const f=simulate(plan)
   r.report={...plan,win:f.hp>0,hp:f.hp,kills:f.kills}
   r.damage=f.damage
