@@ -1,7 +1,10 @@
 import {pixels,fighter,enemy,classOf} from './pixelcast.js'
 export {coats} from './pixelcast.js'
-export const places=['Звонкие луга','Ледяной тракт','Цветущий лес','Янтарный край']
-export const region=p=>Math.floor(p.xp/300)%places.length
+import {places,region,nightRoute,companion,element,lands,span} from './questpath.js'
+import {friend,guardian,trailLight} from './wildlife.js'
+import {twilight,stars,landmark,weather} from './horizon.js'
+export {places,region}
+const isNight=p=>p.dark||nightRoute(p)
 export const level=p=>Math.floor(p.xp/100)+1
 export const power=p=>Math.floor(p.stats[0]+p.stats[1]*.6+p.stats[2]*.8+p.stats[3]*.4)+level(p)*3
 // Sky, horizon, mountain faces, foothills, foliage from shade to sunlight, soil.
@@ -20,10 +23,10 @@ function layer(w,draw){
   draw(pixels(c.getContext('2d')),w)
   return c
 }
-function backdrop(w,zone){
+function backdrop(w,zone,night=false){
   let seed=137+zone
   const rng=n=>Math.floor((((seed=seed*16807%2147483647)-1)/2147483646)*n)
-  const [sky,haze,rock,ice,far,ridge,shadow,leaf,grass,glow,soil,clay]=palette[zone]
+  const [sky,haze,rock,ice,far,ridge,shadow,leaf,grass,glow,soil,clay]=night?twilight(zone):palette[zone]
   const strip=384
   function oval(g,x,y,w,h,tint){
     for(let i=-h;i<=h;i++){
@@ -36,11 +39,17 @@ function backdrop(w,zone){
     tint.addColorStop(0,sky);tint.addColorStop(1,haze)
     g.box(0,0,w,H,tint)
     const sun=Math.round(.73*w)
+    if(night){
+      stars(g,w,sun,rng)
+      for(const [r,col] of [[25,'#98dcff19'],[16,'#a4faff24'],[10,'#edffff']])oval(g,sun,20,r,r,col)
+      oval(g,sun-3,17,2,2,'#cedff9');oval(g,sun+4,19,3,3,'#cedff9')
+      return
+    }
     for(const [r,col] of [[22,'#fffada22'],[16,'#fff5ce55'],[10,'#fffbc6']])oval(g,sun,20,r,r,col)
   })
   const clouds=layer(strip,g=>{
     for(const [x,y,size] of [[27,29,9],[94,12,8],[154,35,12],[221,19,7],[306,25,11],[363,10,5]]){
-      const cream=['#fffef1','#fff1ee','#ffeddd','#ffddb1'][zone]
+      const cream=night?'#7378ba':['#fffef1','#fff1ee','#ffeddd','#ffddb1'][zone]
       const parts=[[-16,4,6],[-8,2,8],[0,0,size],[9,1,7],[16,5,5]]
       for(const [dx,dy,r] of parts)oval(g,x+dx,y+dy,r+1,r,cream)
       g.box(x-23,y+5,50,5,cream)
@@ -62,10 +71,11 @@ function backdrop(w,zone){
         if(d>0&&d%9<3)g.box(a,top+3,1,Math.floor(d*.38),rock)
         if(y<=33&&Math.abs(d)<r*.48){
           const n=Math.floor(12-Math.abs(d)*.56+2*Math.cos(d*.6))
-          if(n>0)g.box(a,top,1,n,d>=0?'#fffbe5':'#e0f6ff')
+          if(n>0)g.box(a,top,1,n,night?(d>=0?'#b9d1ff':'#87a0dd'):d>=0?'#fffbe5':'#e0f6ff')
         }
       }
     }
+    landmark(g,zone,night,night?twilight(zone):palette[zone])
     for(let x=0;x<strip;x++){
       const k=x*Math.PI*2/strip
       g.box(x,56+7*Math.cos(k*5)+3*Math.sin(k*11),1,38,far)
@@ -125,14 +135,14 @@ function backdrop(w,zone){
   const lane=layer(strip,g=>{
     g.box(0,74,strip,22,soil)
     g.box(0,73,strip,5,grass)
-    g.box(0,77,strip,6,zone===1?'#dee1fe':'#ffd491')
+    g.box(0,77,strip,6,night?zone===1?'#98bdfe':'#9689b4':zone===1?'#dee1fe':'#ffd491')
     g.box(0,82,strip,5,grass)
     for(let x=0;x<strip;x+=3){
       const y=85+rng(5)
       g.box(x,85,3,y-84,leaf);g.box(x,y,3,2,shadow)
       g.box(x,90+rng(5),2+rng(4),2,clay)
       g.box(x,72-rng(3),2,4,grass);g.box(x,73,3,1,glow)
-      if(rng(3))g.box(x,77+rng(5),1+rng(6),1,rng(2)?'#ffefbb':'#dfa379')
+      if(rng(3))g.box(x,77+rng(5),1+rng(6),1,night?(rng(2)?'#afafd9':'#786c9f'):rng(2)?'#ffefbb':'#dfa379')
       if(!rng(4))g.box(x,83,2,2,glow)
       if(!rng(8)){
         g.box(x,69,1,5,leaf);g.box(x-1,68,3,3,rng(2)?'#ffe974':'#fff')
@@ -158,13 +168,15 @@ function backdrop(w,zone){
     }
     if(frontOnly){tile(front,1.3);return}
     g.c.drawImage(skyLayer,0,0)
-    tile(clouds,.04);tile(peaks,.13)
+    if(night)g.c.globalAlpha=.42
+    tile(clouds,.04);g.c.globalAlpha=1;tile(peaks,.13)
     for(let j=0;j<3;j++){
       const x=Math.floor(w-(30+j*7+pos*.11+4*t)%(w+15)),y=14+j%2*4
       const dy=Math.sin(6*t+j)>.3?-1:1
       g.box(x,y,1,1,shadow);g.box(x-2,y+dy,2,1,shadow);g.box(x+1,y+dy,2,1,shadow)
     }
     tile(trees,.29);tile(grove,.54);tile(lane,1)
+    weather(g,w,t,pos,zone,night)
   }
 }
 // Attack phases, camera offsets and effects share a clock so a hit always
@@ -222,7 +234,7 @@ function attack(g,s,id,t){
   if(id===0)return
   const f=between((phase-.36)/.45,0,1)
   const a=Math.round(x+19+(foe-x-19)*f)
-  const b=ground-(s.kind===2?18:11)
+  const b=s.target??ground-(s.kind===2?18:11)
   const y=Math.round(b-(1-f)*(id===2?16:2)-Math.sin(f*Math.PI)*4)
   if(phase<.36){
     if(id===2)g.star(x+11,ground-29,2+Math.floor(phase*10),'#effaff')
@@ -240,6 +252,51 @@ function attack(g,s,id,t){
       g.box(a-j*3-w/2,y-w/2+Math.sin(t*22+j)*1.5,w,w,j>2?'#944dfe':'#87dfff')
     }
     g.star(a,y,5,'#b3fffd');g.star(a,y,3,'white')
+  }
+}
+// Class-specific finishers. The trail and impact both use the same
+// contact instant as the ordinary attack, even in a short reward scene.
+function technique(g,s,id,art){
+  const {phase,x,foe,since}=s
+  if(art<0||phase<0)return
+  const {hue,glow}=lands[art]
+  const target=s.target??ground-(s.kind===2?18:11)
+  if(phase<.34){
+    for(let i=0;i<5;i++){
+      const radius=18-40*phase
+      const a=i*Math.PI*.4+phase*6
+      g.star(x+6+radius*Math.cos(a),ground-14+radius*Math.sin(a),1,i%2?hue:'#fff')
+    }
+  }else if(id===0&&phase<.72){
+    const sweep=Math.min(.87,(phase-.32)*10.7-1.6)
+    for(let i=0;i<28;i++){
+      const a=sweep-i*.068
+      for(const r of [24,36]){
+        const u=x+6+(r-i*.11)*Math.cos(a),v=ground-10+r*Math.sin(a)
+        if(v>ground+3)continue
+        g.box(u,v,2,2,i>15?glow:hue)
+      }
+    }
+  }else if(id>0&&phase>=.36&&phase<=.81){
+    const f=(phase-.36)/.45
+    const a=x+18+(foe-x-18)*f
+    for(const d of [-1,1]){
+      const arc=Math.sin(f*Math.PI)*(d<0?-22:7)
+      const b=target-(1-f)*(id===2?15:2)+arc
+      if(id===1){
+        g.line(a-15,b+f*d*4,a,b,glow,2);g.line(a-10,b+f*d*4,a,b,hue)
+        g.star(a,b,2,'#fff')
+      }else{
+        g.box(a-5,b-2,7,5,glow);g.star(a,b,5,hue);g.star(a,b,2,'#fff')
+      }
+    }
+  }
+  if(since<.24){
+    const r=6+since*75
+    for(let j=0;j<20;j++){
+      const a=j*Math.PI/10
+      g.box(foe+Math.cos(a)*r,target+Math.sin(a)*r,j%2?1:2,2,j%2?glow:hue)
+    }
   }
 }
 function shadow(g,x,y,w){
@@ -261,10 +318,14 @@ function battle(g,p,w,t,s){
     const k=fraction(t*2.4+i*.25),r=k>.5?1:2
     g.box(x-7-21*k,ground-8*k+i%2,r+1,r,'#fff2bf')
   }
+  const guest=companion(p)
+  if(guest>=0)friend(g,x-(run?29:31),ground-22,guest,t)
+  if(run)trailLight(g,x,ground,t,element(p))
   shadow(g,x,ground,12)
   const lift=id===2&&phase>=0?Math.max(0,Math.sin(phase*Math.PI)*5):id===0&&phase>=0?Math.max(0,Math.sin(phase*Math.PI*2)*4):0
-  fighter(g,x,ground,id,p.coat,t,run,phase,lift)
+  fighter(g,x,ground,id,p.coat,t,run,phase,lift,p.outfit)
   attack(g,s,id,t)
+  if(hp===0||hp<=s.damage&&phase>=0&&phase<s.contact)technique(g,s,id,element(p))
   if(since<.41){
     sparkBurst(g,foe-5,y,since,id===2)
     const text='−'+s.damage
@@ -280,14 +341,15 @@ function battle(g,p,w,t,s){
   }
 }
 // A still view on the route card, regenerated only on reaching another region.
-let thumbnail
-export function postcard(canvas,zone){
-  if(thumbnail?.zone!==zone){
-    const paint=backdrop(144,zone)
-    thumbnail={zone,image:layer(144,g=>{paint(g,108,0);paint(g,108,0,true)})}
+const thumbnails=new Map()
+export function postcard(canvas,zone,night=false){
+  const key=zone+'/'+night
+  if(!thumbnails.has(key)){
+    const paint=backdrop(144,zone,night)
+    thumbnails.set(key,layer(144,g=>{paint(g,108,0);paint(g,108,0,true)}))
   }
   canvas.width=144;canvas.height=H
-  canvas.getContext('2d').drawImage(thumbnail.image,0,0)
+  canvas.getContext('2d').drawImage(thumbnails.get(key),0,0)
 }
 export function landscape(canvas){
   const g=pixels(canvas.getContext('2d',{alpha:false}))
@@ -295,19 +357,19 @@ export function landscape(canvas){
   return (now,p,portrait=false,preview=false)=>{
     const w=Math.round(H*canvas.clientWidth/canvas.clientHeight)
     if(!Number.isFinite(w)||w<=0)return
-    const zone=region(p),id=classOf(p)
+    const zone=region(p),id=classOf(p),night=isNight(p)
     if(preview&&sample!==id)t=1.1
     sample=preview?id:-1
-    const stamp=[w,zone,id,p.coat,portrait,p.xp,preview].join('/')
+    const stamp=[w,zone,id,p.coat,p.outfit,portrait,p.xp,preview,night,companion(p)].join('/')
     if(p.quiet&&stamp===still)return
     still=p.quiet?stamp:''
     if(!p.quiet&&last)t+=Math.min(.075,(now-last)/1000)*(1+Math.min(.32,Math.log2(1+power(p))*.032))
     last=now
-    if(key!==zone+'/'+w){
-      key=zone+'/'+w
+    if(key!==zone+'/'+w+'/'+night){
+      key=zone+'/'+w+'/'+night
       canvas.width=w;canvas.height=H
       g.c.imageSmoothingEnabled=false
-      bg=backdrop(w,zone)
+      bg=backdrop(w,zone,night)
     }
     const tick=p.quiet?(preview?2.53:2.12):t+.74
     const s=encounter(tick,p,w)
@@ -316,11 +378,96 @@ export function landscape(canvas){
     if(portrait){
       const x=Math.floor(w/2)
       shadow(g,x,ground,18)
+      const pet=companion(p)
+      if(pet>=0){
+        g.c.save();g.c.translate(x-57,ground-19);g.c.scale(2,2)
+        friend(g,0,0,pet,tick,false)
+        g.c.restore()
+      }
       g.c.save();g.c.translate(x,ground);g.c.scale(2,2)
-      fighter(g,0,0,id,p.coat,tick)
+      fighter(g,0,0,id,p.coat,tick,false,-1,0,p.outfit)
       g.c.restore()
       for(let j=0;j<5;j++)g.star(x+(j%2?1:-1)*(29+j*5),27+(j*31)%43,Math.round(1.6+Math.sin(tick*4+j)),j%2?'#fff':'#fff79f')
     }else battle(g,p,w,tick,s)
     bg(g,pos,tick,true)
+  }
+}
+// Short, non-blocking recap of damage already committed by a workout or lesson.
+export function encore(canvas,p,event){
+  const {area,won,before,after}=event
+  const id=classOf(p),g=pixels(canvas.getContext('2d',{alpha:false}))
+  const zone=lands[area],w=240,night=p.dark||nightRoute({xp:won?after-after%span-1:before})
+  canvas.width=w;canvas.height=H
+  const bg=backdrop(w,area,night)
+  const pet=companion(p),special=element({xp:won?after-after%span-1:after})
+  const foe=174,home=66,target=ground-20,contact=id===0?.52:.81
+  const at=.55+contact*.91
+  const ease=n=>{const x=between(n,0,1);return x*x*(3-2*x)}
+  return elapsed=>{
+    const t=p.quiet?2.45:elapsed/1000
+    const age=t-at,f=(t-.55)/.91
+    const phase=f>=0&&f<1?f:-1
+    const u=ease((t-.05)/.55)
+    const dash=id===0?(foe-home-34)*ease((f-.11)/.34)*(1-ease((f-.64)/.48)):0
+    const x=Math.round(home-38*(1-u)+dash),b=1-ease(age/.28)
+    const off=age>0?Math.round(Math.sin(b*Math.PI)*8):0
+    const bgX=36*u+12*ease(age/.26)
+    bg(g,bgX,t)
+    if(t>.5&&age<.22){
+      g.c.globalAlpha=.22*ease((t-.5)*6)*b
+      g.box(0,0,w,H,'#211443');g.c.globalAlpha=1
+    }
+    if(!won||age<.31){
+      shadow(g,foe+off,ground,18)
+      guardian(g,foe+off,ground,area,t,age>=0?b:0)
+    }
+    if(pet>=0){
+      const px=home-29-28*(1-u),py=ground-23
+      friend(g,px,py,pet,t)
+      if(phase>.02&&age<0){
+        const f=ease(phase/contact)
+        const a=px+(foe-px)*f,b=py-27*Math.sin(f*Math.PI)
+        g.star(a,b,3,lands[pet].hue);g.star(a,b,1,'#fff')
+        for(let i=0;i<4;i++)g.box(a-i*3,b+i*Math.cos(f*3),2,1,lands[pet].hue)
+      }
+    }
+    const run=t<.51
+    const hop=phase<0?0:Math.sin(Math.PI*phase)*(id===0?8:id===2?10:2)
+    if(run||dash>0)trailLight(g,x,ground,t,special)
+    if(dash>4)for(let i=0;i<5;i++)g.box(x-38-i*3,ground-9-5*i,17+i*3,1,i%2?'#fff':zone.hue)
+    shadow(g,x,ground,13)
+    fighter(g,x,ground,id,p.coat,t,run,phase,hop,p.outfit)
+    const s={x,foe,phase,since:age>=0?age:10,target}
+    attack(g,s,id,t);technique(g,s,id,special)
+    if(age>=0&&age<.54)sparkBurst(g,foe,target,age,id===2)
+    if(age>=0&&won){
+      for(let j=0;j<28;j++){
+        const a=j*2.4,r=(1-Math.exp(-4*age))*(18+(j%8)*5)
+        const y=target+Math.sin(a)*r+16*age*age
+        if(y<ground)g.star(foe+Math.cos(a)*r,y,j%3?1:2,j%2?zone.hue:'#fffeda')
+      }
+      if(age>.38){
+        const y=target-6+Math.round(2*Math.sin(t*5))
+        g.star(foe,y,13,'#ffb749');g.star(foe,y,9,'#ffec70');g.star(foe,y,5,'#fff')
+      }
+    }
+    bg(g,bgX,t,true)
+    return {moving:!p.quiet&&t<2.8,hit:age>=0}
+  }
+}
+export function vista(canvas,p,area){
+  canvas.width=240;canvas.height=H
+  const g=pixels(canvas.getContext('2d',{alpha:false}))
+  const bg=backdrop(240,area,isNight(p))
+  return elapsed=>{
+    const t=p.quiet?.16:elapsed/1000
+    bg(g,0,t)
+    shadow(g,183,ground,18)
+    guardian(g,183,ground,area,t)
+    shadow(g,46,ground,12)
+    fighter(g,46,ground,classOf(p),p.coat,t,false,-1,0,p.outfit)
+    friend(g,84,ground-21,area,t)
+    bg(g,0,t,true)
+    return {moving:!p.quiet}
   }
 }

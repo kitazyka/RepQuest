@@ -21,11 +21,64 @@ header{height:59px;padding:0 15px}
 .square{width:42px;flex-shrink:0;color:var(--sub)}
 #banner{position:relative;overflow:hidden;background:#182442;margin:0 14px;border:2px solid #182442;border-radius:16px;box-shadow:0 3px var(--shadow);isolation:isolate}
 #run{width:100%;height:clamp(142px,41vw,201px)}
-#land{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;color:#fff;background:#142343de;font-size:11.5px;font-weight:800;box-shadow:0 2px #12203342}
-#land:has(.preview){background:none;box-shadow:none;padding:0}
-.preview{font-size:12px;background:#142343eb;padding:6px 10px;min-height:34px;border-radius:8px;box-shadow:0 2px #12203342}
 #hud:empty{display:none}
 main{padding:0 17px}
+/* Map and companions */
+#land{position:absolute;inset:7px 7px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#land button{pointer-events:auto}
+.preview{display:flex;gap:4px;padding:4px 8px;min-height:32px;font-size:12px;color:#fff;background:#142343e8;border-radius:8px;box-shadow:0 2px #12203342}
+.preview.ahead{color:#ffebac;gap:3px}
+[data-pet],[data-foe],[data-place],.panorama{image-rendering:pixelated;display:block}
+.preview [data-pet]{width:31px;height:23px}
+.preview [data-foe]{width:25px;height:24px}
+.card.route{display:block;width:100%;text-align:left}
+.route>div:first-child{display:grid;grid-template-columns:33% 1fr;gap:14px;align-items:center}
+.route .row{color:var(--accent);font-size:14px;border-top:1px solid var(--line);margin-top:11px;padding-top:10px}
+.partners .row h3{margin-right:auto}
+.partners .link{min-height:36px;font-size:13px}
+.petRow,.places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}
+.petTile{position:relative;display:flex;flex-direction:column;border:2px solid var(--line);border-radius:11px;gap:0;min-width:0;background:var(--bg);font-size:12px;padding:4px 0 7px}
+.petTile canvas{width:min(100%,65px);height:auto;aspect-ratio:4/3}
+.petTile b{font-size:13px}
+.petTile small{font-size:10px}
+.petTile[aria-pressed=true]{border-color:var(--accent);background:var(--mint)}
+.petTile[aria-pressed=true] small{font-weight:750;color:var(--accent)}
+.petTile.locked canvas{filter:grayscale(.85);opacity:.64}
+.place{border:2px solid transparent;position:relative;border-radius:10px;overflow:hidden}
+.place canvas{width:100%;height:auto;aspect-ratio:1.55}
+.place span{position:absolute;bottom:2px;left:2px;font:11px Russo;background:#132242db;color:white;border-radius:5px;padding:3px 5px}
+.place[aria-pressed=true]{border-color:var(--accent);outline:2px solid var(--surface);outline-offset:-4px}
+.places{margin:0}
+.panorama{width:100%;height:auto;aspect-ratio:2.5;border-radius:12px;background:var(--mint)}
+.lore{font-size:14px;line-height:1.45}
+.goal{display:grid;grid-template-columns:38px 1fr auto;gap:7px;align-items:center;min-height:43px;border-bottom:1px solid var(--line);font-size:14px;font-weight:650}
+.goal>*:first-child{justify-self:center}
+.goal b{font-size:12px;color:var(--sub)}
+.goal.achieved b{color:var(--accent)}
+.goal [data-pet]{width:40px;height:30px}
+.goal [data-foe]{width:37px;height:36px}
+.fightRecap{overflow:hidden;background:#182442;border-radius:14px;color:#fff}
+.fightRecap .panorama{border-radius:0}
+.defense{padding:9px 13px 12px}
+.defense .row{font-size:14px}
+.defense .row>span{display:flex;align-items:center;gap:4px}
+.defense [data-result]{visibility:hidden;color:#ffacb4}
+.impact .defense [data-result]{visibility:visible}
+.defense .row span{color:#c6ddfa;font-size:12px;white-space:nowrap}
+.bossBar{height:7px;background:#3c5071;border-radius:3px;overflow:hidden;margin-top:6px}
+.bossBar i{display:block;height:100%;width:var(--before);background:#ff6176;box-shadow:inset 0 2px #ffa694;transition:width .34s ease-out}
+.impact .bossBar i{width:var(--after)}
+.prize small{display:block;margin-top:4px}
+.prize>b{color:var(--accent);font:20px/1.1 Russo;white-space:nowrap}
+.discovery{background:var(--mint);color:var(--accent);font-size:14px;padding:6px 12px;border-radius:12px;justify-content:flex-start;text-align:left}
+.discovery canvas{width:40px;height:30px}
+.discovery svg:last-child{margin-left:auto}
+.quiet *{animation:none!important;transition:none!important}
+@media(max-width:370px){
+  .petRow{gap:4px}.petTile b,.goal b{font-size:11px}.petTile small{font-size:9px}
+  .goal{gap:4px;font-size:13px}.preview{font-size:11px;padding-inline:6px;min-height:29px}
+  .prize>b{font-size:17px}
+}
 nav{display:flex;justify-content:space-around;position:fixed;bottom:0;z-index:5;left:50%;transform:translateX(-50%);width:min(100%,530px);background:var(--surface);padding:7px 3px calc(7px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #173e4c08}
 nav button{font-size:11.5px;flex-direction:column;gap:3px;flex:1;min-width:0;color:var(--sub)}
 nav span{padding:5px 15px;border-radius:10px;height:34px;display:grid;place-items:center}
@@ -64,13 +117,29 @@ nav [aria-current=page] span{background:var(--mint);box-shadow:0 2px var(--accen
 .panel .row span{margin-left:auto;color:var(--sub);font-size:14px}
 .roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:15px}
 .heroPick{display:flex;position:relative;flex-direction:column;gap:1px;border-radius:12px;min-width:0;padding:4px 0 8px;border:2px solid var(--line);background:var(--surface);box-shadow:0 3px var(--line);font-size:14px}
+.switcher{display:flex;padding:4px;gap:3px;border-radius:13px;margin:17px 0 14px;background:var(--back)}
+.switcher button{flex:1;min-width:0;font-size:14px;color:var(--sub);min-height:37px;border-radius:10px}
+.switcher button[aria-pressed=true]{box-shadow:0 2px var(--shadow);background:var(--surface);color:var(--accent)}
+@media(min-width:950px){.switcher{margin-top:0}}
+.outfit{--tone:var(--accent);--pale:var(--mint);font-size:13px}
+.heroPick.outfit[aria-pressed=true]{color:var(--accent)}
+.heroPick.outfit[aria-pressed=true] svg{color:var(--surface)}
+.outfit small{font-size:11px;position:absolute;right:2px;top:3px;padding:2px 4px;border-radius:5px;background:var(--text);color:var(--surface)}
+.outfit:disabled{opacity:.82}
+.outfit:disabled canvas{opacity:.78}
+.dressTip{margin:0 0 12px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.week>div{display:grid;justify-items:center;gap:6px}
+.stamp{display:grid;place-items:center;background:var(--back);border-radius:11px;width:32px;height:34px;color:var(--sub);font-size:13px;font-weight:650}
+.week [aria-current] .stamp{box-shadow:0 0 0 2px var(--accent)}
+.dayCount{width:100%;font-size:14px}
+.dayCount small{margin-left:auto}
+@media(max-width:370px){.switcher button,.heroPick.outfit{font-size:12px}.dayCount,.dayCount small{font-size:12px}}
 .heroPick .avatar{width:min(100%,102px);height:auto;aspect-ratio:58/46;background:none}
 .heroPick[aria-pressed=true]{background:var(--pale);border-color:var(--tone);color:#182442;box-shadow:0 3px var(--tone)}
 .heroPick svg{position:absolute;right:4px;top:4px;color:#fff;background:var(--tone);border-radius:6px;padding:3px;width:18px;height:18px}
-.route>div{display:grid;grid-template-columns:33% 1fr;gap:14px;align-items:center}
 .route h3{margin-top:3px}
 .card.route .meter{margin:7px 0 0;height:6px}
-.card.route .sub{margin:10px 0 0}
 #postcard{width:100%;border-radius:8px;image-rendering:pixelated}
 .sheetStats .row b{font-size:14px;color:var(--sub)}
 .sheetStats .stats,.panel .stats{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
@@ -122,7 +191,6 @@ body:has(dialog[open]){overflow:hidden}
 .feedback{color:var(--accent);padding:14px;background:var(--soft);border-radius:14px}
 .feedback p{margin-top:5px;color:var(--text)}
 .reward{text-align:center;padding:18px;background:var(--soft);border-radius:18px}
-.reward .avatar{margin:0 auto 10px;width:116px;height:92px;background:none}
 .reward h1{color:var(--accent);margin-bottom:5px}
 .tally{font-size:38px;text-align:center}
 .paints{display:flex;gap:14px;margin:12px 4px 4px}
@@ -162,6 +230,8 @@ input[type=text],input[type=time]{border-radius:12px;border:2px solid var(--line
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .card .meter{margin:8px 0}
 .card .sub{margin-block:8px}
+.partners .sub{margin-bottom:0}
+@media(min-width:950px){.heroPick .avatar{width:min(100%,116px)}}
 #result .primary{margin-top:11px}
 .node .heavy{line-height:1.15}
 #demo{max-width:100%}

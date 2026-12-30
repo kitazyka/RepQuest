@@ -1,5 +1,5 @@
-const version='repquest-v41'
-const files=['./','index.html','stride.js','stride.css','logo.svg','logo.svg?v=41','manifest.webmanifest','quest-192.png','quest-512.png','quest-mask-512.png','quest-touch-180.png','pixelcast.js','badges.js','fonts/russo.ttf','motion.js','topics.js','lessons.js','camera.js','demo.js','glyphs.js','remind.js','routine.js','runway.js']
+const version='repquest-v42'
+const files=['./','index.html','stride.js','stride.css','logo.svg','logo.svg?v=41','manifest.webmanifest','quest-192.png','quest-512.png','quest-mask-512.png','quest-touch-180.png','pixelcast.js','questpath.js','horizon.js','wildlife.js','badges.js','fonts/russo.ttf','motion.js','topics.js','lessons.js','camera.js','demo.js','glyphs.js','remind.js','routine.js','runway.js']
 const models=['vendor/pose.task','vendor/vision_bundle.mjs',...['vision_wasm_internal','vision_wasm_nosimd_internal'].flatMap(x=>['js','wasm'].map(ext=>'vendor/wasm/'+x+'.'+ext))]
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(version)

@@ -75,6 +75,24 @@ export function replaceMove(p,id,date=day()){
   p.plan={ids:path.map(m=>m.id),date,tier:p.tier,swaps:(p.plan?.swaps||0)+1}
   return next.id
 }
+// Activity is counted in local calendar days. Earlier profiles have only
+// exercise counts here, so no reset or backfilled lesson dates are needed.
+export const styles=[
+  {name:'Походный',days:0},
+  {name:'Лунный',days:3},
+  {name:'Солнечный',days:7}
+]
+export function active(d){
+  return !!d&&(d.study>=3||moves.some(m=>d[m.id]>0))
+}
+export const activeDays=p=>Object.values(p.days).filter(active).length
+export const canWear=(p,i)=>Number.isInteger(i)&&!!styles[i]&&activeDays(p)>=styles[i].days
+function lightFlame(p,date){
+  if(p.last<date){
+    p.streak=p.last===date-1?p.streak+1:1
+    p.last=date;p.best=Math.max(p.best,p.streak)
+  }
+}
 export function record(p,id,amount,session,date=day()){
   const m=findMove(id)
   if(!m||!Number.isInteger(amount)||amount<1||amount>999)return 0
@@ -95,10 +113,7 @@ export function record(p,id,amount,session,date=day()){
     d.bonus=true;xp+=20
   }
   p.xp=Math.round(100*(p.xp+xp))/100
-  if(p.last<date){
-    p.streak=p.last===date-1?p.streak+1:1
-    p.last=date;p.best=Math.max(p.best,p.streak)
-  }
+  lightFlame(p,date)
   return xp
 }
 export function question(p,subject,topic,seen=[]){
@@ -112,7 +127,7 @@ export function question(p,subject,topic,seen=[]){
   const q=unit.make(index,()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
   return {...q,subject,topic,key,index,options:mix(q.options,Math.random)}
 }
-export function answer(p,q,index){
+export function answer(p,q,index,date=day()){
   if(q.done||index<0||index>=q.options.length)return
   q.done=true
   const ok=q.answer===q.options[index]
@@ -124,5 +139,8 @@ export function answer(p,q,index){
     t.cursor++;delete t.retry
   }
   p.wins[q.subject]++;p.xp+=5;p.stats[3]++
+  const d=p.days[date]??={}
+  d.study=(d.study||0)+1
+  if(d.study>=3)lightFlame(p,date)
   return true
 }
