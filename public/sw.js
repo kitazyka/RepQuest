@@ -1,5 +1,5 @@
-const version='repquest-v40'
-const files=['./','index.html','stride.js','stride.css','logo.svg','logo.svg?v=4','manifest.webmanifest','icon192.png?v=4','icon512.png?v=4','fonts/russo.ttf','motion.js','topics.js','lessons.js','camera.js','demo.js','glyphs.js','remind.js','routine.js','runway.js']
+const version='repquest-v41'
+const files=['./','index.html','stride.js','stride.css','logo.svg','logo.svg?v=41','manifest.webmanifest','quest-192.png','quest-512.png','quest-mask-512.png','quest-touch-180.png','pixelcast.js','badges.js','fonts/russo.ttf','motion.js','topics.js','lessons.js','camera.js','demo.js','glyphs.js','remind.js','routine.js','runway.js']
 const models=['vendor/pose.task','vendor/vision_bundle.mjs',...['vision_wasm_internal','vision_wasm_nosimd_internal'].flatMap(x=>['js','wasm'].map(ext=>'vendor/wasm/'+x+'.'+ext))]
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(version)
@@ -20,6 +20,12 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET'||u.origin!==location.origin)return
   event.respondWith((async()=>{
     const cache=await caches.open(version)
+    if(u.href===self.registration.scope+'manifest.webmanifest'){
+      try{
+        const fresh=await fetch(req,{cache:'no-cache'})
+        if(fresh.ok){await cache.put(req,fresh.clone());return fresh}
+      }catch{}
+    }
     const page=req.mode==='navigate'&&[self.registration.scope,self.registration.scope+'index.html'].includes(u.origin+u.pathname)
     const hit=await cache.match(page?'./':req)
     if(hit)return hit
@@ -29,7 +35,7 @@ self.addEventListener('fetch',event=>{
   })())
 })
 self.addEventListener('push',event=>event.waitUntil(self.registration.showNotification('RepQuest · Время размяться',{
-  body:'Лисёнок уже на тропе. Начни с одного короткого подхода.',tag:'daily',icon:'./icon192.png?v=4',silent:true
+  body:'Герой уже в пути. Начни с одного короткого подхода.',tag:'daily',icon:'./quest-192.png',silent:true
 })))
 self.addEventListener('notificationclick',event=>{
   event.notification.close()

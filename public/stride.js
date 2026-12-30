@@ -2,7 +2,9 @@ import {moves,findMove,replaceMove,day,levels,groups,record,stats,daily,migrate,
 import {courses} from './topics.js'
 import {instruction} from './motion.js'
 import {startCamera,stopCamera} from './camera.js'
-import {landscape,places,level,power,region,coats} from './runway.js'
+import {landscape,postcard,places,level,power,region,coats} from './runway.js'
+import {heroes,classOf,portrait} from './pixelcast.js'
+import {badge} from './badges.js'
 import {demo} from './demo.js'
 import {support,schedule} from './remind.js'
 import {icon,toggle} from './glyphs.js'
@@ -16,7 +18,7 @@ const tabs=[['today','Сегодня','home'],['list','Упражнения','we
 const subjects=['Английский','Русский язык','Математика']
 const label=m=>m.timed?'сек':'повт.'
 let p,readonly=false,tab='today',filter=0,difficulty=-1,subject=-1,toastId,lastDay=day(),lesson=null
-let current=null,runSession=null,timer=null,demoPlay=false,freeze=0,preview=0,still=false
+let sparring=false,current=null,runSession=null,timer=null,demoPlay=false,freeze=0,preview=0,still=false
 try{
   const saved=localStorage.getItem(key)
   p=saved?JSON.parse(saved):migrate(JSON.parse(localStorage.getItem('repquest-v1')),localStorage.getItem('rq-theme')==='dark')
@@ -38,16 +40,30 @@ function theme(){
 function stopTime(){clearInterval(timer);timer=null}
 function close(){stopTime();sheet.close();demoPlay=false;lesson=null}
 function show(title,html){
-  stopTime();$('#heading').textContent=title;body.innerHTML=html
+  stopTime();$('#heading').textContent=title;body.innerHTML=html;paintFaces(body)
   if(!sheet.open)sheet.showModal()
   sheet.scrollTop=0
 }
 const streak=()=>p.last>=day()-1?p.streak:0
+function avatar(id=classOf(p),full=false){
+  return '<canvas class="avatar" data-avatar="'+id+'" '+(full?'data-full':'')+' aria-hidden="true" style="--pale:'+heroes[id].pale+'"></canvas>'
+}
+function paintFaces(root){
+  for(const el of root.querySelectorAll('[data-avatar]'))portrait(el,+el.dataset.avatar,p.coat,el.hasAttribute('data-full'))
+}
 function summary(){
-  return '<button class="xp" data-do="hero"><span class="level">Ур. '+level(p)+'</span><span><span class="line"><strong>'+esc(p.name)+'</strong><small>'+num(p.xp%100)+' / 100 XP</small></span>'+bar(p.xp%100/100)+'</span>'+icon('next',16)+'</button>'
+  return btn('hero',avatar()+'<span><span class="line"><strong>'+esc(p.name)+'</strong><span class="level">Ур. '+level(p)+'</span><small>'+num(p.xp%100)+' / 100 XP</small></span>'+bar(p.xp%100/100)+'</span>'+icon('next',16),'','xp')
 }
 function profile(){
-  return '<button class="panel" data-do="'+(tab==='hero'?'settings':'hero')+'"><div class="heroHead"><img src="logo.svg?v=4" alt=""><div><h3>'+esc(p.name)+'</h3><small>Мощь '+num(power(p))+' · Уровень '+level(p)+'</small></div>'+icon('next',18)+'</div><div class="stats">'+stats.map((s,i)=>'<div><b>'+icon(['weight','shield','bolt','spark'][i],17)+num(p.stats[i])+'</b><small>'+s+'</small></div>').join('')+'</div></button>'
+  return btn('hero','<span class="row"><b>'+heroes[classOf(p)].name+'</b><span>Мощь '+num(power(p))+'</span>'+icon('next',16)+'</span>'+statLine(),'','panel')
+}
+function statLine(){
+  return '<div class="stats">'+stats.map((s,i)=>'<div><b>'+badge(['weight','shield','bolt','gem'][i],18)+num(p.stats[i])+'</b><small>'+s+'</small></div>').join('')+'</div>'
+}
+function roster(){
+  const id=classOf(p),h=heroes[id]
+  const choices=heroes.map((item,i)=>btn('selectHero',avatar(i,true)+'<b>'+item.name+'</b>'+(i===id?icon('check',14):''),i,'heroPick','style="--tone:'+item.tone+';--pale:'+item.pale+'" aria-pressed="'+(i===id)+'"')).join('')
+  return '<div class="roster">'+choices+'</div><div class="card sheetStats"><div class="row"><h3>'+h.weapon+'</h3><b>Мощь '+num(power(p))+'</b></div><p class="sub">'+h.move+'</p>'+statLine()+'</div>'
 }
 function today(){
   const path=daily(p),done=p.days[day()]||{},next=path.find(m=>!(done[m.id]>=m.target))
@@ -57,9 +73,9 @@ function today(){
       const complete=done[m.id]>=m.target,active=m===next
       const color=complete?['#1fb68c','#078162']:[['#0abc90','#078667'],['#4ba7f1','#287bc7'],['#9981ee','#7358c6']][i]
       const text=complete?'Готово':active?(done[m.id]?'Продолжить':'Начать'):['Разминка','Подход 2','Подход 3'][i]
-      return btn('exercise','<span class="orb" style="--orb:'+color[0]+';--rim:'+color[1]+'">'+icon(complete?'check':['run','weight','star'][i],32)+'</span><span><span class="hint">'+text+'</span><span class="heavy">'+m.name+'</span><small>'+(done[m.id]?done[m.id]+' / ':'')+m.target+' '+label(m)+' · '+groups[m.tags[0]]+'</small></span>'+icon('next',17),m.id,'node '+(complete?'done':active?'current':''))
+      return btn('exercise','<span class="orb" style="--orb:'+color[0]+';--rim:'+color[1]+'">'+badge(complete?'check':['boot','weight','star'][i],36)+'</span><span><span class="hint">'+text+'</span><span class="heavy">'+m.name+'</span><small>'+(done[m.id]?done[m.id]+' / ':'')+m.target+' '+label(m)+' · '+groups[m.tags[0]]+'</small></span>'+icon('next',17),m.id,'node '+(complete?'done':active?'current':''))
     }).join('')+'</div>'
-  return summary()+'<div class="head row"><div><h1>Тренировка дня</h1><small>'+(n===3?'Всё готово. Пора отдохнуть!':n+' из 3 · '+(done.bonus?'Бонус получен':'Бонус +20 XP'))+'</small></div>'+btn('tier',levels[p.tier]+icon('next',14),'','pill')+'</div>'+trail+profile()
+  return '<div class="head row"><div><h1>Тренировка дня</h1><small>'+(n===3?'Всё готово. Пора отдохнуть!':n+' из 3 · '+(done.bonus?'Бонус получен':'Бонус +20 XP'))+'</small></div>'+btn('tier',levels[p.tier]+icon('next',14),'','pill')+'</div>'+trail+profile()
 }
 function exerciseList(){
   const options=['Все уровни',...levels].map((s,i)=>'<option value="'+(i-1)+'" '+(difficulty===i-1?'selected':'')+'>'+s+'</option>').join('')
@@ -78,26 +94,36 @@ function learn(){
       return btn('lesson','<span class="badge">'+(n===c.size?icon('check'):i+1)+'</span><div><b>'+c.title+'</b><small>'+(n?'Пройдено '+n+' из '+c.size:'Правило и практика')+'</small></div>'+icon('next',18),i,'item')
     }).join('')
 }
+const nextZone=()=> (region(p)+1)%places.length
 function hero(){
   const hist=p.history.slice(0,12).map(h=>{
     const m=findMove(h.id)
     return '<div class="row"><div><b>'+m.name+'</b><br><small>'+new Date(h.at).toLocaleDateString('ru-RU')+'</small></div><b>'+h.n+' '+label(m)+'</b></div>'
   })
-  return '<div class="head row"><h1>Мой герой</h1>'+btn('settings','Настроить','','pill')+'</div>'+profile()+
-    '<div class="card"><div class="row"><b>'+num(p.xp)+' XP</b><span>До ур. '+(level(p)+1)+' · '+num(100-p.xp%100)+' XP</span></div>'+bar(p.xp%100/100)+
-    '<p class="sub">Характеристики повышают урон и темп боя. Опыт дают занятия. Через каждые три уровня меняется местность.</p></div>'+
+  return '<div class="head row"><h1>Мой герой</h1>'+btn('settings','Настроить','','pill')+'</div>'+roster()+
+    '<div class="card route"><div><canvas id="postcard" aria-hidden="true"></canvas><div><small>Дальше · ур. '+(4+3*Math.floor(p.xp/300))+'</small><h3>'+places[nextZone()]+'</h3>'+bar(p.xp%300/300)+'<small>Осталось '+num(300-p.xp%300)+' XP</small></div></div>'+
+    '<p class="sub">У героев общие уровень и характеристики. Чем выше мощь, тем быстрее бой.</p></div>'+
     '<div class="card"><h3>Цвет экипировки</h3><div class="paints">'+coats.map((color,i)=>btn('coat',i===p.coat?icon('check'):level(p)<1+i*2?1+i*2:'',i,'','style="--tone:'+color+'" aria-label="Цвет '+(i+1)+'" aria-pressed="'+(p.coat===i)+'" '+(level(p)<1+i*2?'disabled':''))).join('')+'</div><small>Число на цвете означает нужный уровень.</small></div>'+
     '<div class="card"><div class="row"><b>Серия · '+streak()+' дн.</b><span>Рекорд · '+p.best+'</span></div><p class="sub">Тренируйся каждый день, чтобы поддерживать огонёк.</p><div class="row"><b>Подходов · '+num(p.sets)+'</b><b>Повторов · '+num(p.reps)+'</b></div></div><h3>Последние подходы</h3><div class="history">'+(hist.join('')||'<p class="sub">Здесь появится первая тренировка.</p>')+'</div>'
 }
 function render(){
-  lastDay=day();$('#fire').innerHTML=icon('flame',23)+streak()
-  $('#land').innerHTML=icon('pin',14)+places[region(p)]
-  $('nav').innerHTML=tabs.map(([id,text,g])=>btn(id,'<span>'+icon(g,23)+'</span>'+text,'','',tab===id?'aria-current="page"':'')).join('')
+  still=false;lastDay=day()
+  const h=heroes[classOf(p)]
+  $('#fire').innerHTML=badge('flame',24)+streak()
+  $('#fire').setAttribute('aria-label','Дней подряд · '+streak())
+  $('#run').setAttribute('aria-label',h.name+(tab==='hero'&&!sparring?' · '+h.weapon:' в бою · '+h.move))
+  $('#hud').innerHTML=tab==='today'||tab==='hero'?summary():''
+  paintFaces($('#hud'))
+  $('#land').innerHTML=tab==='hero'?btn('spar',sparring?icon('next',12)+'Портрет':icon('play',12)+'В бою','','preview'):badge('flag',16)+places[region(p)]
+  $('nav').innerHTML=tabs.map(([id,text,g])=>btn(id,'<span>'+(g==='hero'?avatar():badge(g,24))+'</span>'+text,'','',tab===id?'aria-current="page"':'')).join('')
+  paintFaces($('nav'))
   page.innerHTML=({today,list:exerciseList,learn,hero})[tab]()
+  paintFaces(page)
+  if(tab==='hero')postcard($('#postcard'),nextZone())
   page.querySelectorAll('canvas[data-demo]').forEach(el=>demo(el,el.dataset.demo,1020))
   if(tab==='list')$('.filters [aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'})
 }
-function go(name){close();subject=-1;tab=name;render();scrollTo(0,0)}
+function go(name){close();sparring=false;subject=-1;tab=name;render();scrollTo(0,0)}
 function tier(){
   show('Сложность дня','<p>Выбери удобную нагрузку. Любое упражнение доступно отдельно, даже если ты пропустил подход.</p>'+levels.map((s,i)=>btn('setTier',s+(p.tier===i?icon('check'):''),i,'choice','aria-pressed="'+(p.tier===i)+'"')).join(''))
 }
@@ -126,7 +152,7 @@ function finish(){
   const {n,xp,before,bonus}=runSession;runSession=null
   render()
   const next=daily(p).find(m=>!(p.days[day()]?.[m.id]>=m.target))
-  show('Подход завершён','<div class="reward"><img src="logo.svg?v=4" alt=""><h1>+'+num(xp)+' XP</h1><b>'+current.name+' · '+n+' '+label(current)+'</b><p>'+stats[current.stat]+' +'+num(n*current.gain/(current.timed?5:1))+'</p></div>'+
+  show('Подход завершён','<div class="reward">'+avatar(classOf(p),true)+'<h1>+'+num(xp)+' XP</h1><b>'+current.name+' · '+n+' '+label(current)+'</b><p>'+stats[current.stat]+' +'+num(n*current.gain/(current.timed?5:1))+'</p></div>'+
     (p.days[day()]?.bonus&&!bonus?'<b class="tag">Включён бонус дня +20 XP</b>':'')+
     (level(p)>before?'<h3>Новый уровень · '+level(p)+'</h3>':'')+summary()+
     (next?btn('exercise','Дальше · '+next.name,next.id,'primary'):'<p>Тренировка дня пройдена. Отличная работа!</p>')+btn('close','Готово'))
@@ -206,7 +232,7 @@ function settings(){
     '<div class="card"><h3 class="bits">'+icon('bell')+'Напоминания</h3><p class="sub">Ежедневно по местному времени. Сервису передаются адрес подписки, случайный код и время. Отключение удаляет подписку.</p>'+
     '<div class="row"><input type="time" aria-label="Время напоминания" id="when" value="'+(p.push?.time||'19:00')+'">'+btn('remind',p.push?'Изменить':'Включить','','pill',why?'disabled':'')+'</div>'+
     (p.push?btn('unsub','Отключить напоминания','','link'):'')+'<p class="sub" id="pushStatus" role="status">'+(why||(p.push?'Включены на '+p.push.time:'Выключены'))+'</p></div>'+
-    '<p class="sub">RepQuest 4.0 · Гостевой профиль на этом устройстве. Данные прежней версии хранятся отдельно. Серия растёт за дни с тренировками.</p>'+
+    '<p class="sub">RepQuest 4.1 · Гостевой профиль на этом устройстве. Данные прежней версии хранятся отдельно. Серия растёт за дни с тренировками.</p>'+
     '<a href="vendor/open-ui-LICENSE.txt">Open UI · лицензия MIT</a>')
 }
 async function remind(remove){
@@ -224,6 +250,12 @@ const actions={
   close,tier,setTier:v=>{p.tier=+v;save();close();render()},
   filter:v=>{filter=+v;render()},reset:()=>{filter=0;difficulty=-1;render()},
   settings,rename:()=>{p.name=$('#name').value.trim().slice(0,24)||'Странник';save();close();render()},
+  spar:()=>{sparring=!sparring;render();$('#land button').focus({preventScroll:true})},
+  selectHero:v=>{
+    if(!heroes[+v]||classOf(p)===+v)return
+    p.hero=+v;save();render()
+    page.querySelector('.heroPick[aria-pressed=true]').focus({preventScroll:true})
+  },
   coat:v=>{if(level(p)>=1+v*2){p.coat=+v;save();render()}},
   exercise,swap:id=>{const next=replaceMove(p,id);if(!next){close();notify('Других упражнений этого уровня нет');return}save();render();exercise(next)},pauseDemo:()=>{
     if(demoPlay)freeze=performance.now()-preview
@@ -265,7 +297,7 @@ function frame(t){
     last=t;return
   }
   if(p.quiet&&still&&t-last<500)return
-  if($('#run').getBoundingClientRect().bottom>=0)draw(t,p,tab==='hero')
+  if($('#run').getBoundingClientRect().bottom>=0)draw(t,p,tab==='hero'&&!sparring,sparring)
   still=true;last=t
 }
 $('#gear').innerHTML=icon('setting',23)
